@@ -1,0 +1,47 @@
+# Revisión de formato con clang-format.
+# Corre en todos los pull requests, hacia cualquier rama.
+# Solo revisa los archivos C++ agregados o modificados en el PR.
+
+name: Formato
+
+on:
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # Debe coincidir con la versión que usa el equipo (clang-format --version).
+  # Se instala desde PyPI para poder fijar la versión exacta.
+  CLANG_FORMAT_VERSION: "21.1.*"
+
+jobs:
+  clang-format:
+    name: Revisión de formato
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Instalar clang-format
+        run: |
+          pipx install "clang-format==${CLANG_FORMAT_VERSION}"
+          clang-format --version
+
+      - name: Revisar el formato de los archivos modificados
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          files=$(git diff --name-only --diff-filter=ACMR "$BASE_SHA...$HEAD_SHA" \
+                    -- '*.h' '*.hpp' '*.cpp' '*.cc')
+          if [ -z "$files" ]; then
+            echo "No hay archivos C++ modificados en este PR."
+            exit 0
+          fi
+          echo "Archivos revisados:"
+          echo "$files"
+          echo "$files" | xargs clang-format --dry-run --Werror

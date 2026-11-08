@@ -1,0 +1,94 @@
+# Compilación y pruebas para los pull requests hacia develop y main.
+# - Verifica que no se modificaron archivos protegidos (CON-2, CON-4).
+# - Compila sin advertencias (-Werror) y con ASan + UBSan (NFR-23).
+# - Corre las pruebas y una ejecución rápida de bm_dsp (NFR-22).
+# La revisión de formato la hace format.yml, que también corre en estos PR.
+
+name: Compilación y pruebas
+
+on:
+  pull_request:
+    branches: [develop, main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  protected-files:
+    name: Archivos protegidos
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verificar que no se modificaron archivos protegidos
+        run: |
+          # Primer commit del repositorio: el código base del profesor.
+          base_commit=$(git rev-list --max-parents=0 HEAD | tail -n 1)
+          echo "Comparando contra el commit inicial: $base_commit"
+
+          # Se permite AGREGAR archivos nuevos en estas carpetas,
+          # pero no modificar ni eliminar los que trae el código base.
+          protected=(
+            include/core
+            src/core
+            include/backends
+            src/backends
+            tests
+            # Interfaces de los instrumentos (CON-2). El enunciado permite
+            # agregarles operaciones; si el grupo decide hacerlo, quitar
+            # esta línea y revisar esos cambios a mano en el PR.
+            include/instruments
+          )
+
+          changed=$(git diff --name-only --diff-filter=MD "$base_commit" HEAD \
+                      -- "${protected[@]}")
+          if [ -n "$changed" ]; then
+            echo "::error::Se modificaron o eliminaron archivos protegidos:"
+            echo "$changed"
+            exit 1
+          fi
+          echo "No se modificaron archivos protegidos."
+
+  build-test:
+    name: Compilación y pruebas (ASan + UBSan)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            meson ninja-build pkg-config g++ \
+            qt6-base-dev qt6-base-dev-tools libgl-dev \
+            libfftw3-dev libsndfile1-dev libboost-dev \
+            libgtest-dev libgmock-dev libbenchmark-dev \
+            libjack-jackd2-dev libpipewire-0.3-dev libasound2-dev \
+            doxygen graphviz
+
+      - name: Configurar (debug, -Werror, ASan + UBSan)
+        run: |
+          meson setup build \
+            -Dbuildtype=debug \
+            -Dwerror=true \
+            -Db_sanitize=address,undefined
+
+      - name: Compilar
+        run: meson compile -C build
+
+      - name: Correr las pruebas
+        env:
+          ASAN_OPTIONS: detect_leaks=1:abort_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: meson test -C build --print-errorlogs
+
+      - name: Correr los benchmarks (ejecución rápida)
+        env:
+          ASAN_OPTIONS: detect_leaks=1:abort_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: ./build/bm_dsp --benchmark_min_time=0.01s
