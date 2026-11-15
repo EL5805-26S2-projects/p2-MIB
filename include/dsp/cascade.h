@@ -50,6 +50,12 @@
  * Para Q15, asistencia en la adaptación y revisión del encadenamiento de biquads en
  * punto fijo. Los buffers se reservan durante la preparación y los bloques que superan
  * su capacidad se procesan sobre la salida, sin reservar memoria en process().
+*
+ * Modificación: frecuencia de muestreo inicial en 0 (sin Fs fija).
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: El valor real llega en prepare(); evitar una Fs fija en el
+ * código (CON-6) al trasladar la etapa al Proyecto 2.
  */
 
 #ifndef CASCADE_H
@@ -161,7 +167,7 @@ class cascade {
  private:
   // Number of configured second-order sections.
   std::size_t num_stages_{0};
-  std::size_t sample_rate_{48000};
+  std::size_t sample_rate_{0};
 
   // One SOS section per row of the coefficient matrix.  Each section owns
   // its look-ahead AVX2 engine and preserves its history between blocks.

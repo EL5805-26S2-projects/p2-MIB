@@ -50,6 +50,12 @@
  * bloques. Para la especialización Q15, asistencia en la implementación y revisión de
  * la forma directa I con acumulación de productos en 64 bits, redondeo y saturación
  * de la salida, manteniendo su estado separado del procesamiento en float.
+  *
+ * Modificación: frecuencia de muestreo inicial en 0 (sin Fs fija).
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: El valor real llega en prepare(); evitar una Fs fija en el
+ * código (CON-6) al trasladar la etapa al Proyecto 2.
  */
 
 #ifndef BIQUAD_H
@@ -209,7 +215,7 @@ class biquad {
   float alpha_{0.0f};
   float beta_{0.0f};
 
-  std::size_t sample_rate_{48000};
+  std::size_t sample_rate_{0};
 };
 
 }  // namespace dsp
