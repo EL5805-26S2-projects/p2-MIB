@@ -157,6 +157,13 @@ dsp_sources = files(
   'src/core/spsc_sample_queue.cpp',
   'src/core/stream_resampler.cpp',
   'src/dsp/volume.cpp',
+  # Stages of Project 1 for the path of channel B.
+  'src/dsp/biquad.cpp',
+  'src/dsp/cascade.cpp',
+  'src/dsp/filter_bank.cpp',
+  'src/dsp/equalizer.cpp',
+  'src/dsp/delay_line.cpp',
+  'src/dsp/hum_filter.cpp',  
 )
 
 # The instruments — NO Qt headers either.  Add the sources of your
@@ -212,6 +219,15 @@ if gtest.found()
     'tests/test_alsa_transfer.cpp',
     'tests/test_backend_selection.cpp',
     'tests/test_audio_backend.cpp',
+    # Project 1 stages
+    'tests/test_biquad.cpp',
+    'tests/test_biquad_reference.cpp',
+    'tests/test_biquad_q15.cpp',
+    'tests/test_cascade_q15.cpp',
+    'tests/test_filter_bank.cpp',
+    'tests/test_equalizer.cpp',
+    'tests/test_delay_line.cpp',
+    'tests/test_hum_filter.cpp',    
   )
   # Needs the JACK library to build, and a running server to run (it
   # skips itself without one).
