@@ -178,6 +178,9 @@ dsp_sources = files(
 instrument_sources = files(
   'src/instruments/factory.cpp',
   'src/instruments/provisional_instruments.cpp',
+  'src/instruments/mib_oscilloscope.cpp',
+  'src/instruments/mib_spectrum_analyzer.cpp',
+  'src/instruments/mib_spectrogram.cpp',  
 )
 
 # UI sources — pull in Qt headers; must NOT be linked into test_pds or bm_dsp.
