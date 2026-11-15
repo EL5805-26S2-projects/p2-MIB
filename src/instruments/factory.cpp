@@ -40,28 +40,34 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
+/* Modificación: la factory crea las clases propias del grupo.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: CON-2; el arnés de evaluación crea los instrumentos solo por
+ * estas tres funciones.
+ */
+
 #include "instruments/factory.h"
 
-#include "instruments/provisional_instruments.h"
+#include "instruments/mib_oscilloscope.h"
+#include "instruments/mib_spectrogram.h"
+#include "instruments/mib_spectrum_analyzer.h"
 
 namespace instruments {
 
-// These three functions create the provisional implementations; change
-// them to create objects of your own classes derived from
-// instruments::oscilloscope, instruments::spectrum_analyzer and
-// instruments::spectrogram,
-// implemented in their own files (nothing of the instruments goes here).
+// These three functions create the group's own instruments, implemented
+// in their own files (nothing of the instruments goes here).
 
 std::unique_ptr<oscilloscope> make_oscilloscope() {
-  return std::make_unique<provisional_oscilloscope>();
+  return std::make_unique<mib_oscilloscope>();
 }
 
 std::unique_ptr<spectrum_analyzer> make_spectrum_analyzer() {
-  return std::make_unique<provisional_spectrum_analyzer>();
+  return std::make_unique<mib_spectrum_analyzer>();
 }
 
 std::unique_ptr<spectrogram> make_spectrogram() {
-  return std::make_unique<provisional_spectrogram>();
+  return std::make_unique<mib_spectrogram>();
 }
 
 }  // namespace instruments
