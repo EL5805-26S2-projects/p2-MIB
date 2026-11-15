@@ -51,6 +51,12 @@
  * la ganancia pedida en su centro; al no ser una cascada, cada banda se aísla sin
  * distorsión de fase acumulada y la suma se reutiliza el arena SIMD y la ruta en tiempo
  * real ya validados del banco de filtros.
+ *
+ * Modificación: bandas sobre 0,45 Fs descartadas y miembro sin uso eliminado.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Evitar la banda degenerada en w0 = pi o con alias cuando la
+ * frecuencia de muestreo es baja (CON-6), para el Proyecto 2. 
  */
 
 #ifndef EQUALIZER_H
@@ -62,7 +68,6 @@
 
 #include "core/aligned_vector.h"
 #include "core/audio_processor.h"
-#include "dsp/cascade.h"
 #include "dsp/filter_bank.h"
 
 namespace dsp {
@@ -110,6 +115,17 @@ static constexpr float EQ_BAND_Q = 4.5f;
 
 /// Duration of the enabled/disabled cross-fade, in milliseconds.
 static constexpr float EQ_FADE_MS = 5.0f;
+
+/**
+ * @brief Highest centre frequency a band may have, as a fraction of F_s.
+ *
+ * DESIGN LORE: At w0 = pi the band-pass degenerates (alpha = 0 and a
+ * double pole at z = -1), and above F_s/2 the band would alias to
+ * F_s - f0.  A band with f0 > 0.45 F_s is therefore left out: its branch
+ * outputs zero, so its slider changes nothing.  At 32 kHz this drops the
+ * 16 kHz band, and at 16 kHz the 8 and 16 kHz bands.
+ */
+static constexpr float EQ_MAX_BAND_RATIO = 0.45f;
 
 /**
  * @class equalizer
@@ -235,6 +251,14 @@ class equalizer final : public audio_processor<SampleType> {
     return enabled_.load(std::memory_order_relaxed);
   }
 
+  /**
+   * @brief Whether band @p band filters at the prepared sampling rate.
+   *
+   * False before prepare() and for bands above EQ_MAX_BAND_RATIO * F_s,
+   * so the GUI can disable their sliders.
+   */
+  [[nodiscard]] bool is_band_active(std::size_t band) const noexcept;
+
  protected:
   /**
    * @brief Prepares the parallel bank for the given stream geometry.
@@ -244,12 +268,6 @@ class equalizer final : public audio_processor<SampleType> {
    * the stage acquires memory.
    */
   void on_prepare(std::size_t sample_rate, std::size_t max_block_size) override;
-
-  /// Reserved by the skeleton.  The signal path is @c bank_ (parallel), so
-  /// this cascade is no longer part of it and is kept only so the protected
-  /// interface stays as delivered.  @c equalizer is @c final, so nothing
-  /// derives from it and no external code can reach this member.
-  cascade<SampleType> filter_;
 
   /// Per-band gain in dB.  Updated atomically from the GUI thread.
   std::atomic<float> band_gains_db_[EQ_NUM_BANDS]{};
@@ -290,6 +308,10 @@ class equalizer final : public audio_processor<SampleType> {
 
   /// @brief Converts one design coefficient into the sample storage type.
   [[nodiscard]] static SampleType to_sample(double value) noexcept;
+
+  /// @brief Whether band @p band fits below EQ_MAX_BAND_RATIO * @p sample_rate.
+  [[nodiscard]] static bool band_fits(std::size_t band,
+                                      std::size_t sample_rate) noexcept;
 
   /// The parallel bank: branch 0 is the dry path, branches 1..10 the bands.
   filter_bank<SampleType> bank_;

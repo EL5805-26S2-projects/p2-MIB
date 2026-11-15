@@ -50,6 +50,12 @@
  * corrupto no propague valores no finitos al camino de audio; el bypass es transparente
  * y todo el proceso trabaja sobre buffers preasignados, sin alojar memoria en process(),
  * de modo que la etapa sigue siendo apta para tiempo real.
+ *
+ * Modificación: bandas sobre 0,45 Fs descartadas y miembro sin uso eliminado.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Evitar la banda degenerada en w0 = pi o con alias cuando la
+ * frecuencia de muestreo es baja (CON-6), para el Proyecto 2. 
  */
 
 #include "dsp/equalizer.h"
@@ -88,8 +94,6 @@ template <SampleConcept SampleType>
 void equalizer<SampleType>::on_prepare(std::size_t sample_rate,
                                        std::size_t max_block_size) {
   assert(sample_rate > 0);
-
-  filter_.prepare(sample_rate, max_block_size);
 
   // Eleven branches: 0 carries the dry signal, 1..10 carry the extractors.
   bank_.configure(EQ_NUM_BANDS + 1);
@@ -144,10 +148,18 @@ void equalizer<SampleType>::load_branch_filters(std::size_t sample_rate) {
   //   |H(f0)| = alpha / (1 + alpha) * |B| / |A| = 1,
   // i.e. every extractor peaks at exactly unity — the property the slider
   // calibration below relies on.  Q only sets the −3 dB bandwidth
-  // (f0/Q, about 1.1 octaves at Q = 1.3), so it is a fixed design constant
-  // rather than something recomputed per slider move.
+  // (f0/Q), so it is a fixed design constant rather than something
+  // recomputed per slider move.
   const double fs = static_cast<double>(sample_rate);
   for (std::size_t band = 0; band < EQ_NUM_BANDS; ++band) {
+    if (!band_fits(band, sample_rate)) {
+      // A null section (b = 0, a = [1, 0, 0]) makes the branch output zero,
+      // so whatever weight its slider sets, the band contributes nothing.
+      sos.fill(to_sample(0.0));
+      sos[3] = to_sample(1.0);
+      bank_.set_branch_sos(band + 1, std::span<const SampleType>(sos));
+      continue;
+    }
     const double w0 =
         kTwoPi * static_cast<double>(EQ_BAND_FREQUENCY_HZ[band]) / fs;
     const double alpha = std::sin(w0) / (2.0 * static_cast<double>(EQ_BAND_Q));
@@ -161,6 +173,20 @@ void equalizer<SampleType>::load_branch_filters(std::size_t sample_rate) {
     sos[5] = to_sample((1.0 - alpha) / norm);
     bank_.set_branch_sos(band + 1, std::span<const SampleType>(sos));
   }
+}
+
+template <SampleConcept SampleType>
+bool equalizer<SampleType>::band_fits(std::size_t band,
+                                      std::size_t sample_rate) noexcept {
+  return band < EQ_NUM_BANDS && sample_rate > 0 &&
+         static_cast<double>(EQ_BAND_FREQUENCY_HZ[band]) <=
+             static_cast<double>(EQ_MAX_BAND_RATIO) *
+                 static_cast<double>(sample_rate);
+}
+
+template <SampleConcept SampleType>
+bool equalizer<SampleType>::is_band_active(std::size_t band) const noexcept {
+  return band_fits(band, this->sample_rate());
 }
 
 template <SampleConcept SampleType>
@@ -189,7 +215,6 @@ float equalizer<SampleType>::branch_weight(float gain_db) noexcept {
 
 template <SampleConcept SampleType>
 void equalizer<SampleType>::reset() {
-  filter_.reset();
   bank_.reset();
   for (auto& gain : band_gains_db_) {
     gain.store(0.0f, std::memory_order_relaxed);

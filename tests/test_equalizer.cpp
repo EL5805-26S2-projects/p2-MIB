@@ -535,3 +535,60 @@ TEST(EqualizerTest, FullScaleInputAtMaximumBoostStaysFinite) {
   // only has to catch a runaway, not a specific transient overshoot.
   EXPECT_LE(peak, 30.0f) << "peak=" << peak;
 }
+
+// ---------------------------------------------------------------------------
+// Bands above 0.45 Fs (Proyecto 2, CON-6)
+// ---------------------------------------------------------------------------
+
+TEST(EqualizerTest, EveryBandIsActiveAtTheUsualSampleRates) {
+  for (const std::size_t rate : {44100u, 48000u, 96000u}) {
+    dsp::equalizer<float> eq;
+    eq.prepare(rate, MAX_BLOCK_SIZE);
+    for (std::size_t band = 0; band < dsp::EQ_NUM_BANDS; ++band) {
+      EXPECT_TRUE(eq.is_band_active(band))
+          << "rate=" << rate << " band=" << band;
+    }
+  }
+}
+
+TEST(EqualizerTest, BandsAboveTheLimitAreDroppedAtLowSampleRates) {
+  dsp::equalizer<float> eq32;
+  eq32.prepare(32000, MAX_BLOCK_SIZE);
+  EXPECT_FALSE(eq32.is_band_active(dsp::EQ_NUM_BANDS - 1));  // 16 kHz
+  EXPECT_TRUE(eq32.is_band_active(dsp::EQ_NUM_BANDS - 2));   // 8 kHz
+
+  dsp::equalizer<float> eq16;
+  eq16.prepare(16000, MAX_BLOCK_SIZE);
+  EXPECT_FALSE(eq16.is_band_active(dsp::EQ_NUM_BANDS - 1));  // 16 kHz
+  EXPECT_FALSE(eq16.is_band_active(dsp::EQ_NUM_BANDS - 2));  // 8 kHz
+  EXPECT_TRUE(eq16.is_band_active(dsp::EQ_NUM_BANDS - 3));   // 4 kHz
+}
+
+TEST(EqualizerTest, NoBandIsActiveBeforePrepare) {
+  const dsp::equalizer<float> eq;
+  EXPECT_FALSE(eq.is_band_active(0));
+}
+
+TEST(EqualizerTest, DroppedBandLeavesTheSignalUntouched) {
+  constexpr std::size_t kLowRate = 32000;
+  dsp::equalizer<float> eq;
+  eq.set_enabled(true);
+  eq.set_band_gain_db(dsp::EQ_NUM_BANDS - 1, dsp::EQ_GAIN_MAX_DB);
+  eq.prepare(kLowRate, MAX_BLOCK_SIZE);
+
+  // Let the 5 ms cross-fade settle on silence before measuring.
+  std::vector<float> block(MAX_BLOCK_SIZE, 0.0f);
+  for (std::size_t i = 0; i < 4; ++i) {
+    eq.process(block, block);
+  }
+
+  // Only the dropped band has a gain, so the output must be the input.
+  std::vector<float> input(MAX_BLOCK_SIZE, 0.0f);
+  input[0] = 1.0f;
+  input[1] = -0.5f;
+  std::vector<float> output(MAX_BLOCK_SIZE, 0.0f);
+  eq.process(input, output);
+  for (std::size_t n = 0; n < input.size(); ++n) {
+    ASSERT_FLOAT_EQ(output[n], input[n]) << "n=" << n;
+  }
+}
