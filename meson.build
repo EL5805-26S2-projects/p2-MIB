@@ -163,7 +163,9 @@ dsp_sources = files(
   'src/dsp/filter_bank.cpp',
   'src/dsp/equalizer.cpp',
   'src/dsp/delay_line.cpp',
-  'src/dsp/hum_filter.cpp',  
+  'src/dsp/hum_filter.cpp',
+  # FFTW wrappers of Homework 3, used by the instruments.
+  'src/dsp/real_fft.cpp',    
 )
 
 # The instruments — NO Qt headers either.  Add the sources of your
