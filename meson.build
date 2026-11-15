@@ -229,7 +229,10 @@ if gtest.found()
     'tests/test_filter_bank.cpp',
     'tests/test_equalizer.cpp',
     'tests/test_delay_line.cpp',
-    'tests/test_hum_filter.cpp',    
+    'tests/test_hum_filter.cpp',
+    # Homework 3 FFTW wrappers
+    'tests/test_fftw_wrappers.cpp',
+    'tests/test_real_fft.cpp',        
   )
   # Needs the JACK library to build, and a running server to run (it
   # skips itself without one).
