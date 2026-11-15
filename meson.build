@@ -157,6 +157,13 @@ dsp_sources = files(
   'src/core/spsc_sample_queue.cpp',
   'src/core/stream_resampler.cpp',
   'src/dsp/volume.cpp',
+  # Stages of Project 1 for the path of channel B.
+  'src/dsp/biquad.cpp',
+  'src/dsp/cascade.cpp',
+  'src/dsp/filter_bank.cpp',
+  'src/dsp/equalizer.cpp',
+  'src/dsp/delay_line.cpp',
+  'src/dsp/hum_filter.cpp',  
 )
 
 # The instruments — NO Qt headers either.  Add the sources of your
