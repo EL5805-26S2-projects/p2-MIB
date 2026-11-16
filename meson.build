@@ -165,7 +165,9 @@ dsp_sources = files(
   'src/dsp/delay_line.cpp',
   'src/dsp/hum_filter.cpp',
   # FFTW wrappers of Homework 3, used by the instruments.
-  'src/dsp/real_fft.cpp',    
+  'src/dsp/real_fft.cpp',
+  # Capture of channels A and B for the instrument thread.
+  'src/acquisition/frame_queue.cpp',      
 )
 
 # The instruments — NO Qt headers either.  Add the sources of your
@@ -237,7 +239,8 @@ if gtest.found()
     'tests/test_fftw_wrappers.cpp',
     'tests/test_real_fft.cpp',
     # Project 2
-    'tests/test_factory.cpp',            
+    'tests/test_factory.cpp',   
+    'tests/test_frame_queue.cpp',             
   )
   # Needs the JACK library to build, and a running server to run (it
   # skips itself without one).
