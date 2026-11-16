@@ -40,6 +40,14 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
+/* Modificación: vistas de los tres instrumentos y estado de la captura.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Esqueleto de la ventana principal del Proyecto 2 (M0-08):
+ * pestañas de osciloscopio, analizador y espectrograma con los colores de
+ * A y B, y muestras entregadas y perdidas en la barra de estado.
+ */
+
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
@@ -54,6 +62,8 @@
 
 #include "core/audio_source.h"
 #include "dsp/volume.h"
+
+class QLabel;
 
 namespace Ui {
 class MainWindow;
@@ -83,6 +93,12 @@ class MainWindow : public QMainWindow {
   Q_OBJECT
 
  public:
+  /// @brief What the status bar reports about the capture of A and B.
+  struct capture_status {
+    std::size_t processed_frames = 0;  ///< Frames given to the instruments.
+    std::size_t dropped_frames = 0;    ///< Frames the queue had to drop.
+  };
+
   /**
    * @brief Constructs the main window with all DSP dependencies injected.
    *
@@ -102,6 +118,8 @@ class MainWindow : public QMainWindow {
    *                  from the real-time thread, which is not allowed.
    *                  May be empty (default) — e.g. for tests that
    *                  construct a MainWindow without a running engine.
+   * @param read_capture_status  Polled at ~10 Hz for the status bar; may
+   *                  be empty.   
    * @param parent    Optional Qt parent widget.
    */
   explicit MainWindow(std::string_view backend_name, std::size_t sample_rate,
@@ -109,6 +127,7 @@ class MainWindow : public QMainWindow {
                       std::shared_ptr<dsp::routed_audio_source<float>> source,
                       std::shared_ptr<dsp::volume<float>> volume,
                       std::function<bool()> is_alive = {},
+                      std::function<capture_status()> read_capture_status = {},
                       QWidget* parent = nullptr);
 
   ~MainWindow() override;
@@ -150,6 +169,9 @@ class MainWindow : public QMainWindow {
    */
   void check_backend_alive();
 
+  /// @brief Shows the processed and dropped frames of the capture.
+  void update_capture_status();
+
  protected:
   /**
    * @brief Intercepts Return/Enter in filePathEdit to read key modifiers.
@@ -171,6 +193,9 @@ class MainWindow : public QMainWindow {
   enum class enqueue_mode { append, next, now };
   void enqueue_current_path(enqueue_mode mode);
 
+  /// Adds one tab per instrument below the source and volume controls.
+  void add_instrument_views();
+
   std::unique_ptr<Ui::MainWindow> ui;
 
   std::shared_ptr<dsp::routed_audio_source<float>> source_;
@@ -190,6 +215,12 @@ class MainWindow : public QMainWindow {
   /// only reports (and quits) once even though gui_timer_ keeps ticking
   /// during the shutdown QApplication::quit() starts.
   bool backend_death_reported_{false};
+
+  /// See the read_capture_status constructor parameter. May be empty.
+  std::function<capture_status()> read_capture_status_;
+
+  /// Status-bar label of the capture; owned by the status bar.
+  QLabel* capture_label_{nullptr};
 };
 
 #endif  // MAINWINDOW_H

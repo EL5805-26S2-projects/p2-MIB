@@ -40,6 +40,14 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
+/* Modificación: vistas de los tres instrumentos y estado de la captura.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Esqueleto de la ventana principal del Proyecto 2 (M0-08):
+ * pestañas de osciloscopio, analizador y espectrograma con los colores de
+ * A y B, y muestras entregadas y perdidas en la barra de estado.
+ */
+
 #include "ui/mainwindow.h"
 
 #include <QApplication>
@@ -49,26 +57,41 @@
 #include <QMessageBox>
 #include <QStatusBar>
 #include <QString>
+#include <QTabWidget>
 #include <iostream>
 #include <utility>
 
+#include "instruments/oscilloscope.h"
+#include "ui/instrument_placeholder.h"
 #include "ui_mainwindow.h"
 
 // Volume slider range: [-30, +12] dB mapped from integer [-30, 12].
 // The slider step is 1 dB.
 static constexpr float VOLUME_SLIDER_SCALE = 1.0f;
 
+// Graticule of the analyzer and the spectrogram placeholders: 10 x 10.
+static constexpr int SPECTRUM_DIVISIONS = 10;
+
+// Initial size of the window, room for the instrument displays.
+static constexpr int WINDOW_WIDTH = 1100;
+static constexpr int WINDOW_HEIGHT = 800;
+
 MainWindow::MainWindow(std::string_view backend_name, std::size_t sample_rate,
                        std::size_t block_size,
                        std::shared_ptr<dsp::routed_audio_source<float>> source,
                        std::shared_ptr<dsp::volume<float>> volume,
-                       std::function<bool()> is_alive, QWidget* parent)
+                       std::function<bool()> is_alive,
+                       std::function<capture_status()> read_capture_status,
+                       QWidget* parent)
     : QMainWindow(parent),
       ui(std::make_unique<Ui::MainWindow>()),
       source_(std::move(source)),
       volume_(std::move(volume)),
-      is_alive_(std::move(is_alive)) {
+      is_alive_(std::move(is_alive)),
+      read_capture_status_(std::move(read_capture_status)) {
   ui->setupUi(this);
+  resize(WINDOW_WIDTH, WINDOW_HEIGHT);
+  add_instrument_views();
 
   // Push the initial widget states into the DSP objects.
   //
@@ -99,6 +122,8 @@ MainWindow::MainWindow(std::string_view backend_name, std::size_t sample_rate,
           .arg(sample_rate)
           .arg(block_size));
   statusBar()->addPermanentWidget(status_label);
+  capture_label_ = new QLabel(this);
+  statusBar()->addWidget(capture_label_);
 
   // Single timer at ~10 Hz drives every periodic display refresh — fast
   // enough for visual feedback, slow enough not to load the GUI thread.
@@ -106,6 +131,8 @@ MainWindow::MainWindow(std::string_view backend_name, std::size_t sample_rate,
           &MainWindow::update_current_file_display);
   connect(&gui_timer_, &QTimer::timeout, this,
           &MainWindow::check_backend_alive);
+  connect(&gui_timer_, &QTimer::timeout, this,
+          &MainWindow::update_capture_status);
   gui_timer_.start(100);
 }
 
@@ -268,4 +295,36 @@ void MainWindow::check_backend_alive() {
   std::cerr << "E> MainWindow: backend reported is_alive() == false; "
                "quitting.\n";
   QApplication::quit();
+}
+
+void MainWindow::update_capture_status() {
+  if (!read_capture_status_ || capture_label_ == nullptr) {
+    return;
+  }
+  const capture_status status = read_capture_status_();
+  capture_label_->setText(tr("A/B: %1 muestras | perdidas: %2")
+                              .arg(status.processed_frames)
+                              .arg(status.dropped_frames));
+}
+
+// ---------------------------------------------------------------------------
+// Instrument displays
+// ---------------------------------------------------------------------------
+
+void MainWindow::add_instrument_views() {
+  auto* tabs = new QTabWidget(this);
+  tabs->addTab(new gui::instrument_placeholder(
+                   tr("Osciloscopio"),
+                   static_cast<int>(instruments::HORIZONTAL_DIVISIONS),
+                   static_cast<int>(instruments::VERTICAL_DIVISIONS)),
+               tr("Osciloscopio"));
+  tabs->addTab(
+      new gui::instrument_placeholder(tr("Analizador de espectro"),
+                                      SPECTRUM_DIVISIONS, SPECTRUM_DIVISIONS),
+      tr("Analizador de espectro"));
+  tabs->addTab(new gui::instrument_placeholder(
+                   tr("Espectrograma"), SPECTRUM_DIVISIONS, SPECTRUM_DIVISIONS),
+               tr("Espectrograma"));
+  // Stretch 1: the displays take every pixel the controls leave free.
+  ui->mainLayout->addWidget(tabs, 1);
 }

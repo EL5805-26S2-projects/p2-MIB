@@ -1,0 +1,116 @@
+================================================================================
+MANIFIESTO DE USO DE INTELIGENCIA ARTIFICIAL (IA_MANIFEST.txt)
+DECLARACIÓN DE TRANSPARENCIA
+================================================================================
+
+Proyecto : Proyecto 2 — EL5805 Procesamiento Digital de Señales:
+           osciloscopio, analizador de espectro y espectrograma (C++20 / Qt 6)
+Equipo   : José Barquero, Mariano Mora, Isaac Vanderlucht
+
+--------------------------------------------------------------------------------
+1. RESUMEN EJECUTIVO
+--------------------------------------------------------------------------------
+
+Este documento declara el uso de herramientas de Inteligencia Artificial
+Generativa durante el desarrollo del Proyecto 2: arquitectura base, traslado
+de las etapas del Proyecto 1 y de los envoltorios de FFTW de la Tarea 3,
+adquisición de los canales A y B, instrumentos, interfaz gráfica, pruebas,
+benchmarks, informe y documentación.
+
+Las herramientas de IA se usan de forma asistida: la conceptualización, el
+criterio de diseño, las decisiones de arquitectura y la validación final son
+actividades humanas. Todo el código generado o asistido por IA se revisa, se
+comprende y se valida (compilación sin advertencias, clang-format, pruebas
+con ASan y UBSan) antes de integrarse al repositorio por pull request con
+revisión de un compañero.
+
+--------------------------------------------------------------------------------
+2. FORMATO DE ATRIBUCIÓN EN LOS ARCHIVOS
+--------------------------------------------------------------------------------
+
+Cada archivo de código generado significativamente por IA lleva al inicio un
+encabezado de atribución:
+
+  /* <Qué contiene el archivo, en una o dos líneas>
+   *
+   * Generado por: <herramienta y modelo>
+   * Guiado por: <integrante>
+   * Razón guía: <por qué y para qué se pidió>
+   */
+
+Cada modificación posterior agrega su propio bloque, sin borrar los
+anteriores:
+
+  * Modificación: <qué cambió>
+  * Generado por: <herramienta y modelo>
+  * Guiado por: <integrante>
+  * Razón guía: <por qué>
+
+En los archivos del código base del profesor que el grupo modifica (por
+ejemplo src/main.cpp o src/ui/mainwindow.cpp) el bloque "Modificación" va
+después del encabezado de licencia original, que no se altera.
+
+--------------------------------------------------------------------------------
+3. METODOLOGÍA DE TRABAJO POR INTEGRANTE
+--------------------------------------------------------------------------------
+
+3.1. José Barquero
+
+  Teoría y conceptualización (Claude Opus 5.5, Anthropic)
+    Repaso teórico de cada issue antes de implementarlo: transformada
+    bilineal y estabilidad de biquads cerca de Nyquist, FFT real y planes de
+    FFTW, efecto de muestras perdidas o desalineadas sobre el espectro y la
+    fase, y base de tiempo de los instrumentos.
+
+  Plan de trabajo e implementación asistida (Claude Opus 5.5, Anthropic)
+    Plan de commits y ramas por issue, código de la arquitectura base
+    (milestone M0) y pruebas unitarias. Cada commit se revisó y se probó
+    localmente antes del pull request.
+
+3.2. Mariano Mora
+
+  <Completar: herramientas, rol y alcance.>
+
+3.3. Isaac Vanderlucht
+
+  <Completar: herramientas, rol y alcance.>
+
+--------------------------------------------------------------------------------
+4. CÓDIGO REUTILIZADO DE TRABAJOS ANTERIORES
+--------------------------------------------------------------------------------
+
+  Proyecto 1 (repositorio p1-mib): biquad, cascade, filter_bank, equalizer,
+  delay_line y hum_filter, con sus pruebas. Conservan sus encabezados de
+  atribución originales (Agentic de OpenCode, ChatGPT; guiados por Mariano
+  Mora y José Barquero) y el manifiesto IA_manifest.txt de ese repositorio.
+
+  Tarea 3 (repositorio t3-JBMM): fftwf_allocator, fftwf_plan y real_fft, con
+  sus pruebas. Conservan sus encabezados originales (Agentic AI OpenCode y
+  Claude Opus 5.5; guiados por Mariano Mora y José Barquero).
+
+  Los archivos trasladados llevan un bloque "Modificación" que indica el
+  traslado y cualquier cambio hecho en el Proyecto 2.
+
+--------------------------------------------------------------------------------
+5. REGISTRO DE ARCHIVOS CON ASISTENCIA DE IA
+--------------------------------------------------------------------------------
+
+  M0 · Arquitectura base (Claude Opus 5.5; guiado por José Barquero)
+    include/acquisition/frame_queue.h, src/acquisition/frame_queue.cpp
+    include/acquisition/capture_taps.h, src/acquisition/capture_taps.cpp
+    include/app/processing_route.h, src/app/processing_route.cpp
+    include/app/instrument_worker.h, src/app/instrument_worker.cpp
+    include/instruments/mib_*.h, src/instruments/mib_*.cpp
+    include/ui/channel_colors.h, include/ui/instrument_placeholder.h,
+    src/ui/instrument_placeholder.cpp
+    tests/test_frame_queue.cpp, tests/test_capture_taps.cpp,
+    tests/test_processing_route.cpp, tests/test_instrument_worker.cpp,
+    tests/test_factory.cpp
+    Modificaciones: include/dsp/equalizer.h, src/dsp/equalizer.cpp,
+    include/dsp/biquad.h, include/dsp/cascade.h, src/main.cpp,
+    src/ui/mainwindow.cpp, include/ui/mainwindow.h,
+    src/instruments/factory.cpp
+
+  M1 a M6: <se agrega al cerrar cada milestone.>
+
+================================================================================
