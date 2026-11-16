@@ -210,9 +210,14 @@ int main(int argc, char* argv[]) {
   // in this scope), so capturing its raw pointer here is safe. See
   // MainWindow::is_alive's Doxygen for why this is a predicate rather
   // than a reference to the engine itself.
-  MainWindow w(backend_name, engine->sample_rate(), engine->buffer_size(),
-               source, route.volume,
-               [eng = engine.get()] { return eng->is_alive(); });
+  // worker and capture_queue outlive w (declared earlier in this scope).
+  MainWindow w(
+      backend_name, engine->sample_rate(), engine->buffer_size(), source,
+      route.volume, [eng = engine.get()] { return eng->is_alive(); },
+      [&worker, capture_queue] {
+        return MainWindow::capture_status{worker.processed_frames(),
+                                          capture_queue->dropped_frames()};
+      });
   if (!initial_file.empty()) {
     w.set_file_path(initial_file);
   }
