@@ -95,6 +95,22 @@ después del encabezado de licencia original, que no se altera.
 5. REGISTRO DE ARCHIVOS CON ASISTENCIA DE IA
 --------------------------------------------------------------------------------
 
-  M0 a M6: <se agrega al cerrar cada milestone.>
+  M0 · Arquitectura base (Claude Opus 5.5; guiado por José Barquero)
+    include/acquisition/frame_queue.h, src/acquisition/frame_queue.cpp
+    include/acquisition/capture_taps.h, src/acquisition/capture_taps.cpp
+    include/app/processing_route.h, src/app/processing_route.cpp
+    include/app/instrument_worker.h, src/app/instrument_worker.cpp
+    include/instruments/mib_*.h, src/instruments/mib_*.cpp
+    include/ui/channel_colors.h, include/ui/instrument_placeholder.h,
+    src/ui/instrument_placeholder.cpp
+    tests/test_frame_queue.cpp, tests/test_capture_taps.cpp,
+    tests/test_processing_route.cpp, tests/test_instrument_worker.cpp,
+    tests/test_factory.cpp
+    Modificaciones: include/dsp/equalizer.h, src/dsp/equalizer.cpp,
+    include/dsp/biquad.h, include/dsp/cascade.h, src/main.cpp,
+    src/ui/mainwindow.cpp, include/ui/mainwindow.h,
+    src/instruments/factory.cpp
+
+  M1 a M6: <se agrega al cerrar cada milestone.>
 
 ================================================================================
