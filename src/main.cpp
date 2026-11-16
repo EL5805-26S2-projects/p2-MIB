@@ -40,6 +40,14 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
+/* Modificación: ruta del canal B, cola de captura de A y B, hilo de los
+ * instrumentos y estado de la captura en la ventana.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Proyecto 2 (M0-06, M0-07, M0-08); main solo crea y conecta
+ * los objetos (CON-5), la lógica vive en sus propias clases.
+ */
+
 #include <QApplication>
 #include <boost/program_options.hpp>
 #include <clocale>
@@ -49,12 +57,15 @@
 #include <string>
 #include <vector>
 
+#include "acquisition/frame_queue.h"
+#include "app/instrument_worker.h"
+#include "app/processing_route.h"
 #include "backends/backend_probe.h"
 #include "backends/backend_selection.h"
 #include "core/audio_engine.h"
 #include "core/audio_pipeline.h"
 #include "core/audio_source.h"
-#include "dsp/volume.h"
+#include "instruments/factory.h"
 #include "ui/mainwindow.h"
 
 namespace po = boost::program_options;
@@ -133,25 +144,16 @@ int main(int argc, char* argv[]) {
   auto pipeline = std::make_shared<dsp::audio_pipeline<float>>();
 
   // -----------------------------------------------------------------------
-  // 5. Construct DSP stages
+  // 5. Construct the processing path and the capture of channels A and B
   //
-  // Pipeline order:  volume
+  // Pipeline order:  tap A → hum → equalizer → volume → delay → tap B
   //
-  // DESIGN LORE: Project 2 adds the stages of Project 1 to this
-  // pipeline, and the two instruments observe the signal before it
-  // (channel A) and after it (channel B).  How the samples of both
-  // channels reach the instruments is part of each group's design, so
-  // the code base provides no tap.
-  //
-  // Architecture note:
-  //   - Every stage added here is a concrete dsp::audio_processor
-  //     subclass (has a vtable).  The vtable dispatch overhead occurs
-  //     once per block per stage — negligible compared to the per-sample
-  //     arithmetic inside each stage.
+  // The taps copy channel A (before the path) and channel B (after it) of
+  // the same block into a lock-free queue; see app::build_processing_route.
   // -----------------------------------------------------------------------
-  auto vol = std::make_shared<dsp::volume<float>>();
-
-  pipeline->add_stage(vol);
+  auto capture_queue = std::make_shared<acquisition::frame_queue>();
+  const app::processing_route route =
+      app::build_processing_route(*pipeline, capture_queue);
 
   // -----------------------------------------------------------------------
   // 6. Construct the audio engine and initialise the backend
@@ -188,8 +190,16 @@ int main(int argc, char* argv[]) {
   }
 
   // -----------------------------------------------------------------------
-  // 8. Start background workers and audio streaming
+  // 8. Start the instrument thread, background workers and audio streaming
+  //
+  // The instruments run in their own thread, never in the audio callback
+  // (NFR-1); the queue was sized when the engine prepared the pipeline.
   // -----------------------------------------------------------------------
+  app::instrument_worker worker(
+      capture_queue, app::instrument_set{instruments::make_oscilloscope(),
+                                         instruments::make_spectrum_analyzer(),
+                                         instruments::make_spectrogram()});
+  worker.start(static_cast<double>(engine->sample_rate()));
   source->start();
   engine->start();
 
@@ -201,7 +211,8 @@ int main(int argc, char* argv[]) {
   // MainWindow::is_alive's Doxygen for why this is a predicate rather
   // than a reference to the engine itself.
   MainWindow w(backend_name, engine->sample_rate(), engine->buffer_size(),
-               source, vol, [eng = engine.get()] { return eng->is_alive(); });
+               source, route.volume,
+               [eng = engine.get()] { return eng->is_alive(); });
   if (!initial_file.empty()) {
     w.set_file_path(initial_file);
   }
@@ -213,6 +224,7 @@ int main(int argc, char* argv[]) {
   // 10. Orderly shutdown — stop audio threads before Qt tears down objects
   // -----------------------------------------------------------------------
   engine->stop();
+  worker.stop();
   source->stop();
 
   return ret;
