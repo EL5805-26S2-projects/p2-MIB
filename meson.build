@@ -198,6 +198,7 @@ app_sources = files(
 # UI sources — pull in Qt headers; must NOT be linked into test_pds or bm_dsp.
 ui_sources = files(
   'src/ui/mainwindow.cpp',
+  'src/ui/instrument_placeholder.cpp',
 )
 
 # ---------------------------------------------------------------------------
