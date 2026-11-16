@@ -54,6 +54,8 @@ sndfile = dependency('sndfile')
 fftw    = dependency('fftw3f')
 gtest   = dependency('gtest', main : true, required : false)
 gbench  = dependency('benchmark',        required : false)
+# The instrument thread (app/instrument_worker) and its tests use std::thread.
+threads = dependency('threads')
 
 # ---------------------------------------------------------------------------
 # Audio backend dependencies — all optional, but at least one is required.
@@ -165,7 +167,10 @@ dsp_sources = files(
   'src/dsp/delay_line.cpp',
   'src/dsp/hum_filter.cpp',
   # FFTW wrappers of Homework 3, used by the instruments.
-  'src/dsp/real_fft.cpp',    
+  'src/dsp/real_fft.cpp',
+  # Capture of channels A and B for the instrument thread.
+  'src/acquisition/frame_queue.cpp', 
+  'src/acquisition/capture_taps.cpp',     
 )
 
 # The instruments — NO Qt headers either.  Add the sources of your
@@ -183,6 +188,13 @@ instrument_sources = files(
   'src/instruments/mib_spectrogram.cpp',  
 )
 
+# Application glue — no Qt either: the processing path and the instrument
+# thread, shared by pds_spec and test_pds.
+app_sources = files(
+  'src/app/processing_route.cpp',
+  'src/app/instrument_worker.cpp',
+)
+
 # UI sources — pull in Qt headers; must NOT be linked into test_pds or bm_dsp.
 ui_sources = files(
   'src/ui/mainwindow.cpp',
@@ -196,6 +208,7 @@ executable('pds_spec',
   sources : [
     dsp_sources,
     instrument_sources,
+    app_sources,
     ui_sources,
     backend_sources,
     selection_sources,
@@ -203,7 +216,7 @@ executable('pds_spec',
     'src/main.cpp',
   ],
   include_directories : inc,
-  dependencies        : [qt6_dep, boost, sndfile, fftw]
+  dependencies        : [qt6_dep, boost, sndfile, fftw, threads]
                         + backend_deps,
 )
 
@@ -237,7 +250,11 @@ if gtest.found()
     'tests/test_fftw_wrappers.cpp',
     'tests/test_real_fft.cpp',
     # Project 2
-    'tests/test_factory.cpp',            
+    'tests/test_factory.cpp',   
+    'tests/test_frame_queue.cpp',
+    'tests/test_capture_taps.cpp',             
+    'tests/test_instrument_worker.cpp',
+    'tests/test_processing_route.cpp',
   )
   # Needs the JACK library to build, and a running server to run (it
   # skips itself without one).
@@ -249,12 +266,13 @@ if gtest.found()
     sources : [
       dsp_sources,
       instrument_sources,
+      app_sources,
       backend_sources,
       selection_sources,
       test_sources,
     ],
     include_directories : inc,
-    dependencies        : [gtest, boost, sndfile, fftw] + backend_deps,
+    dependencies        : [gtest, boost, sndfile, fftw, threads] + backend_deps,
   )
 
   test('unit tests', test_exe,
