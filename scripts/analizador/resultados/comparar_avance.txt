@@ -1,0 +1,29 @@
+Parte 1: NFR-15 (eje lineal), peor tiempo de reacción medido
+
+escenario                     límite  a: peor (margen)  b: peor (margen)  c: peor (margen)
+ancha completa P=128 96k       102 ms          87 (  15)          59 (  43)          69 (  33)
+ancha completa P=1000 48k      131 ms          87 (  44)          59 (  73)          69 (  63)
+ancha completa P=1000 16k      194 ms         124 (  70)         102 (  91)         101 (  92)
+2 kHz P=1000 48k               475 ms         356 ( 119)         356 ( 119)         331 ( 144)
+angosta 20 Hz P=2000 48k      1600 ms        1274 ( 326)        1274 ( 326)        1253 ( 347)
+(d) con eje lineal es igual a (b).  Tiempos en ms.
+
+Parte 2: carga de CPU con dos canales (% de un núcleo)
+
+escenario                        hibr[ms]             a             b             c             d
+lin completa P=1000 48k             0.048    0.2% ( 50)    0.6% ( 16)    0.4% ( 25)    0.6% ( 16)
+lin completa P=2000 96k             0.060    0.2% ( 50)    0.8% ( 16)    0.5% ( 25)    0.8% ( 16)
+lin 2 kHz P=1000 48k                0.660    2.6% ( 50)    2.6% ( 50)    5.3% ( 25)    2.6% ( 50)
+lin 200 Hz P=1000 48k               1.436    5.7% ( 50)    5.7% ( 50)   11.5% ( 25)    5.7% ( 50)
+lin 20 Hz P=1000 48k                1.326    5.3% ( 50)    5.3% ( 50)   10.6% ( 25)    5.3% ( 50)
+lin 20 Hz P=2000 96k                2.860   11.4% ( 50)   11.4% ( 50)   22.9% ( 25)   11.4% ( 50)
+log 10 Hz-Fs/2 P=1000 48k           3.930   15.7% ( 50)   15.7% ( 50)   31.4% ( 25)    7.9% (100)
+log 10 Hz-Fs/2 P=2000 96k           7.553   30.2% ( 50)   30.2% ( 50)   60.4% ( 25)   15.1% (100)
+log 100 Hz-10 kHz P=1000 48k        1.544    6.2% ( 50)    6.2% ( 50)   12.4% ( 25)    3.1% (100)
+Entre paréntesis: avance en ms.
+
+Parte 3: NFR-16 exige un cuadro por cada 100 ms o menos
+  a (50 ms fijo              ): avance máximo  50.0 ms -> margen  50.0 ms
+  b (min(50 ms, T/4)         ): avance máximo  50.0 ms -> margen  50.0 ms
+  c (25 ms fijo              ): avance máximo  25.0 ms -> margen  75.0 ms
+  d ((b) lineal, 100 ms log  ): avance máximo 100.0 ms -> margen   0.0 ms

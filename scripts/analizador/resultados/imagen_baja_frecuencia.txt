@@ -1,0 +1,17 @@
+ventana hann, Fs = 48000 Hz, 16 fases por caso
+T=  31.2 ms  20 Hz: 3.78 dB  25 Hz: 2.42 dB  30 Hz: 0.64 dB  40 Hz: 0.21 dB
+T=  40.0 ms  20 Hz: 2.17 dB  25 Hz: 0.20 dB  30 Hz: 0.22 dB  40 Hz: 0.06 dB
+T=  45.0 ms  20 Hz: 1.20 dB  25 Hz: 0.21 dB  30 Hz: 0.14 dB  40 Hz: 0.06 dB
+T=  50.0 ms  20 Hz: 0.20 dB  25 Hz: 0.21 dB  30 Hz: 0.01 dB  40 Hz: 0.00 dB
+T=  55.0 ms  20 Hz: 0.20 dB  25 Hz: 0.12 dB  30 Hz: 0.07 dB  40 Hz: 0.03 dB
+T=  62.5 ms  20 Hz: 0.21 dB  25 Hz: 0.04 dB  30 Hz: 0.04 dB  40 Hz: 0.00 dB
+T=  75.0 ms  20 Hz: 0.01 dB  25 Hz: 0.04 dB  30 Hz: 0.03 dB  40 Hz: 0.00 dB
+
+ventana blackman, Fs = 48000 Hz, 16 fases por caso
+T=  31.2 ms  20 Hz: 4.30 dB  25 Hz: 3.27 dB  30 Hz: 1.92 dB  40 Hz: 0.16 dB
+T=  40.0 ms  20 Hz: 3.07 dB  25 Hz: 1.52 dB  30 Hz: 0.25 dB  40 Hz: 0.00 dB
+T=  45.0 ms  20 Hz: 2.37 dB  25 Hz: 0.55 dB  30 Hz: 0.04 dB  40 Hz: 0.01 dB
+T=  50.0 ms  20 Hz: 1.52 dB  25 Hz: 0.16 dB  30 Hz: 0.00 dB  40 Hz: 0.00 dB
+T=  55.0 ms  20 Hz: 0.67 dB  25 Hz: 0.03 dB  30 Hz: 0.01 dB  40 Hz: 0.01 dB
+T=  62.5 ms  20 Hz: 0.16 dB  25 Hz: 0.00 dB  30 Hz: 0.01 dB  40 Hz: 0.00 dB
+T=  75.0 ms  20 Hz: 0.00 dB  25 Hz: 0.01 dB  30 Hz: 0.01 dB  40 Hz: 0.00 dB
