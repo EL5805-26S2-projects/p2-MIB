@@ -4,7 +4,17 @@
 # Guiado por: Isaac Vanderlucht
 # Razón guía: M2-01, elegir y justificar el método del analizador de
 #             espectro con evidencia numérica antes de implementarlo.
+#
+# Modificación: escenarios tomados de escenarios.py y vista pasada como
+#               parámetro a las pruebas.
+# Generado por: Claude Opus 5.5 (Anthropic)
+# Guiado por: Isaac Vanderlucht
+# Razón guía: un solo lugar para cada escenario (SSOT) y sin sustituir
+#             funciones de otros módulos (DRY, sin acoplamiento oculto).
 """Combinaciones de c y T mínima en los escenarios más ajustados (híbrido).
+
+c y T mínima son los parámetros que este estudio barre, así que se fijan
+en el prototipo (ap.C_RES, ap.T_MIN) antes de cada caso.
 
 Uso:  VENTANA=blackman python3 combinaciones_c_tmin.py
 """
@@ -12,47 +22,38 @@ from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 
-import prototipo as ap
+import escenarios as esc
 import evaluar_nfr as ev
+import prototipo as ap
 
-SCEN = {
-    "ancha P=128 96k": (96000.0, 128, (0.0, 48000.0), False),
-    "ancha P=1000 16k": (16000.0, 1000, (0.0, 8000.0), False),
-    "angosta 20 Hz P=2000 48k": (48000.0, 2000, (990.0, 1010.0), False),
-    "log 10 Hz-Fs/2 P=2000 48k": (48000.0, 2000, (10.0, 24000.0), True),
-}
+SCENARIOS = esc.seleccionar(
+    "lin 0-Fs/2 P=128 96k",
+    "lin 0-Fs/2 P=1000 16k",
+    "lin 990-1010 Hz P=2000 48k",
+    "log 10 Hz-Fs/2 P=2000 48k",
+)
 
 
 def run(args):
-    test, seed, fs, p, view, log, c, tmin = args
+    test, seed, e, c, tmin = args
     ap.C_RES, ap.T_MIN = c, tmin
-    f1, f2 = view
-    ev.random_view = lambda _r, _fs, _l: (f1, f2, max(f1, 20.0),
-                                           min(f2, 0.45 * fs))
-    return test(np.random.default_rng(seed), fs, p, log, "hibrido")
+    return test(np.random.default_rng(seed), e.fs, e.p, e.log, "hibrido",
+                view=e.view)
 
 
 def main(cases=30):
     for c in [3.0, 3.5, 4.0]:
         for tmin in [0.0625, 0.075]:
             print(f"\n== {ap.WINDOW} c={c}  T_min={tmin * 1e3:.1f} ms")
-            for name, (fs, p, view, log) in SCEN.items():
+            for name, e in SCENARIOS.items():
                 tests = [ev.t_resolution, ev.t_amplitude, ev.t_dynamic]
-                if not log:
+                if not e.log:
                     tests.append(ev.t_reaction)
-                jobs = [(t, 2000 + i, fs, p, view, log, c, tmin)
+                jobs = [(t, 2000 + i, e, c, tmin)
                         for t in tests for i in range(cases)]
                 with ProcessPoolExecutor() as ex:
                     res = list(ex.map(run, jobs))
-                s = ev.summarize(res)
-                txt = " ".join(f"{k.upper()} {100 * v:3.0f}%"
-                               for k, (v, n) in s.items())
-                t15 = [(r["t15"], r["lim15"]) for r in res if r and "t15" in r]
-                extra = ""
-                if t15:
-                    extra = (f" | NFR-15 límite {1e3 * t15[0][1]:.0f} ms,"
-                             f" peor {1e3 * max(t for t, _ in t15):.0f} ms")
-                print(f"  {name:26s} {txt}{extra}")
+                print(f"  {name:28s} {ev.format_summary(res)}")
 
 
 if __name__ == "__main__":

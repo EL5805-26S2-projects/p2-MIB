@@ -1,35 +1,35 @@
 
-== angosta 20 Hz @1 kHz, P=2000, 48k
-  fft  avance T/4    NFR10 100.0%  NFR11  20.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1278 ms
-  czt  avance T/4    NFR10 100.0%  NFR11 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1278 ms
-  hibrido avance T/4    NFR10 100.0%  NFR11 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1278 ms
+== lin 990-1010 Hz P=2000 48k
+  fft     NFR10 100.0%  NFR11  20.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1278 ms
+  czt     NFR10 100.0%  NFR11 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1278 ms
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1278 ms
 
-== angosta 20 Hz @10 kHz, P=640, 96k
-  fft  avance T/4    NFR10 100.0%  NFR11  65.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1273 ms
-  czt  avance T/4    NFR10 100.0%  NFR11 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1278 ms
-  hibrido avance T/4    NFR10 100.0%  NFR11 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1278 ms
+== lin 9990-10010 Hz P=640 96k
+  fft     NFR10 100.0%  NFR11  65.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1273 ms
+  czt     NFR10 100.0%  NFR11 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1278 ms
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1278 ms
 
-== angosta 50 Hz @300 Hz, P=1000, 44.1k
-  fft  avance T/4    NFR10 100.0%  NFR11  92.5%  NFR12  92.5%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1277 ms
-  czt  avance T/4    NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1277 ms
-  hibrido avance T/4    NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1277 ms
+== lin 275-325 Hz P=1000 44.1k
+  fft     NFR10 100.0%  NFR11  92.5%  NFR12  92.5%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1277 ms
+  czt     NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1277 ms
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1277 ms
 
-== ancha completa, P=128, 96k
-  fft  avance T/4    NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 102 ms, peor 59 ms
-  czt  avance T/4    NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 102 ms, peor 59 ms
-  hibrido avance T/4    NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 102 ms, peor 59 ms
+== lin 0-Fs/2 P=128 96k
+  fft     NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 102 ms, peor 59 ms
+  czt     NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 102 ms, peor 59 ms
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 102 ms, peor 59 ms
 
-== ancha completa, P=1000, 16k
-  fft  avance T/4    NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 194 ms, peor 106 ms
-  czt  avance T/4    NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 194 ms, peor 106 ms
-  hibrido avance T/4    NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 194 ms, peor 106 ms
+== lin 0-Fs/2 P=1000 16k
+  fft     NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 194 ms, peor 106 ms
+  czt     NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 194 ms, peor 106 ms
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 194 ms, peor 106 ms
 
-== log 10 Hz-Fs/2, P=2000, 48k
-  fft  avance T/4    NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%
-  czt  avance T/4    NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%
-  hibrido avance T/4    NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%
+== log 10 Hz-Fs/2 P=2000 48k
+  fft     NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%
+  czt     NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%
 
-== log 10-100 Hz, P=1000, 44.1k
-  fft  avance T/4    NFR10 100.0%  NFR11  97.5%  NFR12 100.0%  NFR9 100.0%
-  czt  avance T/4    NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%
-  hibrido avance T/4    NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%
+== log 10-100 Hz P=1000 44.1k
+  fft     NFR10 100.0%  NFR11  97.5%  NFR12 100.0%  NFR9 100.0%
+  czt     NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%

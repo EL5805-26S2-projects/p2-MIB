@@ -4,6 +4,13 @@
 # Guiado por: Isaac Vanderlucht
 # Razón guía: M2-01, elegir el avance entre cuadros con evidencia medida
 #             en la máquina del grupo.
+#
+# Modificación: escenarios tomados de escenarios.py; la vista y el avance
+#               se pasan como parámetros a la prueba de reacción.
+# Generado por: Claude Opus 5.5 (Anthropic)
+# Guiado por: Isaac Vanderlucht
+# Razón guía: un solo lugar para cada escenario (SSOT) y sin sustituir
+#             funciones de otros módulos (DRY, sin acoplamiento oculto).
 """Compara cuatro reglas de avance entre cuadros del analizador:
 
     a   50 ms fijo
@@ -32,6 +39,7 @@ from pathlib import Path
 
 import numpy as np
 
+import escenarios as esc
 import evaluar_nfr as ev
 import prototipo as ap
 import tamanos_escenarios as te
@@ -44,14 +52,13 @@ RULE_TXT = {
     "d": "(b) lineal, 100 ms log",
 }
 
-REACTION_SCEN = {
-    # nombre: (fs, P, (F1, F2))   todos con eje lineal
-    "ancha completa P=128 96k": (96000.0, 128, (0.0, 48000.0)),
-    "ancha completa P=1000 48k": (48000.0, 1000, (0.0, 24000.0)),
-    "ancha completa P=1000 16k": (16000.0, 1000, (0.0, 8000.0)),
-    "2 kHz P=1000 48k": (48000.0, 1000, (1000.0, 3000.0)),
-    "angosta 20 Hz P=2000 48k": (48000.0, 2000, (990.0, 1010.0)),
-}
+REACTION_SCEN = esc.seleccionar(   # todos con eje lineal
+    "lin 0-Fs/2 P=128 96k",
+    "lin 0-Fs/2 P=1000 48k",
+    "lin 0-Fs/2 P=1000 16k",
+    "lin 1-3 kHz P=1000 48k",
+    "lin 990-1010 Hz P=2000 48k",
+)
 
 
 def is_log(ax):
@@ -71,13 +78,10 @@ def hop_for(rule, ax, fs):
 
 
 def run_reaction(args):
-    rule, seed, fs, p, view = args
-    ap.hop_seconds = lambda ax, fs_: hop_for(rule, ax, fs_)
-    f1, f2 = view
-    ev.random_view = lambda _r, _fs, _l: (f1, f2, max(f1, 20.0),
-                                           min(f2, 0.45 * fs))
-    return ev.t_reaction(np.random.default_rng(seed), fs, p, False,
-                         "hibrido")
+    rule, seed, e = args
+    ax = ap.make_axis(e.f1, e.f2, e.p, False, e.fs)
+    return ev.t_reaction(np.random.default_rng(seed), e.fs, e.p, False,
+                         "hibrido", view=e.view, hop=hop_for(rule, ax, e.fs))
 
 
 def read_costs(path):
@@ -98,10 +102,10 @@ def main(cases=30):
     print("Parte 1: NFR-15 (eje lineal), peor tiempo de reacción medido\n")
     print(f"{'escenario':28s} {'límite':>7s}  " +
           "  ".join(f"{r}: peor (margen)" for r in ["a", "b", "c"]))
-    for name, (fs, p, view) in REACTION_SCEN.items():
+    for name, e in REACTION_SCEN.items():
         cells, limit = [], None
         for rule in ["a", "b", "c"]:
-            jobs = [(rule, 3000 + i, fs, p, view) for i in range(cases)]
+            jobs = [(rule, 3000 + i, e) for i in range(cases)]
             with ProcessPoolExecutor() as ex:
                 res = [r for r in ex.map(run_reaction, jobs) if r]
             limit = res[0]["lim15"]
@@ -120,13 +124,13 @@ def main(cases=30):
     print("Parte 2: carga de CPU con dos canales (% de un núcleo)\n")
     print(f"{'escenario':32s} {'hibr[ms]':>8s}  " +
           "  ".join(f"{r:>12s}" for r in RULES))
-    for name, fs, p, f1, f2, log in te.SCENARIOS:
+    for name, e in te.SCENARIOS.items():
         if name not in costs:
             continue
-        ax = ap.make_axis(f1, f2, p, log, fs)
+        ax = ap.make_axis(e.f1, e.f2, e.p, e.log, e.fs)
         row = []
         for rule in RULES:
-            hop = hop_for(rule, ax, fs)
+            hop = hop_for(rule, ax, e.fs)
             load = 2 * costs[name] / (1e3 * hop) * 100
             row.append(f"{load:5.1f}% ({1e3 * hop:3.0f})")
         print(f"{name:32s} {costs[name]:8.3f}  " + "  ".join(
@@ -135,8 +139,8 @@ def main(cases=30):
 
     print("Parte 3: NFR-16 exige un cuadro por cada 100 ms o menos")
     for rule in RULES:
-        worst = max(hop_for(rule, ap.make_axis(f1, f2, p, log, fs), fs)
-                    for _, fs, p, f1, f2, log in te.SCENARIOS)
+        worst = max(hop_for(rule, ap.make_axis(e.f1, e.f2, e.p, e.log, e.fs),
+                            e.fs) for e in te.SCENARIOS.values())
         print(f"  {rule} ({RULE_TXT[rule]:24s}): avance máximo "
               f"{1e3 * worst:5.1f} ms -> margen {100 - 1e3 * worst:5.1f} ms")
 
