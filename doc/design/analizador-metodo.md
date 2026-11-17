@@ -8,7 +8,8 @@ La evidencia está en `scripts/analizador/`. Todas las cifras de este
 documento salen de `scripts/analizador/resultados/`, generados con
 `correr_todo.sh` en la máquina descrita en `resultados/maquina.txt`
 (Intel Core i7-1355U, 12 hilos, Linux; Python 3.14, numpy 2.3.5,
-scipy 1.16.3, g++ 15.2, FFTW 3.3.10).
+scipy 1.16.3, g++ 15.2, FFTW 3.3.10). Los nombres de los escenarios de las
+tablas son los de `scripts/analizador/escenarios.py`.
 
 ## Decisiones
 
@@ -138,10 +139,10 @@ por requisito):
 
 | Escenario | FFT sola, NFR-11 | Chirp-z sola | Híbrido |
 |---|---|---|---|
-| Lineal 20 Hz en 1 kHz, P = 2000, 48 kHz | **20,0 %** | 100 % | 100 % |
-| Lineal 20 Hz en 10 kHz, P = 640, 96 kHz | **65,0 %** | 100 % | 100 % |
-| Lineal 50 Hz en 300 Hz, P = 1000, 44,1 kHz | 92,5 % (NFR-12: 92,5 %) | 100 % | 100 % |
-| Log 10–100 Hz, P = 1000, 44,1 kHz | 97,5 % | 100 % | 100 % |
+| lin 990-1010 Hz, P = 2000, 48 kHz | **20,0 %** | 100 % | 100 % |
+| lin 9990-10010 Hz, P = 640, 96 kHz | **65,0 %** | 100 % | 100 % |
+| lin 275-325 Hz, P = 1000, 44,1 kHz | 92,5 % (NFR-12: 92,5 %) | 100 % | 100 % |
+| log 10-100 Hz, P = 1000, 44,1 kHz | 97,5 % | 100 % | 100 % |
 | Vistas anchas y log completo | 100 % | 100 % | 100 % |
 
 La vista de 20 Hz es la que pide la gráfica 1 del informe.
@@ -151,24 +152,28 @@ precisión simple, planes `FFTW_MEASURE`):
 
 | Escenario | N | FFT sola | Chirp-z sola | Híbrido |
 |---|---|---|---|---|
-| Lineal completa, P = 1000, 48 kHz | 3000 | 0,05 ms | 0,18 ms | 0,05 ms |
-| Lineal completa, P = 2000, 96 kHz | 6000 | 0,06 ms | 0,36 ms | 0,06 ms |
-| Lineal 2 kHz, P = 1000, 48 kHz | 20 979 | 0,66 ms | 0,23 ms | 0,66 ms |
-| Lineal 200 Hz, P = 1000, 48 kHz | 84 000 | 1,44 ms | 1,16 ms | 1,44 ms |
-| Lineal 20 Hz, P = 1000, 48 kHz | 84 000 | 1,45 ms | 1,26 ms | 1,33 ms |
-| Lineal 20 Hz, P = 2000, 96 kHz | 168 000 | 2,32 ms | 2,79 ms | 2,86 ms |
-| Log 10 Hz–Fs/2, P = 1000, 48 kHz | 84 000 | 1,66 ms | 10,45 ms | 3,93 ms |
-| Log 10 Hz–Fs/2, P = 2000, 96 kHz | 168 000 | 2,42 ms | 23,05 ms | 7,55 ms |
-| Log 100 Hz–10 kHz, P = 1000, 48 kHz | 84 000 | 1,54 ms | 2,89 ms | 1,54 ms |
+| lin 0-Fs/2, P = 1000, 48 kHz | 3000 | 0,02 ms | 0,12 ms | 0,02 ms |
+| lin 0-Fs/2, P = 2000, 96 kHz | 6000 | 0,04 ms | 0,24 ms | 0,04 ms |
+| lin 1-3 kHz, P = 1000, 48 kHz | 20 979 | 0,41 ms | 0,17 ms | 0,41 ms |
+| lin 900-1100 Hz, P = 1000, 48 kHz | 84 000 | 0,92 ms | 0,81 ms | 0,92 ms |
+| lin 990-1010 Hz, P = 1000, 48 kHz | 84 000 | 0,92 ms | 0,82 ms | 0,83 ms |
+| lin 9990-10010 Hz, P = 2000, 96 kHz | 168 000 | 1,71 ms | 1,20 ms | 1,24 ms |
+| log 10 Hz-Fs/2, P = 1000, 48 kHz | 84 000 | 0,94 ms | 7,06 ms | 2,11 ms |
+| log 10 Hz-Fs/2, P = 2000, 96 kHz | 168 000 | 1,76 ms | 17,16 ms | 4,83 ms |
+| log 100 Hz-10 kHz, P = 1000, 48 kHz | 84 000 | 0,93 ms | 1,81 ms | 0,93 ms |
 
-El i7-1355U combina núcleos de rendimiento y de eficiencia, y las
-mediciones cortas varían según el núcleo en que se ejecutan. Por ejemplo,
-en la vista de 20 Hz a 96 kHz el híbrido y la chirp-z sola hacen
-exactamente el mismo trabajo y midieron 2,86 y 2,79 ms. Las conclusiones se
-basan en diferencias de 3 a 10 veces, mucho mayores que esa variación.
+Los tiempos son aproximados. El i7-1355U combina núcleos de rendimiento y
+de eficiencia, y las mediciones cortas varían según el núcleo en que se
+ejecutan: en la vista lin 9990-10010 Hz el híbrido y la chirp-z sola hacen
+exactamente el mismo trabajo y midieron 1,24 y 1,20 ms. Entre corridas la
+variación es mayor: frente a una corrida anterior en la misma máquina, el
+mismo día (en el historial de git de `resultados/costo_metodos.txt`), esta
+fue entre un 21 % y un 57 % más rápida en todos los escenarios. Las conclusiones
+se basan en proporciones entre métodos de 3 a 10 veces, que se mantienen en
+ambas corridas.
 
 La FFT sola queda descartada porque falla NFR-11 en las vistas angostas, y
-la chirp-z sola porque cuesta hasta 23 ms por cuadro en eje logarítmico. Se
+la chirp-z sola porque cuesta hasta 17 ms por cuadro en eje logarítmico. Se
 consideró también un híbrido que eligiera en cada vista el método más
 barato. Solo mejora las vistas lineales de 200 Hz a 2 kHz, en menos de
 0,5 ms, y se descartó por la lógica adicional.
@@ -177,13 +182,13 @@ barato. Solo mejora las vistas lineales de 200 Hz a 2 kHz, en menos de
 
 | Z | Peor error de amplitud (NFR-10 permite 0,5 dB) | Híbrido, log 48 kHz | Híbrido, log 96 kHz |
 |---|---|---|---|
-| **4** | **0,07 dB** | **3,93 ms** | **7,55 ms** |
-| 2 | 0,27 dB | 4,39 ms | 8,53 ms |
+| **4** | **0,07 dB** | **2,11 ms** | **4,83 ms** |
+| 2 | 0,27 dB | 3,00 ms | 5,71 ms |
 
 Con Z = 2 los bins son más gruesos y más celdas pasan a la chirp-z, que es la
 parte cara: en eje logarítmico sale **más caro** que Z = 4 y además se pierde
 margen de amplitud. En la mayoría de las vistas lineales sí es más barato
-(por ejemplo, 0,11 contra 0,66 ms en la de 2 kHz), pero esas vistas cuestan
+(por ejemplo, 0,09 contra 0,41 ms en la de 1 a 3 kHz), pero esas vistas cuestan
 menos que el peor caso logarítmico, que es el que limita la carga.
 
 ## 1.4 Avance entre cuadros
@@ -196,10 +201,10 @@ exigente en las vistas anchas con P pequeño: con 96 kHz y P = 128,
 
 | Regla | NFR-15, peor caso (96 kHz, P = 128, límite 102 ms) | Carga máx. (log, 96 kHz, P = 2000) | Margen en NFR-16 |
 |---|---|---|---|
-| (a) 50 ms fijo | 87 ms (margen 15 ms) | 30 % de un núcleo | 50 ms |
-| **(b) min(50 ms, T/4)** | **59 ms (margen 43 ms)** | **30 %** | **50 ms** |
-| (c) 25 ms fijo | 69 ms (margen 33 ms) | 60 % | 75 ms |
-| (d) (b) en lineal, 100 ms en log | 59 ms (margen 43 ms) | 15 % | **0 ms** |
+| (a) 50 ms fijo | 87 ms (margen 15 ms) | 19 % de un núcleo | 50 ms |
+| **(b) min(50 ms, T/4)** | **59 ms (margen 43 ms)** | **19 %** | **50 ms** |
+| (c) 25 ms fijo | 69 ms (margen 33 ms) | 39 % | 75 ms |
+| (d) (b) en lineal, 100 ms en log | 59 ms (margen 43 ms) | 10 % | **0 ms** |
 
 La carga se calcula con el costo por cuadro del híbrido medido en esta
 máquina y dos canales.
@@ -232,8 +237,9 @@ En los casos extremos (`resultados/casos_extremos.txt`) también cumple el
 ## Riesgos y pendientes
 
 - **Carga de CPU.** En el peor caso medido (eje log, 96 kHz, P = 2000) el
-  analizador ocupa un 30 % de un núcleo, sin contar el osciloscopio ni el
-  espectrograma, que corren en el mismo hilo. Si en M5 (#49) la tasa de
+  analizador ocupa un 19 % de un núcleo en esta corrida, y llegó a un 30 %
+  en la corrida anterior (ver la sección 1.3), sin contar el osciloscopio ni
+  el espectrograma, que corren en el mismo hilo. Si en M5 (#49) la tasa de
   refresco no se cumple, hay una alternativa: un avance de unos 90 ms solo
   con eje logarítmico, donde NFR-15 no aplica. Ahorraría casi la mitad de
   esa carga y dejaría unos 10 ms de margen en NFR-16. **No está evaluada.**
