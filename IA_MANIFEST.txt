@@ -127,6 +127,8 @@ después del encabezado de licencia original, que no se altera.
     doc/design/analizador-metodo.md
     include/dsp/frequency_grid.h, src/dsp/frequency_grid.cpp,
     tests/test_frequency_grid.cpp
+    include/dsp/analysis_window.h, src/dsp/analysis_window.cpp,
+    tests/test_analysis_window.cpp
     scripts/analizador/*.py, scripts/analizador/costo_metodos.cpp,
     scripts/analizador/correr_todo.sh
     Los archivos de scripts/analizador/resultados/ son salidas de esos
