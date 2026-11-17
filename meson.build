@@ -168,6 +168,8 @@ dsp_sources = files(
   'src/dsp/hum_filter.cpp',
   # FFTW wrappers of Homework 3, used by the instruments.
   'src/dsp/real_fft.cpp',
+  # Frequency axis shared by the spectrum analyzer and the spectrogram.
+  'src/dsp/frequency_grid.cpp',
   # Capture of channels A and B for the instrument thread.
   'src/acquisition/frame_queue.cpp', 
   'src/acquisition/capture_taps.cpp',     
@@ -256,6 +258,7 @@ if gtest.found()
     'tests/test_capture_taps.cpp',             
     'tests/test_instrument_worker.cpp',
     'tests/test_processing_route.cpp',
+    'tests/test_frequency_grid.cpp',
   )
   # Needs the JACK library to build, and a running server to run (it
   # skips itself without one).
