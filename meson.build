@@ -195,6 +195,7 @@ instrument_sources = files(
   'src/instruments/provisional_instruments.cpp',
   'src/instruments/mib_oscilloscope.cpp',
   'src/instruments/mib_spectrum_analyzer.cpp',
+  'src/instruments/spectrum_analyzer_policy.cpp',
   'src/instruments/mib_spectrogram.cpp',  
 )
 
@@ -273,6 +274,7 @@ if gtest.found()
     'tests/test_evaluation_plan.cpp',
     'tests/test_cell_peaks.cpp',
     'tests/test_spectrum_estimator.cpp',
+    'tests/test_spectrum_analyzer_policy.cpp',
   )
   # Needs the JACK library to build, and a running server to run (it
   # skips itself without one).
