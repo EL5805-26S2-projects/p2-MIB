@@ -26,12 +26,19 @@ SCENARIOS = [
     ("log 100 Hz-10 kHz P=1000 48k", 48000.0, 1000, 100.0, 10000.0, True),
 ]
 
-for name, fs, p, f1, f2, log in SCENARIOS:
-    ax = ap.make_axis(f1, f2, p, log, fs)
-    n = ap.window_length(ax, fs)
-    nfft = next_fast_len(ap.Z * n, real=True)
-    segs = ap.czt_segments(ax, n / fs)
-    ms = ",".join(str(m) for _, _, m in segs)
-    use_fft, hsegs = ap.hybrid_plan(ax, n / fs, nfft, fs)
-    hms = ",".join(str(m) for _, _, m in hsegs) or "-"
-    print(f"{name};{fs:.0f};{n};{nfft};{ms};{int(use_fft)};{hms}")
+
+
+def main():
+    for name, fs, p, f1, f2, log in SCENARIOS:
+        ax = ap.make_axis(f1, f2, p, log, fs)
+        n = ap.window_length(ax, fs)
+        nfft = next_fast_len(ap.Z * n, real=True)
+        segs = ap.czt_segments(ax, n / fs)
+        ms = ",".join(str(m) for _, _, m in segs)
+        use_fft, hsegs = ap.hybrid_plan(ax, n / fs, nfft, fs)
+        hms = ",".join(str(m) for _, _, m in hsegs) or "-"
+        print(f"{name};{fs:.0f};{n};{nfft};{ms};{int(use_fft)};{hms}")
+
+
+if __name__ == "__main__":
+    main()
