@@ -136,6 +136,9 @@ después del encabezado de licencia original, que no se altera.
     include/dsp/cell_peaks.h, src/dsp/cell_peaks.cpp, tests/test_cell_peaks.cpp
     include/dsp/spectrum_estimator.h, src/dsp/spectrum_estimator.cpp,
     tests/test_spectrum_estimator.cpp
+    include/instruments/spectrum_analyzer_policy.h,
+    src/instruments/spectrum_analyzer_policy.cpp,
+    tests/test_spectrum_analyzer_policy.cpp
     scripts/analizador/*.py, scripts/analizador/costo_metodos.cpp,
     scripts/analizador/planificacion_fftw.cpp,
     scripts/analizador/correr_todo.sh
