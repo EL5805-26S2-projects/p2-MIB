@@ -1,13 +1,22 @@
 #!/usr/bin/env bash
-# Corre todo el estudio de M2-01 y guarda las salidas en resultados/, junto
-# con los datos de la máquina, para que el documento cite cifras propias.
+# Corre el estudio del analizador y guarda las salidas en resultados/, junto
+# con los datos de la máquina, para que los documentos citen cifras propias.
 #
 # Generado por: Claude Opus 5.5 (Anthropic)
 # Guiado por: Isaac Vanderlucht
 # Razón guía: M2-01, reproducir la evidencia en la máquina del grupo.
 #
-# Uso (desde cualquier carpeta):  scripts/analizador/correr_todo.sh
-# Duración aproximada: 25 a 35 minutos.
+# Modificación: pasos seleccionables y pasos 8 y 9 para las decisiones de
+#               #25 (agrupación de celdas angostas y planificación de FFTW).
+# Generado por: Claude Opus 5.5 (Anthropic)
+# Guiado por: Isaac Vanderlucht
+# Razón guía: correr solo lo nuevo sin repetir el estudio completo, y sin
+#             duplicar los comandos en otro script (DRY).
+#
+# Uso (desde cualquier carpeta):
+#   scripts/analizador/correr_todo.sh            todos los pasos (unos 40 min)
+#   scripts/analizador/correr_todo.sh 8 9        solo los pasos indicados
+# Los datos de la máquina se registran siempre.
 
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -16,47 +25,98 @@ mkdir -p "${out}"
 
 paso() { echo; echo "== $(date +%H:%M:%S) $*"; }
 
-paso "Datos de la máquina"
-{
-  echo "fecha    : $(date '+%Y-%m-%d %H:%M %Z')"
-  echo "sistema  : $(uname -srm)"
-  echo "cpu      : $(lscpu | sed -n 's/^Model name:[[:space:]]*//p' | head -1)"
-  echo "nucleos  : $(nproc)"
-  echo "python   : $(python3 --version 2>&1)"
-  echo "numpy    : $(python3 -c 'import numpy; print(numpy.__version__)')"
-  echo "scipy    : $(python3 -c 'import scipy; print(scipy.__version__)')"
-  echo "g++      : $(g++ --version | head -1)"
-  echo "fftw3f   : $(pkg-config --modversion fftw3f 2>/dev/null || echo '?')"
-} | tee "${out}/maquina.txt"
+compilar_costo() {
+  g++ -O2 -std=c++20 costo_metodos.cpp -lfftw3f -o /tmp/costo_metodos
+}
 
-paso "1/7 Estudio de ventanas"
-python3 estudio_ventanas.py | tee "${out}/estudio_ventanas.txt"
+maquina() {
+  paso "Datos de la máquina"
+  {
+    echo "fecha    : $(date '+%Y-%m-%d %H:%M %Z')"
+    echo "sistema  : $(uname -srm)"
+    echo "cpu      : $(lscpu | sed -n 's/^Model name:[[:space:]]*//p' | head -1)"
+    echo "nucleos  : $(nproc)"
+    echo "python   : $(python3 --version 2>&1)"
+    echo "numpy    : $(python3 -c 'import numpy; print(numpy.__version__)')"
+    echo "scipy    : $(python3 -c 'import scipy; print(scipy.__version__)')"
+    echo "g++      : $(g++ --version | head -1)"
+    echo "fftw3f   : $(pkg-config --modversion fftw3f 2>/dev/null || echo '?')"
+  } | tee "${out}/maquina.txt"
+}
 
-paso "2/7 T mínima: Hann y Blackman"
-{ VENTANA=hann python3 imagen_baja_frecuencia.py; echo
-  VENTANA=blackman python3 imagen_baja_frecuencia.py; } |
-  tee "${out}/imagen_baja_frecuencia.txt"
+paso_1() {
+  paso "1 Estudio de ventanas"
+  python3 estudio_ventanas.py | tee "${out}/estudio_ventanas.txt"
+}
 
-paso "3/7 Combinaciones de c y T mínima (Blackman, híbrido)"
-VENTANA=blackman python3 combinaciones_c_tmin.py |
-  tee "${out}/combinaciones_c_tmin.txt"
+paso_2() {
+  paso "2 T mínima: Hann y Blackman"
+  { VENTANA=hann python3 imagen_baja_frecuencia.py; echo
+    VENTANA=blackman python3 imagen_baja_frecuencia.py; } |
+    tee "${out}/imagen_baja_frecuencia.txt"
+}
 
-paso "4/7 Casos aleatorios: métodos con Z=4 e híbrido con Z=2"
-{ echo "### Z=4"; METODOS=puntos,fft,czt,hibrido Z=4 python3 evaluar_nfr.py 150 1
-  echo; echo "### Z=2 (solo híbrido)"; METODOS=hibrido Z=2 python3 evaluar_nfr.py 150 1; } |
-  tee "${out}/evaluar_nfr.txt"
+paso_3() {
+  paso "3 Combinaciones de c y T mínima (Blackman, híbrido)"
+  VENTANA=blackman python3 combinaciones_c_tmin.py |
+    tee "${out}/combinaciones_c_tmin.txt"
+}
 
-paso "5/7 Casos extremos (Z=4)"
-METODOS=fft,czt,hibrido Z=4 python3 casos_extremos.py |
-  tee "${out}/casos_extremos.txt"
+paso_4() {
+  paso "4 Casos aleatorios: métodos con Z=4 e híbrido con Z=2"
+  { echo "### Z=4"; METODOS=puntos,fft,czt,hibrido Z=4 python3 evaluar_nfr.py 150 1
+    echo; echo "### Z=2 (solo híbrido)"; METODOS=hibrido Z=2 python3 evaluar_nfr.py 150 1; } |
+    tee "${out}/evaluar_nfr.txt"
+}
 
-paso "6/7 Costo en C++ con FFTW (Z=4 y Z=2)"
-g++ -O2 -std=c++20 costo_metodos.cpp -lfftw3f -o /tmp/costo_metodos
-{ for z in 4 2; do
-    echo "### Z=${z}"; Z=${z} python3 tamanos_escenarios.py | /tmp/costo_metodos
-  done; } | tee "${out}/costo_metodos.txt"
+paso_5() {
+  paso "5 Casos extremos (Z=4)"
+  METODOS=fft,czt,hibrido Z=4 python3 casos_extremos.py |
+    tee "${out}/casos_extremos.txt"
+}
 
-paso "7/7 Reglas de avance entre cuadros (usa el costo del paso 6)"
-python3 comparar_avance.py | tee "${out}/comparar_avance.txt"
+paso_6() {
+  paso "6 Costo en C++ con FFTW (Z=4 y Z=2)"
+  compilar_costo
+  { for z in 4 2; do
+      echo "### Z=${z}"; Z=${z} python3 tamanos_escenarios.py | /tmp/costo_metodos
+    done; } | tee "${out}/costo_metodos.txt"
+}
 
+paso_7() {
+  paso "7 Reglas de avance entre cuadros (usa el costo del paso 6)"
+  python3 comparar_avance.py | tee "${out}/comparar_avance.txt"
+}
+
+paso_8() {
+  paso "8 Agrupación de celdas angostas en tramos de chirp-z (#25)"
+  compilar_costo
+  { for g in duplicacion contiguo; do
+      echo "### AGRUPACION=${g}"
+      echo "--- casos aleatorios"
+      METODOS=hibrido AGRUPACION=${g} python3 evaluar_nfr.py 150 1
+      echo "--- casos extremos"
+      METODOS=hibrido AGRUPACION=${g} python3 casos_extremos.py
+      echo "--- costo"
+      AGRUPACION=${g} python3 tamanos_escenarios.py | /tmp/costo_metodos
+      echo
+    done; } | tee "${out}/agrupacion.txt"
+}
+
+paso_9() {
+  paso "9 Planificación de FFTW: ESTIMATE contra MEASURE (#25)"
+  g++ -O2 -std=c++20 -I../../include planificacion_fftw.cpp -lfftw3f \
+    -o /tmp/planificacion_fftw
+  python3 medir_planificacion.py /tmp/planificacion_fftw |
+    tee "${out}/planificacion.txt"
+}
+
+pasos=("$@")
+if [ ${#pasos[@]} -eq 0 ]; then
+  pasos=(1 2 3 4 5 6 7 8 9)
+fi
+maquina
+for p in "${pasos[@]}"; do
+  "paso_${p}"
+done
 paso "Listo. Salidas en scripts/analizador/${out}/"

@@ -1,0 +1,84 @@
+### AGRUPACION=duplicacion
+--- casos aleatorios
+casos por prueba: 150   (umbral de la rúbrica: 90 %)
+lin  hibrido NFR10: 100.0% (n=150)  NFR11: 100.0% (n=150)  NFR12: 100.0% (n=150)  NFR15: 100.0% (n=50)  NFR9: 100.0% (n=150)
+             error NFR-10: peor 0.07 dB, p95 0.06 dB
+             NFR-15: menor margen 63 ms
+log  hibrido NFR10: 100.0% (n=150)  NFR11: 100.0% (n=150)  NFR12: 100.0% (n=150)  NFR9: 100.0% (n=150)
+             error NFR-10: peor 0.07 dB, p95 0.06 dB
+--- casos extremos
+
+== lin 990-1010 Hz P=2000 48k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1278 ms
+
+== lin 9990-10010 Hz P=640 96k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1278 ms
+
+== lin 275-325 Hz P=1000 44.1k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1277 ms
+
+== lin 0-Fs/2 P=128 96k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 102 ms, peor 59 ms
+
+== lin 0-Fs/2 P=1000 16k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 194 ms, peor 106 ms
+
+== log 10 Hz-Fs/2 P=2000 48k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%
+
+== log 10-100 Hz P=1000 44.1k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%
+--- costo
+escenario                          N      nfft  tramos  M_total    fft[ms]  czt[ms]  hibr[ms]
+lin 0-Fs/2 P=1000 48k               3000    12000      1     6001     0.021    0.119     0.021
+lin 0-Fs/2 P=2000 96k               6000    24000      1    12001     0.044    0.238     0.044
+lin 1-3 kHz P=1000 48k             20979    84375      1     3501     0.410    0.172     0.410
+lin 900-1100 Hz P=1000 48k         84000   337500      1     1403     0.951    0.812     0.951
+lin 990-1010 Hz P=1000 48k         84000   337500      1     1001     0.929    0.820     0.826
+lin 9990-10010 Hz P=2000 96k      168000   675000      1     2002     1.772    1.208     1.239
+log 10 Hz-Fs/2 P=1000 48k          84000   337500      1   307920     0.940    7.112     2.112
+log 10 Hz-Fs/2 P=2000 96k         168000   675000      2   564721     1.785   17.168     4.881
+log 100 Hz-10 kHz P=1000 48k       84000   337500      1    69465     0.930    1.832     0.930
+
+### AGRUPACION=contiguo
+--- casos aleatorios
+casos por prueba: 150   (umbral de la rúbrica: 90 %)
+lin  hibrido NFR10: 100.0% (n=150)  NFR11: 100.0% (n=150)  NFR12: 100.0% (n=150)  NFR15: 100.0% (n=50)  NFR9: 100.0% (n=150)
+             error NFR-10: peor 0.07 dB, p95 0.06 dB
+             NFR-15: menor margen 63 ms
+log  hibrido NFR10: 100.0% (n=150)  NFR11: 100.0% (n=150)  NFR12: 100.0% (n=150)  NFR9: 100.0% (n=150)
+             error NFR-10: peor 0.07 dB, p95 0.06 dB
+--- casos extremos
+
+== lin 990-1010 Hz P=2000 48k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1278 ms
+
+== lin 9990-10010 Hz P=640 96k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1278 ms
+
+== lin 275-325 Hz P=1000 44.1k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1277 ms
+
+== lin 0-Fs/2 P=128 96k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 102 ms, peor 59 ms
+
+== lin 0-Fs/2 P=1000 16k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 194 ms, peor 106 ms
+
+== log 10 Hz-Fs/2 P=2000 48k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%
+
+== log 10-100 Hz P=1000 44.1k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%
+--- costo
+escenario                          N      nfft  tramos  M_total    fft[ms]  czt[ms]  hibr[ms]
+lin 0-Fs/2 P=1000 48k               3000    12000      1     6001     0.023    0.138     0.023
+lin 0-Fs/2 P=2000 96k               6000    24000      1    12001     0.047    0.359     0.047
+lin 1-3 kHz P=1000 48k             20979    84375      1     3501     0.570    0.197     0.570
+lin 900-1100 Hz P=1000 48k         84000   337500      1     1403     1.020    0.890     1.020
+lin 990-1010 Hz P=1000 48k         84000   337500      1     1001     1.004    0.894     0.913
+lin 9990-10010 Hz P=2000 96k      168000   675000      1     2002     1.853    1.233     1.263
+log 10 Hz-Fs/2 P=1000 48k          84000   337500      1   307920     0.955    7.111     2.208
+log 10 Hz-Fs/2 P=2000 96k         168000   675000      2   564721     1.766   17.518     3.371
+log 100 Hz-10 kHz P=1000 48k       84000   337500      1    69465     0.935    2.183     0.935
+
