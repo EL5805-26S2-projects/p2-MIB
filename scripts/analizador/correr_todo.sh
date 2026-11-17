@@ -13,6 +13,15 @@
 # Razón guía: correr solo lo nuevo sin repetir el estudio completo, y sin
 #             duplicar los comandos en otro script (DRY).
 #
+# Modificación: costo_metodos.cpp se compila con las clases del programa, y
+#               el costo de la agrupación pasa del paso 8 a un paso 10
+#               propio.
+# Generado por: Claude Opus 5.5 (Anthropic)
+# Guiado por: Isaac Vanderlucht
+# Razón guía: #25, decisión 7; repetir solo las mediciones de costo cuando
+#             cambia el programa de costo, sin repetir las de exactitud,
+#             que no dependen de él.
+#
 # Uso (desde cualquier carpeta):
 #   scripts/analizador/correr_todo.sh            todos los pasos (unos 40 min)
 #   scripts/analizador/correr_todo.sh 8 9        solo los pasos indicados
@@ -26,7 +35,9 @@ mkdir -p "${out}"
 paso() { echo; echo "== $(date +%H:%M:%S) $*"; }
 
 compilar_costo() {
-  g++ -O2 -std=c++20 costo_metodos.cpp -lfftw3f -o /tmp/costo_metodos
+  g++ -O2 -std=c++20 -I../../include costo_metodos.cpp \
+    ../../src/dsp/real_fft.cpp ../../src/dsp/chirp_z.cpp \
+    ../../src/dsp/fft_size.cpp -lfftw3f -o /tmp/costo_metodos
 }
 
 maquina() {
@@ -89,16 +100,13 @@ paso_7() {
 }
 
 paso_8() {
-  paso "8 Agrupación de celdas angostas en tramos de chirp-z (#25)"
-  compilar_costo
+  paso "8 Agrupación de celdas angostas: exactitud (#25)"
   { for g in duplicacion contiguo; do
       echo "### AGRUPACION=${g}"
       echo "--- casos aleatorios"
       METODOS=hibrido AGRUPACION=${g} python3 evaluar_nfr.py 150 1
       echo "--- casos extremos"
       METODOS=hibrido AGRUPACION=${g} python3 casos_extremos.py
-      echo "--- costo"
-      AGRUPACION=${g} python3 tamanos_escenarios.py | /tmp/costo_metodos
       echo
     done; } | tee "${out}/agrupacion.txt"
 }
@@ -111,9 +119,19 @@ paso_9() {
     tee "${out}/planificacion.txt"
 }
 
+paso_10() {
+  paso "10 Agrupación de celdas angostas: costo (#25)"
+  compilar_costo
+  { for g in duplicacion contiguo; do
+      echo "### AGRUPACION=${g}"
+      AGRUPACION=${g} python3 tamanos_escenarios.py | /tmp/costo_metodos
+      echo
+    done; } | tee "${out}/costo_agrupacion.txt"
+}
+
 pasos=("$@")
 if [ ${#pasos[@]} -eq 0 ]; then
-  pasos=(1 2 3 4 5 6 7 8 9)
+  pasos=(1 2 3 4 5 6 7 8 9 10)
 fi
 maquina
 for p in "${pasos[@]}"; do

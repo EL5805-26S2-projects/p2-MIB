@@ -10,11 +10,22 @@
 # Guiado por: Isaac Vanderlucht
 # Razón guía: un solo lugar para cada escenario (SSOT), en vez de
 #             repetirlos en cada script.
-"""Exporta, por escenario, el largo de ventana N, el tamaño de la FFT con
-relleno de ceros y los tramos (M) del chirp-z, para medir el costo en C++.
+#
+# Modificación: exporta Z·N en lugar del tamaño de la FFT, que ahora
+# calcula costo_metodos.cpp con dsp::real_fft_size.
+# Generado por: Claude Opus 5.5 (Anthropic)
+# Guiado por: Isaac Vanderlucht
+# Razón guía: #25, decisión 5: una sola regla de tamaño (SSOT), la del
+#             programa; la de SciPy puede dar tamaños impares, que
+#             dsp::real_fft no acepta.
+"""Exporta, por escenario, el largo de ventana N, el largo mínimo Z·N de la
+FFT con relleno de ceros y los tramos (M) del chirp-z, para medir el costo en
+C++.  Los tramos del híbrido los decide el prototipo con su propio tamaño de
+FFT (SciPy); el programa usa uno hasta 0,4 % menor, lo que puede mover en una
+celda el límite entre celdas angostas y anchas.
 
 Salida (stdout), una línea por escenario:
-    nombre;fs;N;nfft_real;M1,M2,...;hibrido_usa_fft;Mh1,Mh2,...
+    nombre;fs;N;Z*N;M1,M2,...;hibrido_usa_fft;Mh1,Mh2,...
 """
 import escenarios as esc
 import prototipo as ap
@@ -43,7 +54,7 @@ def main():
         ms = ",".join(str(m) for _, _, m in segs)
         use_fft, hsegs = ap.hybrid_plan(ax, n / fs, nfft, fs)
         hms = ",".join(str(m) for _, _, m in hsegs) or "-"
-        print(f"{name};{fs:.0f};{n};{nfft};{ms};{int(use_fft)};{hms}")
+        print(f"{name};{fs:.0f};{n};{ap.Z * n};{ms};{int(use_fft)};{hms}")
 
 
 if __name__ == "__main__":

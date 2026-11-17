@@ -4,124 +4,130 @@
  * Guiado por: Isaac Vanderlucht
  * Razón guía: M2-01, medir con FFTW el costo de cada método para varios P
  *             y anchos de vista antes de elegir uno.
+ *
+ * Modificación: usa dsp::real_fft y dsp::chirp_z del programa en lugar de
+ * su propia FFT y su propia chirp-z, y el tamaño de la FFT con relleno lo
+ * calcula dsp::real_fft_size.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #25, decisión 7 (una sola implementación del algoritmo, DRY)
+ * y decisión 5 (una sola regla de tamaño, SSOT).
  */
 
-// Costo por cuadro (un canal) de los dos métodos candidatos de M2-01,
-// con FFTW en precisión simple, como lo usaría el analizador.
+// Costo por cuadro (un canal) de los métodos candidatos de M2-01, con las
+// mismas clases que usa el estimador del programa (planes FFTW_ESTIMATE,
+// #25 decisión 6).
 //
-//   fft : FFT real de tamaño nfft (relleno de ceros) sobre N muestras
-//         ventaneadas, más la magnitud de nfft/2+1 bins.
-//   czt : por cada tramo de M puntos, Bluestein con FFT complejas de
-//         tamaño L >= N+M-1: x*chirp -> FFT -> * H -> IFFT -> * chirp.
-//         Los planes, los chirps y la FFT del núcleo H se calculan una vez
-//         al configurar (no entran en el costo por cuadro).
+//   fft : dsp::real_fft de tamaño nfft = dsp::real_fft_size(Z N) sobre N
+//         muestras ventaneadas y rellenas con ceros, más la magnitud de
+//         sus nfft/2+1 bins.
+//   czt : un dsp::chirp_z por tramo de M puntos, más la magnitud de los M
+//         puntos.  Los chirps, el núcleo y los planes se construyen una vez
+//         (no entran en el costo por cuadro).
+//   hibr: la FFT, si alguna celda la usa, más los tramos del híbrido.
+//
+// Los tramos de chirp-z (cuántos y de cuántos puntos) los decide el
+// prototipo en Python, para poder comparar Z y agrupaciones que el programa
+// no usa.  La frecuencia inicial y el paso de cada tramo no cambian el
+// costo, así que se fijan en 100 Hz y 0,5 Hz.
 //
 // Entrada (stdin): líneas de tamanos_escenarios.py
-// Compilar: g++ -O2 -std=c++20 costo_metodos.cpp -lfftw3f -o costo_metodos
+//   nombre;fs;N;Z*N;M1,M2,...;hibrido_usa_fft;Mh1,Mh2,...
+// Compilar (desde scripts/analizador):
+//   g++ -O2 -std=c++20 -I../../include costo_metodos.cpp
+//       ../../src/dsp/real_fft.cpp ../../src/dsp/chirp_z.cpp
+//       ../../src/dsp/fft_size.cpp -lfftw3f -o costo_metodos
 // Ejecutar: python3 tamanos_escenarios.py | ./costo_metodos
 //
-// No forma parte de la aplicación ni de meson.build: es un respaldo de la
-// decisión.  La implementación real irá en M2-04 con los envoltorios RAII.
-
-#include <fftw3.h>
+// No forma parte de la aplicación ni de meson.build: es un respaldo de las
+// decisiones de M2-01 y #25.
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <complex>
+#include <cstddef>
 #include <cstdio>
 #include <iostream>
-#include <memory>
-#include <numbers>
+#include <span>
 #include <sstream>
 #include <string>
 #include <vector>
 
-using cf = std::complex<float>;
-using clk = std::chrono::steady_clock;
+#include "dsp/chirp_z.h"
+#include "dsp/fft_size.h"
+#include "dsp/real_fft.h"
 
 namespace {
 
-std::size_t fast_len(std::size_t n) {  // 2^a 3^b 5^c 7^d >= n
-  for (std::size_t m = n;; ++m) {
-    std::size_t r = m;
-    for (std::size_t p : {2u, 3u, 5u, 7u}) {
-      while (r % p == 0) r /= p;
-    }
-    if (r == 1)
-      return m;
-  }
-}
+using cf = std::complex<float>;
+using clk = std::chrono::steady_clock;
 
-struct czt_segment {
-  std::size_t n, m, L;
-  fftwf_complex *a, *h;  // trabajo y núcleo transformado
-  std::vector<cf> chirp_in, chirp_out;
-  fftwf_plan fwd, inv;
+constexpr double SEGMENT_START_HZ = 100.0;
+constexpr double SEGMENT_STEP_HZ = 0.5;
 
-  czt_segment(std::size_t n_, std::size_t m_, double f0, double step, double fs)
-      : n(n_), m(m_), L(fast_len(n_ + m_ - 1)) {
-    a = fftwf_alloc_complex(L);
-    h = fftwf_alloc_complex(L);
-    fwd = fftwf_plan_dft_1d(int(L), a, a, FFTW_FORWARD, FFTW_MEASURE);
-    inv = fftwf_plan_dft_1d(int(L), a, a, FFTW_BACKWARD, FFTW_MEASURE);
-    const double pi = std::numbers::pi;
-    chirp_in.resize(n);
-    chirp_out.resize(m);
-    for (std::size_t k = 0; k < n; ++k) {
-      double ph = -2 * pi * (f0 * k / fs) - pi * step / fs * double(k * k);
-      chirp_in[k] = cf(float(std::cos(ph)), float(std::sin(ph)));
-    }
-    for (std::size_t k = 0; k < m; ++k) {
-      double ph = -pi * step / fs * double(k * k);
-      chirp_out[k] = cf(float(std::cos(ph)), float(std::sin(ph)));
-    }
-    // núcleo h[k] = exp(+j pi step k^2 / fs) para -(n-1) .. m-1
-    std::vector<cf> tmp(L, cf{});
-    for (std::size_t k = 0; k < std::max(n, m); ++k) {
-      double ph = pi * step / fs * double(k * k);
-      cf v(float(std::cos(ph)), float(std::sin(ph)));
-      if (k < m)
-        tmp[k] = v;
-      if (k > 0 && k < n)
-        tmp[L - k] = v;
-    }
-    auto* t = reinterpret_cast<fftwf_complex*>(tmp.data());
-    fftwf_plan p = fftwf_plan_dft_1d(int(L), t, h, FFTW_FORWARD, FFTW_ESTIMATE);
-    fftwf_execute(p);
-    fftwf_destroy_plan(p);
-  }
-  ~czt_segment() {
-    fftwf_destroy_plan(fwd);
-    fftwf_destroy_plan(inv);
-    fftwf_free(a);
-    fftwf_free(h);
-  }
-  void run(const float* xw, float* mag) {
-    auto* A = reinterpret_cast<cf*>(a);
-    auto* H = reinterpret_cast<cf*>(h);
-    for (std::size_t k = 0; k < n; ++k) A[k] = xw[k] * chirp_in[k];
-    for (std::size_t k = n; k < L; ++k) A[k] = cf{};
-    fftwf_execute(fwd);
-    for (std::size_t k = 0; k < L; ++k) A[k] *= H[k];
-    fftwf_execute(inv);
-    for (std::size_t k = 0; k < m; ++k) mag[k] = std::abs(A[k] * chirp_out[k]);
-  }
-};
-
+/// Mean time of @p f, in microseconds, after a short warm-up.
 template <class F>
 double time_us(F&& f) {
-  for (int i = 0; i < 3; ++i) f();  // calentamiento
+  for (int i = 0; i < 3; ++i) {
+    f();
+  }
   int reps = 0;
-  auto t0 = clk::now();
-  double el = 0;
+  const auto t0 = clk::now();
+  double elapsed = 0;
   do {
     f();
     ++reps;
-    el = std::chrono::duration<double>(clk::now() - t0).count();
-  } while (el < 0.4 && reps < 2000);
-  return 1e6 * el / reps;
+    elapsed = std::chrono::duration<double>(clk::now() - t0).count();
+  } while (elapsed < 0.4 && reps < 2000);
+  return 1e6 * elapsed / reps;
 }
+
+/// Sizes separated by commas; "-" means none.
+std::vector<std::size_t> parse_sizes(const std::string& text) {
+  std::vector<std::size_t> sizes;
+  if (text == "-") {
+    return sizes;
+  }
+  std::stringstream ss(text);
+  for (std::string t; std::getline(ss, t, ',');) {
+    sizes.push_back(std::stoul(t));
+  }
+  return sizes;
+}
+
+/// One chirp-z per segment of @p sizes points, with their output buffers.
+struct segments {
+  std::vector<dsp::chirp_z> transforms;
+  std::vector<cf> values;
+  std::vector<float> magnitudes;
+
+  segments(std::size_t n, const std::vector<std::size_t>& sizes, double fs) {
+    std::size_t total = 0;
+    for (const std::size_t m : sizes) {
+      transforms.emplace_back(n, m, SEGMENT_START_HZ / fs,
+                              SEGMENT_STEP_HZ / fs);
+      total += m;
+    }
+    values.resize(total);
+    magnitudes.resize(total);
+  }
+
+  void run(std::span<const float> xw) {
+    std::span<cf> out{values};
+    for (dsp::chirp_z& c : transforms) {
+      c.compute(xw, out.first(c.points()));
+      out = out.subspan(c.points());
+    }
+    for (std::size_t k = 0; k < values.size(); ++k) {
+      magnitudes[k] = std::abs(values[k]);
+    }
+  }
+
+  [[nodiscard]] std::size_t points() const {
+    return values.size();
+  }
+};
 
 }  // namespace
 
@@ -131,79 +137,53 @@ int main() {
                "M_total    fft[ms]  czt[ms]  hibr[ms]\n";
   while (std::getline(std::cin, line)) {
     std::stringstream ss(line);
-    std::string name, fs_s, n_s, nfft_s, ms_s, hf_s, hms_s;
+    std::string name, fs_s, n_s, zn_s, ms_s, hf_s, hms_s;
     std::getline(ss, name, ';');
     std::getline(ss, fs_s, ';');
     std::getline(ss, n_s, ';');
-    std::getline(ss, nfft_s, ';');
+    std::getline(ss, zn_s, ';');
     std::getline(ss, ms_s, ';');
     std::getline(ss, hf_s, ';');
     std::getline(ss, hms_s, ';');
     const double fs = std::stod(fs_s);
-    const std::size_t n = std::stoul(n_s), nfft = std::stoul(nfft_s);
-    std::vector<std::size_t> ms;
-    std::stringstream sm(ms_s);
-    for (std::string t; std::getline(sm, t, ',');) ms.push_back(std::stoul(t));
+    const std::size_t n = std::stoul(n_s);
+    const std::size_t nfft = dsp::real_fft_size(std::stoul(zn_s));
 
     std::vector<float> xw(n);
-    for (std::size_t k = 0; k < n; ++k) xw[k] = float(std::sin(0.01 * k));
+    for (std::size_t k = 0; k < n; ++k) {
+      xw[k] = static_cast<float>(std::sin(0.01 * static_cast<double>(k)));
+    }
 
     // --- FFT con relleno de ceros
-    float* in = fftwf_alloc_real(nfft);
-    fftwf_complex* out = fftwf_alloc_complex(nfft / 2 + 1);
-    fftwf_plan pr = fftwf_plan_dft_r2c_1d(int(nfft), in, out, FFTW_MEASURE);
-    std::vector<float> magf(nfft / 2 + 1);
-    double t_fft = time_us([&] {
-      std::copy(xw.begin(), xw.end(), in);
-      std::fill(in + n, in + nfft, 0.0f);
-      fftwf_execute(pr);
-      auto* O = reinterpret_cast<cf*>(out);
-      for (std::size_t k = 0; k < nfft / 2 + 1; ++k) magf[k] = std::abs(O[k]);
+    dsp::real_fft fft{nfft};
+    std::vector<float> magf(fft.bins());
+    const double t_fft = time_us([&] {
+      auto signal = fft.signal();
+      std::copy(xw.begin(), xw.end(), signal.begin());
+      std::fill(signal.begin() + static_cast<std::ptrdiff_t>(n), signal.end(),
+                0.0F);
+      fft.forward();
+      const auto bins = fft.spectrum();
+      for (std::size_t k = 0; k < bins.size(); ++k) {
+        magf[k] = std::abs(bins[k]);
+      }
     });
-    fftwf_destroy_plan(pr);
-    fftwf_free(in);
-    fftwf_free(out);
 
     // --- chirp-z por tramos
-    std::vector<std::unique_ptr<czt_segment>> segs;
-    std::size_t mtot = 0;
-    for (std::size_t m : ms) {
-      segs.push_back(std::make_unique<czt_segment>(n, m, 100.0, 0.5, fs));
-      mtot += m;
-    }
-    std::vector<float> magc(mtot);
-    double t_czt = time_us([&] {
-      float* dst = magc.data();
-      for (auto& s : segs) {
-        s->run(xw.data(), dst);
-        dst += s->m;
-      }
-    });
+    const auto czt_sizes = parse_sizes(ms_s);
+    segments czt{n, czt_sizes, fs};
+    const double t_czt = time_us([&] { czt.run(xw); });
 
     // --- híbrido: FFT (si alguna celda la usa) + chirp-z en celdas angostas
-    std::vector<std::unique_ptr<czt_segment>> hsegs;
-    std::size_t htot = 0;
-    if (hms_s != "-") {
-      std::stringstream sh(hms_s);
-      for (std::string t; std::getline(sh, t, ',');) {
-        hsegs.push_back(
-            std::make_unique<czt_segment>(n, std::stoul(t), 100.0, 0.5, fs));
-        htot += hsegs.back()->m;
-      }
-    }
-    std::vector<float> magh(htot);
-    double t_h = time_us([&] {
-      float* dst = magh.data();
-      for (auto& s : hsegs) {
-        s->run(xw.data(), dst);
-        dst += s->m;
-      }
-    });
-    if (hf_s == "1")
+    segments hybrid{n, parse_sizes(hms_s), fs};
+    double t_h = time_us([&] { hybrid.run(xw); });
+    if (hf_s == "1") {
       t_h += t_fft;
+    }
 
     std::printf("%-32s %7zu %8zu %6zu %8zu %9.3f %8.3f %9.3f\n", name.c_str(),
-                n, nfft, ms.size(), mtot, t_fft / 1e3, t_czt / 1e3, t_h / 1e3);
+                n, nfft, czt_sizes.size(), czt.points(), t_fft / 1e3,
+                t_czt / 1e3, t_h / 1e3);
   }
   return 0;
 }
