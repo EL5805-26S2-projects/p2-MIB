@@ -13,3 +13,4 @@ build*/
 results/
 *.wav
 *.flac
+__pycache__/
