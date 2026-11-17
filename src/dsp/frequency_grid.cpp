@@ -3,6 +3,13 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
  * Razón guía: M2-02 (#23), ver include/dsp/frequency_grid.h.
+ *
+ * Modificación: calcular puntos y bordes en la coordenada de la escala
+ * (f o ln f) en lugar de una rama por tipo de eje.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: eliminar lógica duplicada entre eje lineal y logarítmico
+ * (DRY) y dejar la diferencia entre ejes en un solo lugar.
  */
 
 /**
@@ -27,6 +34,24 @@ bool is_log(const frequency_view& view) {
 /// Lowest frequency a view with this axis may reach.
 double floor_of(const frequency_view& view) {
   return is_log(view) ? MIN_LOG_FREQUENCY_HZ : 0.0;
+}
+
+// DESIGN LORE: The only difference between both axes is the coordinate in
+// which they are uniform: f on a linear axis, ln f on a logarithmic one.
+// In that coordinate the points are equally spaced and every cell edge is
+// the arithmetic midpoint of its neighbours, for both axes; mapped back to
+// hertz, the midpoint is arithmetic on a linear axis and geometric on a
+// logarithmic one.  Keeping the difference in these two functions avoids
+// one branch per axis in every computation.
+
+/// Coordinate of @p f on the scale of the axis.
+double to_scale(double f, bool logarithmic) {
+  return logarithmic ? std::log(f) : f;
+}
+
+/// Frequency of the coordinate @p s on the scale of the axis.
+double from_scale(double s, bool logarithmic) {
+  return logarithmic ? std::exp(s) : s;
 }
 
 }  // namespace
@@ -71,43 +96,29 @@ frequency_view sanitize(const frequency_view& view, double sample_rate) {
 frequency_grid::frequency_grid(const frequency_view& view, double sample_rate)
     : view_(sanitize(view, sample_rate)), sample_rate_(sample_rate) {
   const std::size_t p = view_.width;
-  const double f1 = view_.low_frequency;
-  const double f2 = view_.high_frequency;
-  const double last = static_cast<double>(p - 1);
+  const bool logarithmic = is_log(view_);
+  const double s1 = to_scale(view_.low_frequency, logarithmic);
+  const double s2 = to_scale(view_.high_frequency, logarithmic);
+  const double step = (s2 - s1) / static_cast<double>(p - 1);
+  // Frequency at (possibly fractional) index k of the axis.
+  const auto at = [&](double k) {
+    return from_scale(s1 + step * k, logarithmic);
+  };
 
   // Points: uniform on the scale of the axis, both ends exact.
   points_.resize(p);
-  if (is_log(view_)) {
-    const double log1 = std::log(f1);
-    const double step = (std::log(f2) - log1) / last;
-    for (std::size_t k = 0; k < p; ++k) {
-      points_[k] = std::exp(log1 + step * static_cast<double>(k));
-    }
-  } else {
-    for (std::size_t k = 0; k < p; ++k) {
-      points_[k] = f1 + (f2 - f1) * (static_cast<double>(k) / last);
-    }
+  for (std::size_t k = 0; k < p; ++k) {
+    points_[k] = at(static_cast<double>(k));
   }
-  points_.front() = f1;
-  points_.back() = f2;
+  points_.front() = view_.low_frequency;
+  points_.back() = view_.high_frequency;
 
-  // Cell edges: midpoints on the scale of the axis; the outer edges half a
-  // step beyond the ends, clipped to [0, F_s/2].
+  // Cell edges: halfway between neighbouring points on the scale of the
+  // axis; the outer ones half a step beyond the ends, clipped to
+  // [0, F_s/2].
   edges_.resize(p + 1);
-  if (is_log(view_)) {
-    for (std::size_t k = 1; k < p; ++k) {
-      edges_[k] = std::sqrt(points_[k - 1] * points_[k]);
-    }
-    const double half_ratio = std::sqrt(points_[1] / points_[0]);
-    edges_.front() = points_.front() / half_ratio;
-    edges_.back() = points_.back() * half_ratio;
-  } else {
-    for (std::size_t k = 1; k < p; ++k) {
-      edges_[k] = 0.5 * (points_[k - 1] + points_[k]);
-    }
-    const double half_step = 0.5 * (points_[1] - points_[0]);
-    edges_.front() = points_.front() - half_step;
-    edges_.back() = points_.back() + half_step;
+  for (std::size_t k = 0; k <= p; ++k) {
+    edges_[k] = at(static_cast<double>(k) - 0.5);
   }
   edges_.front() = std::max(edges_.front(), 0.0);
   edges_.back() = std::min(edges_.back(), sample_rate_ / 2.0);
