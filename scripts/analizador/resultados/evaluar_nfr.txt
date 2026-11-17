@@ -1,0 +1,28 @@
+### Z=4
+casos por prueba: 150   (umbral de la rúbrica: 90 %)
+lin  puntos  NFR10:  78.7% (n=150)  NFR11: 100.0% (n=150)  NFR12:  94.0% (n=150)  NFR15: 100.0% (n=50)  NFR9: 100.0% (n=150)
+             error NFR-10: peor 43.44 dB, p95 2.11 dB
+             NFR-15: menor margen 79 ms
+lin  fft     NFR10: 100.0% (n=150)  NFR11:  97.3% (n=150)  NFR12:  99.3% (n=150)  NFR15: 100.0% (n=50)  NFR9: 100.0% (n=150)
+             error NFR-10: peor 0.07 dB, p95 0.06 dB
+             NFR-15: menor margen 63 ms
+lin  czt     NFR10: 100.0% (n=150)  NFR11: 100.0% (n=150)  NFR12: 100.0% (n=150)  NFR15: 100.0% (n=50)  NFR9: 100.0% (n=150)
+             error NFR-10: peor 0.07 dB, p95 0.06 dB
+             NFR-15: menor margen 63 ms
+lin  hibrido NFR10: 100.0% (n=150)  NFR11: 100.0% (n=150)  NFR12: 100.0% (n=150)  NFR15: 100.0% (n=50)  NFR9: 100.0% (n=150)
+             error NFR-10: peor 0.07 dB, p95 0.06 dB
+             NFR-15: menor margen 63 ms
+log  fft     NFR10: 100.0% (n=150)  NFR11:  99.3% (n=150)  NFR12: 100.0% (n=150)  NFR9: 100.0% (n=150)
+             error NFR-10: peor 0.07 dB, p95 0.06 dB
+log  czt     NFR10: 100.0% (n=150)  NFR11: 100.0% (n=150)  NFR12: 100.0% (n=150)  NFR9: 100.0% (n=150)
+             error NFR-10: peor 0.07 dB, p95 0.05 dB
+log  hibrido NFR10: 100.0% (n=150)  NFR11: 100.0% (n=150)  NFR12: 100.0% (n=150)  NFR9: 100.0% (n=150)
+             error NFR-10: peor 0.07 dB, p95 0.06 dB
+
+### Z=2 (solo híbrido)
+casos por prueba: 150   (umbral de la rúbrica: 90 %)
+lin  hibrido NFR10: 100.0% (n=150)  NFR11: 100.0% (n=150)  NFR12: 100.0% (n=150)  NFR15: 100.0% (n=50)  NFR9: 100.0% (n=150)
+             error NFR-10: peor 0.27 dB, p95 0.23 dB
+             NFR-15: menor margen 63 ms
+log  hibrido NFR10: 100.0% (n=150)  NFR11: 100.0% (n=150)  NFR12: 100.0% (n=150)  NFR9: 100.0% (n=150)
+             error NFR-10: peor 0.26 dB, p95 0.23 dB
