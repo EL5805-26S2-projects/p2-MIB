@@ -131,6 +131,11 @@ después del encabezado de licencia original, que no se altera.
     tests/test_analysis_window.cpp
     include/dsp/fft_size.h, src/dsp/fft_size.cpp, tests/test_fft_size.cpp
     include/dsp/chirp_z.h, src/dsp/chirp_z.cpp, tests/test_chirp_z.cpp
+    include/dsp/evaluation_plan.h, src/dsp/evaluation_plan.cpp,
+    tests/test_evaluation_plan.cpp
+    include/dsp/cell_peaks.h, src/dsp/cell_peaks.cpp, tests/test_cell_peaks.cpp
+    include/dsp/spectrum_estimator.h, src/dsp/spectrum_estimator.cpp,
+    tests/test_spectrum_estimator.cpp
     scripts/analizador/*.py, scripts/analizador/costo_metodos.cpp,
     scripts/analizador/planificacion_fftw.cpp,
     scripts/analizador/correr_todo.sh
