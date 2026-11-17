@@ -239,7 +239,10 @@ En los casos extremos (`resultados/casos_extremos.txt`) también cumple el
 - **Carga de CPU.** En el peor caso medido (eje log, 96 kHz, P = 2000) el
   analizador ocupa un 19 % de un núcleo en esta corrida, y llegó a un 30 %
   en la corrida anterior (ver la sección 1.3), sin contar el osciloscopio ni
-  el espectrograma, que corren en el mismo hilo. Si en M5 (#49) la tasa de
+  el espectrograma, que corren en el mismo hilo. Esas cifras son del
+  estudio de M2-01 (planes `MEASURE`, agrupación por duplicación); con las
+  decisiones de #25 (agrupación contigua y `ESTIMATE`) el peor cuadro medido
+  es de 3,4 ms, alrededor de un 14 %. Si en M5 (#49) la tasa de
   refresco no se cumple, hay una alternativa: un avance de unos 90 ms solo
   con eje logarítmico, donde NFR-15 no aplica. Ahorraría casi la mitad de
   esa carga y dejaría unos 10 ms de margen en NFR-16. **No está evaluada.**
@@ -266,16 +269,85 @@ En los casos extremos (`resultados/casos_extremos.txt`) también cumple el
 - **M2-04, estimador (#25).** La chirp-z se implementa sobre los envoltorios
   de FFTW del proyecto (CON-1). Los planes y los datos auxiliares de la
   chirp-z no pueden crearse en `render()`. El historial de cada canal debe
-  guardar al menos 1,75 s más un avance. Cómo agrupar las celdas angostas en
-  tramos de chirp-z queda por decidir en ese issue.
+  guardar al menos 1,75 s más un avance. Las decisiones de implementación
+  están en la sección siguiente.
 - **M2-05, cuadros (#26).** Avance de min(50 ms, T/4), y qué hacer mientras
   se llena el historial (ver los riesgos).
+
+## Decisiones de implementación del estimador (#25)
+
+| # | Decisión | Principio |
+|---|---|---|
+| 1 | Dos clases: `dsp::chirp_z` (Bluestein genérica) y `dsp::spectrum_estimator` (ventana, FFT con relleno, tramos de chirp-z y máximo por celda) | Una responsabilidad por clase |
+| 2 | El estimador recibe N. La regla T = max(3,5/ΔFr, 62,5 ms), la T mínima y el avance viven en un encabezado de política del analizador | DRY: el espectrograma reutiliza el estimador con N = Tw·Fs. SSOT de la política |
+| 3 | Dos etapas: valores complejos en la rejilla fina, con sus frecuencias, y después la reducción a magnitud máxima por celda | Abierto a extensión: M3 obtiene la fase y los espectros cruzados sin modificar el estimador |
+| 4 | Un tramo de chirp-z por grupo contiguo de celdas más angostas que un bin, con la separación de la celda más angosta del grupo | Ver abajo |
+| 5 | Tamaño de cada FFT: el menor par con factores 2, 3, 5 y 7 (real), o el menor con esos factores (chirp-z), calculado por una sola función | SSOT de la regla de tamaño |
+| 6 | Planes con `FFTW_ESTIMATE` | Ver abajo |
+| 7 | `scripts/analizador/costo_metodos.cpp` pasa a usar `dsp::chirp_z` y `dsp::real_fft` en lugar de su propia chirp-z | DRY: una sola implementación del algoritmo |
+
+### 4. Agrupación de las celdas angostas
+
+El estudio de M2-01 abría un tramo nuevo cada vez que el ancho deseado de la
+rejilla se duplicaba. La alternativa es un solo tramo por grupo contiguo de
+celdas angostas, con la separación de la más angosta. El costo de cada tramo
+lo domina N (la FFT de Bluestein mide al menos N + M − 1), así que menos
+tramos cuestan menos aunque cada uno tenga más puntos.
+
+`resultados/agrupacion.txt` (paso 8) y `resultados/planificacion.txt`
+(paso 9):
+
+| | Duplicación | Contiguo |
+|---|---|---|
+| Casos aleatorios (150 por requisito) y casos extremos | 100 % en todo | 100 % en todo, cifras idénticas |
+| Cuadro en log 10 Hz-Fs/2, P = 2000, 96 kHz (2 tramos contra 1), `ESTIMATE` | 5,60 ms | **3,43 ms** |
+| Ídem con `MEASURE` | 3,92 ms | **2,47 ms** |
+
+Las demás vistas medidas generan los mismos tramos con ambas agrupaciones.
+En ellas los tiempos del paso 8 llegan a diferir un 40 % entre las dos
+corridas (por ejemplo, 0,41 y 0,57 ms en lin 1-3 kHz, con exactamente el
+mismo cálculo), lo que confirma que la variación entre corridas es grande;
+la diferencia en log 96 kHz la confirma el paso 9 con los dos modos de
+planificación. Se eligió la agrupación por grupos contiguos: la misma
+exactitud, menor costo en el peor caso, menos código, y funciona aunque haya
+más de un grupo de celdas angostas. El prototipo conserva `duplicacion` por
+defecto para que los pasos 1 a 7 reproduzcan exactamente sus resultados;
+`AGRUPACION=contiguo` reproduce esta decisión.
+
+### 6. Planificación de FFTW
+
+`resultados/planificacion.txt` (paso 9) mide, con los tamaños de la decisión
+5, el tiempo de crear todos los planes de un cuadro, que es lo que costaría
+`configure()`, y el de ejecutarlos una vez, que es lo que costaría
+`render()`. Cada medición corre en un proceso nuevo para que FFTW no
+reutilice lo que ya planificó.
+
+| | `FFTW_ESTIMATE` | `FFTW_MEASURE` |
+|---|---|---|
+| Crear los planes | 2,2 a 10,2 ms | **0,7 a 18,1 s** |
+| Cuadro, peor caso (log 10 Hz-Fs/2, P = 2000, 96 kHz, contiguo) | 3,43 ms | 2,47 ms |
+| Cuadro, en general | — | entre un 15 % y un 42 % más rápido |
+
+`configure()` corre cada vez que cambia la vista, en el mismo hilo que el
+osciloscopio y el espectrograma, y la evaluación automática lo llama en cada
+caso. Con `MEASURE` ese hilo quedaría hasta 18 s sin producir cuadros
+(NFR-3, NFR-16) para ahorrar alrededor de 1 ms por cuadro. Guardar los planes
+medidos en un archivo (*wisdom*) no resuelve el problema: los tamaños cambian
+con cada vista. Se eligió `FFTW_ESTIMATE`, que además es el modo por defecto
+de los envoltorios del proyecto. Con él, el peor cuadro medido son unos
+3,4 ms por canal: alrededor de un 14 % de un núcleo con dos canales y un
+cuadro cada 50 ms.
 
 ## Cómo reproducir
 
 ```bash
-scripts/analizador/correr_todo.sh     # unos 30 minutos; regenera resultados/
+scripts/analizador/correr_todo.sh         # todos los pasos, unos 40 minutos
+scripts/analizador/correr_todo.sh 8 9     # solo los pasos indicados
 ```
+
+Los pasos 1 a 7 son el estudio de M2-01 y los pasos 8 y 9, las mediciones de
+#25. Cada corrida regenera las salidas de los pasos que ejecuta y
+`resultados/maquina.txt`.
 
 Requiere `numpy` y `scipy` (la chirp-z del prototipo es `scipy.signal.CZT`),
 g++ y FFTW. El código de producción no usa numpy ni scipy.
