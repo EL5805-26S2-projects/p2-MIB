@@ -172,8 +172,9 @@ dsp_sources = files(
   'src/dsp/frequency_grid.cpp',
   # Analysis window shared by the spectrum analyzer and the spectrogram.
   'src/dsp/analysis_window.cpp',
-  # Spectrum estimator: FFT sizes.
+  # Spectrum estimator: FFT sizes and chirp-z transform.
   'src/dsp/fft_size.cpp',
+  'src/dsp/chirp_z.cpp',
   # Capture of channels A and B for the instrument thread.
   'src/acquisition/frame_queue.cpp', 
   'src/acquisition/capture_taps.cpp',     
@@ -265,6 +266,7 @@ if gtest.found()
     'tests/test_frequency_grid.cpp',
     'tests/test_analysis_window.cpp',
     'tests/test_fft_size.cpp',
+    'tests/test_chirp_z.cpp',
   )
   # Needs the JACK library to build, and a running server to run (it
   # skips itself without one).
