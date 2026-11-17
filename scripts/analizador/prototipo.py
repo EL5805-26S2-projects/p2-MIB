@@ -4,6 +4,12 @@
 # Guiado por: Isaac Vanderlucht
 # Razón guía: M2-01, elegir y justificar el método del analizador de
 #             espectro con evidencia numérica antes de implementarlo.
+#
+# Modificación: toda ventana sale de get_window, sin un caso especial para
+#               Hann; comentario del avance actualizado a la decisión 1.4.
+# Generado por: Claude Opus 5.5 (Anthropic)
+# Guiado por: Isaac Vanderlucht
+# Razón guía: la misma definición de ventana que los demás scripts (SSOT).
 """Prototipo del analizador de espectro (M2-01).
 
 Modela el algoritmo completo de un cuadro de magnitud:
@@ -41,7 +47,7 @@ WINDOW = os.environ.get("VENTANA", "blackman")  # 1.1: Blackman
 C_RES = float(os.environ.get("C", 3.5))          # 1.2: T = C_RES / dFr
 T_MIN = float(os.environ.get("T_MIN", 0.0625))   # 1.2: s, imagen en -f a 20 Hz
 Z = int(os.environ.get("Z", 4))                  # 1.3: sobremuestreo de la rejilla
-HOP_MAX = 0.05     # s; avance = min(HOP_MAX, T/4)  (1.4: PENDIENTE de decidir)
+HOP_MAX = 0.05     # 1.4: avance = min(HOP_MAX, T/4)
 
 
 # ---------------------------------------------------------------- eje
@@ -160,10 +166,7 @@ def frame(x: np.ndarray, fs: float, ax: Axis, method: str) -> np.ndarray:
     `x` son las últimas muestras disponibles; se usan las N finales."""
     n = window_length(ax, fs)
     xs = x[-n:]
-    if WINDOW == "hann":
-        w = np.hanning(n + 2)[1:-1]      # Hann simétrica sin ceros extremos
-    else:
-        w = get_window(WINDOW, n, fftbins=False)
+    w = get_window(WINDOW, n, fftbins=False)
     xw = xs * w
     gain = 2.0 / w.sum()
     if method == "czt":

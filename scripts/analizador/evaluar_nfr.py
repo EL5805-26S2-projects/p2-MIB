@@ -4,6 +4,12 @@
 # Guiado por: Isaac Vanderlucht
 # Razón guía: M2-01, elegir y justificar el método del analizador de
 #             espectro con evidencia numérica antes de implementarlo.
+#
+# Modificación: las pruebas reciben la vista y el avance como parámetros.
+# Generado por: Claude Opus 5.5 (Anthropic)
+# Guiado por: Isaac Vanderlucht
+# Razón guía: que los demás scripts no sustituyan funciones de este módulo
+#             (acoplamiento oculto) ni repitan ese código (DRY).
 """Evaluación del prototipo contra NFR-9, 10, 11, 12 y 15 con casos
 aleatorios (Fs, P, vista y señales no anunciadas), como la evaluación
 automática del profesor.  Un criterio se cumple con >= 90 % de los casos.
@@ -34,9 +40,22 @@ def random_view(rng, fs, log):
             s = float(np.exp(rng.uniform(np.log(20), np.log(fs / 2))))
             f1 = float(rng.uniform(0, fs / 2 - s))
             f2 = f1 + s
-        lo, hi = max(f1, 20.0), min(f2, 0.45 * fs)
-        if hi - lo > 1e-3:
-            return f1, f2, lo, hi
+        limits = view_limits(f1, f2, fs)
+        if limits[3] - limits[2] > 1e-3:
+            return limits
+
+
+def view_limits(f1, f2, fs):
+    """(F1, F2, lo, hi): la vista y el rango de tonos de prueba dentro de
+    ella, entre 20 Hz y 0,45 Fs (NFR-10)."""
+    return f1, f2, max(f1, 20.0), min(f2, 0.45 * fs)
+
+
+def pick_view(rng, fs, log, view):
+    """La vista fija @p view = (F1, F2) si se da; si no, una al azar."""
+    if view is not None:
+        return view_limits(view[0], view[1], fs)
+    return random_view(rng, fs, log)
 
 
 def rand_freq(rng, lo, hi, log):
@@ -63,9 +82,9 @@ def local_dfr(ax, f):
 
 
 # ---------------------------------------------------------------- pruebas
-def t_amplitude(rng, fs, p, log, method):
+def t_amplitude(rng, fs, p, log, method, view=None):
     """NFR-10 y NFR-11 con una senoidal estacionaria."""
-    f1, f2, lo, hi = random_view(rng, fs, log)
+    f1, f2, lo, hi = pick_view(rng, fs, log, view)
     ax = ap.make_axis(f1, f2, p, log, fs)
     f = rand_freq(rng, lo, hi, log)
     a = float(np.exp(rng.uniform(np.log(0.01), 0.0)))
@@ -92,10 +111,10 @@ def two_peaks(mag, ia, ib):
     return db(valley) <= min(db(mag[ka]), db(mag[kb])) - 3.0
 
 
-def t_resolution(rng, fs, p, log, method):
+def t_resolution(rng, fs, p, log, method, view=None):
     """NFR-9: dos senoidales iguales separadas dFr."""
     for _ in range(50):
-        f1, f2, lo, hi = random_view(rng, fs, log)
+        f1, f2, lo, hi = pick_view(rng, fs, log, view)
         ax = ap.make_axis(f1, f2, p, log, fs)
         fa = rand_freq(rng, lo, hi, log)
         fb = fa + local_dfr(ax, fa)
@@ -110,10 +129,10 @@ def t_resolution(rng, fs, p, log, method):
     return {"nfr9": two_peaks(mag, nearest(ax, fa), nearest(ax, fb))}
 
 
-def t_dynamic(rng, fs, p, log, method):
+def t_dynamic(rng, fs, p, log, method, view=None):
     """NFR-12: 0,5 FS y otra 60 dB más débil, a >= 10 dFr."""
     for _ in range(50):
-        f1, f2, lo, hi = random_view(rng, fs, log)
+        f1, f2, lo, hi = pick_view(rng, fs, log, view)
         ax = ap.make_axis(f1, f2, p, log, fs)
         fs_ = rand_freq(rng, lo, hi, log)
         sep = rng.uniform(10, 20) * local_dfr(ax, fs_)
@@ -134,15 +153,18 @@ def t_dynamic(rng, fs, p, log, method):
     return {"nfr12": bool(is_max and abs(db(mag[kk]) - db(aw)) <= 1.0)}
 
 
-def t_reaction(rng, fs, p, log, method):
-    """NFR-15 (eje lineal): tono que aparece en t0; cuadros cada HOP_MAX."""
-    f1, f2, lo, hi = random_view(rng, fs, False)
+def t_reaction(rng, fs, p, log, method, view=None, hop=None):
+    """NFR-15 (eje lineal): tono que aparece en t0, un cuadro por avance.
+
+    @p hop reemplaza la regla de avance del prototipo (ap.hop_seconds).
+    """
+    f1, f2, lo, hi = pick_view(rng, fs, False, view)
     ax = ap.make_axis(f1, f2, p, False, fs)
     f = rand_freq(rng, lo, hi, False)
     dfr = local_dfr(ax, f)
     limit = 3.0 / dfr + 0.1
     n = ap.window_length(ax, fs)
-    hop = ap.hop_seconds(ax, fs)
+    hop = ap.hop_seconds(ax, fs) if hop is None else hop
     t0 = n / fs + rng.uniform(0, hop)               # aparece tras llenar
     total = int((t0 + limit + 0.5) * fs) + n
     t = np.arange(total) / fs
@@ -179,6 +201,17 @@ def summarize(results):
         out[k] = (np.mean(v), len(v))
     return out
 
+
+def format_summary(results):
+    """Una línea con el % de cumplimiento de cada NFR y, si hay pruebas de
+    reacción, el límite y el peor tiempo de NFR-15."""
+    s = summarize(results)
+    txt = "  ".join(f"{k.upper()} {100 * v:5.1f}%" for k, (v, n) in s.items())
+    t15 = [(r["t15"], r["lim15"]) for r in results if r and "t15" in r]
+    if t15:
+        txt += (f"  | NFR-15 límite {1e3 * t15[0][1]:.0f} ms,"
+                f" peor {1e3 * max(t for t, _ in t15):.0f} ms")
+    return txt
 
 def main():
     cases = int(sys.argv[1]) if len(sys.argv) > 1 else 100
