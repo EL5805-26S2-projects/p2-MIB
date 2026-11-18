@@ -147,48 +147,55 @@ por requisito):
 
 La vista de 20 Hz es la que pide la gráfica 1 del informe.
 
-Costo por cuadro y canal, Z = 4 (`resultados/costo_metodos.txt`; FFTW en
-precisión simple, planes `FFTW_MEASURE`):
+Costo por cuadro y canal, Z = 4 (`resultados/costo_metodos.txt`, paso 6;
+FFTW en precisión simple con las clases del programa, `dsp::real_fft` y
+`dsp::chirp_z`, planes `FFTW_ESTIMATE`; tramos del híbrido agrupados por
+duplicación, como en el resto del estudio):
 
 | Escenario | N | FFT sola | Chirp-z sola | Híbrido |
 |---|---|---|---|---|
-| lin 0-Fs/2, P = 1000, 48 kHz | 3000 | 0,02 ms | 0,12 ms | 0,02 ms |
-| lin 0-Fs/2, P = 2000, 96 kHz | 6000 | 0,04 ms | 0,24 ms | 0,04 ms |
-| lin 1-3 kHz, P = 1000, 48 kHz | 20 979 | 0,41 ms | 0,17 ms | 0,41 ms |
-| lin 900-1100 Hz, P = 1000, 48 kHz | 84 000 | 0,92 ms | 0,81 ms | 0,92 ms |
-| lin 990-1010 Hz, P = 1000, 48 kHz | 84 000 | 0,92 ms | 0,82 ms | 0,83 ms |
-| lin 9990-10010 Hz, P = 2000, 96 kHz | 168 000 | 1,71 ms | 1,20 ms | 1,24 ms |
-| log 10 Hz-Fs/2, P = 1000, 48 kHz | 84 000 | 0,94 ms | 7,06 ms | 2,11 ms |
-| log 10 Hz-Fs/2, P = 2000, 96 kHz | 168 000 | 1,76 ms | 17,16 ms | 4,83 ms |
-| log 100 Hz-10 kHz, P = 1000, 48 kHz | 84 000 | 0,93 ms | 1,81 ms | 0,93 ms |
+| lin 0-Fs/2, P = 1000, 48 kHz | 3000 | 0,03 ms | 0,06 ms | 0,03 ms |
+| lin 0-Fs/2, P = 2000, 96 kHz | 6000 | 0,06 ms | 0,12 ms | 0,06 ms |
+| lin 1-3 kHz, P = 1000, 48 kHz | 20 979 | 0,20 ms | 0,14 ms | 0,20 ms |
+| lin 900-1100 Hz, P = 1000, 48 kHz | 84 000 | 0,90 ms | 0,94 ms | 0,90 ms |
+| lin 990-1010 Hz, P = 1000, 48 kHz | 84 000 | 0,91 ms | 0,89 ms | 0,89 ms |
+| lin 9990-10010 Hz, P = 2000, 96 kHz | 168 000 | 1,90 ms | 1,29 ms | 1,33 ms |
+| log 10 Hz-Fs/2, P = 1000, 48 kHz | 84 000 | 0,91 ms | 4,33 ms | 2,13 ms |
+| log 10 Hz-Fs/2, P = 2000, 96 kHz | 168 000 | 1,92 ms | 12,99 ms | 6,39 ms |
+| log 100 Hz-10 kHz, P = 1000, 48 kHz | 84 000 | 0,96 ms | 1,63 ms | 0,96 ms |
+
+El estudio se midió primero con una FFT y una chirp-z propias del script y
+planes `FFTW_MEASURE`. Después de #25 (decisión 7) se repitió con las clases
+del programa; las cifras anteriores están en el historial de git de
+`resultados/costo_metodos.txt` y llevan a las mismas conclusiones.
 
 Los tiempos son aproximados. El i7-1355U combina núcleos de rendimiento y
 de eficiencia, y las mediciones cortas varían según el núcleo en que se
 ejecutan: en la vista lin 9990-10010 Hz el híbrido y la chirp-z sola hacen
-exactamente el mismo trabajo y midieron 1,24 y 1,20 ms. Entre corridas la
-variación es mayor: frente a una corrida anterior en la misma máquina, el
-mismo día (en el historial de git de `resultados/costo_metodos.txt`), esta
-fue entre un 21 % y un 57 % más rápida en todos los escenarios. Las conclusiones
-se basan en proporciones entre métodos de 3 a 10 veces, que se mantienen en
-ambas corridas.
+exactamente el mismo trabajo y midieron 1,33 y 1,29 ms. Entre corridas la
+variación es mayor: el paso 10 repite este mismo cálculo minutos después
+(`resultados/costo_agrupacion.txt`, agrupación por duplicación) y sus
+tiempos difieren de estos entre un 12 % menos y un 22 % más. Las
+conclusiones se basan en proporciones entre métodos de 2 a 10 veces, que se
+mantienen en ambas corridas.
 
 La FFT sola queda descartada porque falla NFR-11 en las vistas angostas, y
-la chirp-z sola porque cuesta hasta 17 ms por cuadro en eje logarítmico. Se
+la chirp-z sola porque cuesta hasta 13 ms por cuadro en eje logarítmico. Se
 consideró también un híbrido que eligiera en cada vista el método más
-barato. Solo mejora las vistas lineales de 200 Hz a 2 kHz, en menos de
-0,5 ms, y se descartó por la lógica adicional.
+barato. Entre los escenarios medidos solo mejora la vista lineal de 1 a
+3 kHz, en 0,06 ms, y se descartó por la lógica adicional.
 
 ### Z = 4
 
 | Z | Peor error de amplitud (NFR-10 permite 0,5 dB) | Híbrido, log 48 kHz | Híbrido, log 96 kHz |
 |---|---|---|---|
-| **4** | **0,07 dB** | **2,11 ms** | **4,83 ms** |
-| 2 | 0,27 dB | 3,00 ms | 5,71 ms |
+| **4** | **0,07 dB** | **2,13 ms** | **6,39 ms** |
+| 2 | 0,27 dB | 3,05 ms | 7,43 ms |
 
 Con Z = 2 los bins son más gruesos y más celdas pasan a la chirp-z, que es la
 parte cara: en eje logarítmico sale **más caro** que Z = 4 y además se pierde
 margen de amplitud. En la mayoría de las vistas lineales sí es más barato
-(por ejemplo, 0,09 contra 0,41 ms en la de 1 a 3 kHz), pero esas vistas cuestan
+(por ejemplo, 0,11 contra 0,20 ms en la de 1 a 3 kHz), pero esas vistas cuestan
 menos que el peor caso logarítmico, que es el que limita la carga.
 
 ## 1.4 Avance entre cuadros
@@ -201,13 +208,14 @@ exigente en las vistas anchas con P pequeño: con 96 kHz y P = 128,
 
 | Regla | NFR-15, peor caso (96 kHz, P = 128, límite 102 ms) | Carga máx. (log, 96 kHz, P = 2000) | Margen en NFR-16 |
 |---|---|---|---|
-| (a) 50 ms fijo | 87 ms (margen 15 ms) | 19 % de un núcleo | 50 ms |
-| **(b) min(50 ms, T/4)** | **59 ms (margen 43 ms)** | **19 %** | **50 ms** |
-| (c) 25 ms fijo | 69 ms (margen 33 ms) | 39 % | 75 ms |
-| (d) (b) en lineal, 100 ms en log | 59 ms (margen 43 ms) | 10 % | **0 ms** |
+| (a) 50 ms fijo | 87 ms (margen 15 ms) | 26 % de un núcleo | 50 ms |
+| **(b) min(50 ms, T/4)** | **59 ms (margen 43 ms)** | **26 %** | **50 ms** |
+| (c) 25 ms fijo | 69 ms (margen 33 ms) | 51 % | 75 ms |
+| (d) (b) en lineal, 100 ms en log | 59 ms (margen 43 ms) | 13 % | **0 ms** |
 
 La carga se calcula con el costo por cuadro del híbrido medido en esta
-máquina y dos canales.
+máquina (paso 6, agrupación por duplicación) y dos canales. Con la
+agrupación contigua que se eligió en #25 la carga baja; ver los riesgos.
 
 Se eligió **(b)**: tiene el mejor margen en el caso más ajustado y cuesta lo
 mismo que (a), porque el avance corto solo se activa en vistas anchas, donde
@@ -236,13 +244,14 @@ En los casos extremos (`resultados/casos_extremos.txt`) también cumple el
 
 ## Riesgos y pendientes
 
-- **Carga de CPU.** En el peor caso medido (eje log, 96 kHz, P = 2000) el
-  analizador ocupa un 19 % de un núcleo en esta corrida, y llegó a un 30 %
-  en la corrida anterior (ver la sección 1.3), sin contar el osciloscopio ni
-  el espectrograma, que corren en el mismo hilo. Esas cifras son del
-  estudio de M2-01 (planes `MEASURE`, agrupación por duplicación); con las
-  decisiones de #25 (agrupación contigua y `ESTIMATE`) el peor cuadro medido
-  es de 3,4 ms, alrededor de un 14 %. Si en M5 (#49) la tasa de
+- **Carga de CPU.** En el peor caso medido (eje log, 96 kHz, P = 2000) un
+  cuadro con las decisiones de #25 (clases del programa, agrupación
+  contigua, `ESTIMATE`) cuesta 4,58 ms por canal (paso 10): alrededor de un
+  18 % de un núcleo con dos canales y un cuadro cada 50 ms, sin contar el
+  osciloscopio ni el espectrograma, que corren en el mismo hilo. Con la
+  variación entre corridas (sección 1.3) puede acercarse al 22 %. Con la
+  agrupación por duplicación del estudio de M2-01 sería un 26 % (sección
+  1.4). Si en M5 (#49) la tasa de
   refresco no se cumple, hay una alternativa: un avance de unos 90 ms solo
   con eje logarítmico, donde NFR-15 no aplica. Ahorraría casi la mitad de
   esa carga y dejaría unos 10 ms de margen en NFR-16. **No está evaluada.**
@@ -294,21 +303,22 @@ celdas angostas, con la separación de la más angosta. El costo de cada tramo
 lo domina N (la FFT de Bluestein mide al menos N + M − 1), así que menos
 tramos cuestan menos aunque cada uno tenga más puntos.
 
-`resultados/agrupacion.txt` (paso 8) y `resultados/planificacion.txt`
-(paso 9):
+`resultados/agrupacion.txt` (paso 8, exactitud),
+`resultados/planificacion.txt` (paso 9) y `resultados/costo_agrupacion.txt`
+(paso 10, costo):
 
 | | Duplicación | Contiguo |
 |---|---|---|
 | Casos aleatorios (150 por requisito) y casos extremos | 100 % en todo | 100 % en todo, cifras idénticas |
-| Cuadro en log 10 Hz-Fs/2, P = 2000, 96 kHz (2 tramos contra 1), `ESTIMATE` | 5,60 ms | **3,43 ms** |
-| Ídem con `MEASURE` | 3,92 ms | **2,47 ms** |
+| Log 10 Hz-Fs/2, P = 2000, 96 kHz (2 tramos contra 1): solo las FFT del cuadro, `ESTIMATE` (paso 9) | 5,60 ms | **3,43 ms** |
+| Ídem con `MEASURE` (paso 9) | 3,92 ms | **2,47 ms** |
+| Ídem, cuadro completo con las clases del programa, `ESTIMATE` (paso 10) | 7,09 ms | **4,58 ms** |
 
-Las demás vistas medidas generan los mismos tramos con ambas agrupaciones.
-En ellas los tiempos del paso 8 llegan a diferir un 40 % entre las dos
-corridas (por ejemplo, 0,41 y 0,57 ms en lin 1-3 kHz, con exactamente el
-mismo cálculo), lo que confirma que la variación entre corridas es grande;
-la diferencia en log 96 kHz la confirma el paso 9 con los dos modos de
-planificación. Se eligió la agrupación por grupos contiguos: la misma
+Las demás vistas medidas generan los mismos tramos con ambas agrupaciones, y
+en ellas los tiempos del paso 10 difieren hasta un 7 % entre las dos
+agrupaciones con exactamente el mismo cálculo. En log 96 kHz la agrupación
+contigua cuesta un 35 % menos, muy por encima de esa variación, y el paso 9
+lo confirma con los dos modos de planificación. Se eligió la agrupación por grupos contiguos: la misma
 exactitud, menor costo en el peor caso, menos código, y funciona aunque haya
 más de un grupo de celdas angostas. El prototipo conserva `duplicacion` por
 defecto para que los pasos 1 a 7 reproduzcan exactamente sus resultados;
@@ -334,19 +344,35 @@ caso. Con `MEASURE` ese hilo quedaría hasta 18 s sin producir cuadros
 (NFR-3, NFR-16) para ahorrar alrededor de 1 ms por cuadro. Guardar los planes
 medidos en un archivo (*wisdom*) no resuelve el problema: los tamaños cambian
 con cada vista. Se eligió `FFTW_ESTIMATE`, que además es el modo por defecto
-de los envoltorios del proyecto. Con él, el peor cuadro medido son unos
-3,4 ms por canal: alrededor de un 14 % de un núcleo con dos canales y un
+de los envoltorios del proyecto. Con él, las FFT del peor cuadro tardan
+3,4 ms por canal (paso 9) y el cuadro completo con las clases del programa,
+4,6 ms (paso 10): alrededor de un 18 % de un núcleo con dos canales y un
 cuadro cada 50 ms.
+
+### 7. Costo con las clases del programa
+
+`costo_metodos.cpp` ya no tiene su propia FFT ni su propia chirp-z: mide
+`dsp::real_fft` y `dsp::chirp_z`, y el tamaño de la FFT con relleno lo da
+`dsp::real_fft_size` a partir del Z·N que exporta `tamanos_escenarios.py`.
+La regla de SciPy que usa el prototipo puede dar tamaños impares (84 375
+para la vista lin 1-3 kHz), que `dsp::real_fft` no acepta, y en los demás
+escenarios da tamaños que el programa no usa (337 500 en lugar de 336 000).
+Los tramos de chirp-z los sigue decidiendo el prototipo, para poder comparar
+Z y agrupaciones que el programa no usa; con su ancho de bin, un 0,4 % menor,
+el límite entre celdas angostas y anchas puede moverse una celda, lo que no
+cambia el costo de forma apreciable. Las cifras de costo de este documento
+(secciones 1.3, 1.4, 4, 6 y los riesgos) son las de esta versión.
 
 ## Cómo reproducir
 
 ```bash
 scripts/analizador/correr_todo.sh         # todos los pasos, unos 40 minutos
-scripts/analizador/correr_todo.sh 8 9     # solo los pasos indicados
+scripts/analizador/correr_todo.sh 6 7 10  # solo los pasos indicados
 ```
 
-Los pasos 1 a 7 son el estudio de M2-01 y los pasos 8 y 9, las mediciones de
-#25. Cada corrida regenera las salidas de los pasos que ejecuta y
+Los pasos 1 a 7 son el estudio de M2-01 y los pasos 8 a 10, las mediciones
+de #25. Los pasos 6, 7 y 10 dependen de `costo_metodos.cpp`, que se compila
+con las clases del programa: si estas cambian, basta con repetir esos tres. Cada corrida regenera las salidas de los pasos que ejecuta y
 `resultados/maquina.txt`.
 
 Requiere `numpy` y `scipy` (la chirp-z del prototipo es `scipy.signal.CZT`),
