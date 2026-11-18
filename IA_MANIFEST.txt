@@ -129,7 +129,18 @@ después del encabezado de licencia original, que no se altera.
     tests/test_frequency_grid.cpp
     include/dsp/analysis_window.h, src/dsp/analysis_window.cpp,
     tests/test_analysis_window.cpp
+    include/dsp/fft_size.h, src/dsp/fft_size.cpp, tests/test_fft_size.cpp
+    include/dsp/chirp_z.h, src/dsp/chirp_z.cpp, tests/test_chirp_z.cpp
+    include/dsp/evaluation_plan.h, src/dsp/evaluation_plan.cpp,
+    tests/test_evaluation_plan.cpp
+    include/dsp/cell_peaks.h, src/dsp/cell_peaks.cpp, tests/test_cell_peaks.cpp
+    include/dsp/spectrum_estimator.h, src/dsp/spectrum_estimator.cpp,
+    tests/test_spectrum_estimator.cpp
+    include/instruments/spectrum_analyzer_policy.h,
+    src/instruments/spectrum_analyzer_policy.cpp,
+    tests/test_spectrum_analyzer_policy.cpp
     scripts/analizador/*.py, scripts/analizador/costo_metodos.cpp,
+    scripts/analizador/planificacion_fftw.cpp,
     scripts/analizador/correr_todo.sh
     Los archivos de scripts/analizador/resultados/ son salidas de esos
     scripts generadas en la máquina del grupo, no texto generado por IA.

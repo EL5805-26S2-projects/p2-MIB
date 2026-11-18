@@ -1,0 +1,27 @@
+
+### AGRUPACION=duplicacion
+escenario                           nfft         tramos L    ESTIMATE plan/cuadro [ms]     MEASURE plan/cuadro [ms]
+lin 0-Fs/2 P=1000 48k              12000                -            3.6 /     0.019          694.6 /     0.011
+lin 0-Fs/2 P=2000 96k              24000                -            3.6 /     0.034         1043.3 /     0.024
+lin 1-3 kHz P=1000 48k             84000                -            4.0 /     0.151         2144.0 /     0.100
+lin 900-1100 Hz P=1000 48k        336000                -            5.8 /     0.761         8377.6 /     0.514
+lin 990-1010 Hz P=1000 48k        336000            85050            7.3 /     1.628         9453.2 /     1.386
+lin 9990-10010 Hz P=2000 96k      672000           170100           10.2 /     3.299        17566.2 /     2.512
+log 10 Hz-Fs/2 P=1000 48k         336000            84375            7.8 /     2.107         8216.3 /     1.573
+log 10 Hz-Fs/2 P=2000 96k         672000    168750,168750            7.1 /     5.596        15262.7 /     3.916
+log 100 Hz-10 kHz P=1000 48k      336000                -            3.2 /     0.705         7832.5 /     0.469
+
+### AGRUPACION=contiguo
+escenario                           nfft         tramos L    ESTIMATE plan/cuadro [ms]     MEASURE plan/cuadro [ms]
+lin 0-Fs/2 P=1000 48k              12000                -            3.5 /     0.019          693.8 /     0.011
+lin 0-Fs/2 P=2000 96k              24000                -            2.2 /     0.030         1040.3 /     0.023
+lin 1-3 kHz P=1000 48k             84000                -            2.4 /     0.144         2156.8 /     0.098
+lin 900-1100 Hz P=1000 48k        336000                -            3.1 /     0.711         8152.2 /     0.505
+lin 990-1010 Hz P=1000 48k        336000            85050            7.3 /     1.627         9170.1 /     1.345
+lin 9990-10010 Hz P=2000 96k      672000           170100            8.9 /     3.098        18054.5 /     2.129
+log 10 Hz-Fs/2 P=1000 48k         336000            84375            4.3 /     2.024         8047.6 /     1.570
+log 10 Hz-Fs/2 P=2000 96k         672000           168750            5.7 /     3.429        14867.1 /     2.473
+log 100 Hz-10 kHz P=1000 48k      336000                -            4.1 /     0.717         7756.6 /     0.460
+
+plan: crear todos los planes de un cuadro (configure()).
+cuadro: ejecutar la FFT real y las chirp-z de un cuadro (render()).

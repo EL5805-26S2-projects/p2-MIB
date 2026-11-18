@@ -10,6 +10,12 @@
 # Generado por: Claude Opus 5.5 (Anthropic)
 # Guiado por: Isaac Vanderlucht
 # Razón guía: la misma definición de ventana que los demás scripts (SSOT).
+#
+# Modificación: opción AGRUPACION para comparar dos formas de agrupar las
+#               celdas angostas en tramos de chirp-z.
+# Generado por: Claude Opus 5.5 (Anthropic)
+# Guiado por: Isaac Vanderlucht
+# Razón guía: #25, decisión 4, medida en la máquina del grupo.
 """Prototipo del analizador de espectro (M2-01).
 
 Modela el algoritmo completo de un cuadro de magnitud:
@@ -48,6 +54,11 @@ C_RES = float(os.environ.get("C", 3.5))          # 1.2: T = C_RES / dFr
 T_MIN = float(os.environ.get("T_MIN", 0.0625))   # 1.2: s, imagen en -f a 20 Hz
 Z = int(os.environ.get("Z", 4))                  # 1.3: sobremuestreo de la rejilla
 HOP_MAX = 0.05     # 1.4: avance = min(HOP_MAX, T/4)
+# #25, decisión 4: cómo agrupar en tramos de chirp-z las celdas más angostas
+# que un bin.  "duplicacion": tramo nuevo cada vez que el ancho deseado se
+# duplica (la usada en M2-01).  "contiguo": un tramo por grupo contiguo de
+# celdas angostas, con la separación de la más angosta del grupo.
+AGRUPACION = os.environ.get("AGRUPACION", "duplicacion")
 
 
 # ---------------------------------------------------------------- eje
@@ -126,11 +137,29 @@ def hybrid_plan(ax: Axis, t_win: float, nfft: int, fs: float):
     narrow = widths < bin_w
     if not narrow.any():
         return True, []
-    sub = Axis(ax.points[narrow], np.empty(0), ax.delta[narrow])
-    # bordes del subconjunto angosto (siempre contiguo: al inicio del eje)
+    return (not narrow.all()), narrow_segments(ax, narrow, t_win)
+
+
+def narrow_segments(ax: Axis, narrow: np.ndarray, t_win: float):
+    """Tramos de chirp-z que cubren las celdas marcadas en @p narrow, según
+    AGRUPACION."""
     idx = np.flatnonzero(narrow)
-    sub.edges = ax.edges[idx[0]:idx[-1] + 2]
-    return (not narrow.all()), czt_segments(sub, t_win)
+    if AGRUPACION == "duplicacion":
+        # Bordes del subconjunto angosto (contiguo al inicio del eje en
+        # todas las vistas medidas en M2-01).
+        sub = Axis(ax.points[narrow], ax.edges[idx[0]:idx[-1] + 2],
+                   ax.delta[narrow])
+        return czt_segments(sub, t_win)
+    if AGRUPACION != "contiguo":
+        raise ValueError(f"AGRUPACION desconocida: {AGRUPACION}")
+    widths = np.diff(ax.edges)
+    segs = []
+    runs = np.split(idx, np.flatnonzero(np.diff(idx) > 1) + 1)
+    for run in runs:
+        a, b = ax.edges[run[0]], ax.edges[run[-1] + 1]
+        s = widths[run].min()
+        segs.append((a, b, int(np.ceil((b - a) / s)) + 1))
+    return segs
 
 
 def eval_czt(xw: np.ndarray, fs: float, segs):

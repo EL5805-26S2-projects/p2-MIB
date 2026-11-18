@@ -172,6 +172,12 @@ dsp_sources = files(
   'src/dsp/frequency_grid.cpp',
   # Analysis window shared by the spectrum analyzer and the spectrogram.
   'src/dsp/analysis_window.cpp',
+  # Spectrum estimator and its parts.
+  'src/dsp/fft_size.cpp',
+  'src/dsp/chirp_z.cpp',
+  'src/dsp/evaluation_plan.cpp',
+  'src/dsp/cell_peaks.cpp',
+  'src/dsp/spectrum_estimator.cpp',
   # Capture of channels A and B for the instrument thread.
   'src/acquisition/frame_queue.cpp', 
   'src/acquisition/capture_taps.cpp',     
@@ -189,6 +195,7 @@ instrument_sources = files(
   'src/instruments/provisional_instruments.cpp',
   'src/instruments/mib_oscilloscope.cpp',
   'src/instruments/mib_spectrum_analyzer.cpp',
+  'src/instruments/spectrum_analyzer_policy.cpp',
   'src/instruments/mib_spectrogram.cpp',  
 )
 
@@ -262,6 +269,12 @@ if gtest.found()
     'tests/test_processing_route.cpp',
     'tests/test_frequency_grid.cpp',
     'tests/test_analysis_window.cpp',
+    'tests/test_fft_size.cpp',
+    'tests/test_chirp_z.cpp',
+    'tests/test_evaluation_plan.cpp',
+    'tests/test_cell_peaks.cpp',
+    'tests/test_spectrum_estimator.cpp',
+    'tests/test_spectrum_analyzer_policy.cpp',
   )
   # Needs the JACK library to build, and a running server to run (it
   # skips itself without one).
