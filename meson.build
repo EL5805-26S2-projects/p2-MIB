@@ -179,6 +179,7 @@ dsp_sources = files(
   'src/dsp/adaptive_trigger.cpp',
   'src/dsp/bin_extrema.cpp',
   'src/dsp/windowed_sinc_interpolator.cpp',
+  'src/dsp/crossing_refiner.cpp',
 )
 
 # The instruments — NO Qt headers either.  Add the sources of your
@@ -195,6 +196,7 @@ instrument_sources = files(
   'src/instruments/mib_spectrum_analyzer.cpp',
   'src/instruments/mib_spectrogram.cpp',  
   'src/instruments/scope_trace_builder.cpp',
+  'src/instruments/scope_trigger.cpp',
 )
 
 # Application glue — no Qt either: the processing path and the instrument
@@ -274,6 +276,8 @@ if gtest.found()
     'tests/test_bin_extrema.cpp',
     'tests/test_windowed_sinc_interpolator.cpp',
     'tests/test_scope_trace_builder.cpp',
+    'tests/test_scope_trigger.cpp',
+    'tests/test_crossing_refiner.cpp',
   )
   # Needs the JACK library to build, and a running server to run (it
   # skips itself without one).
