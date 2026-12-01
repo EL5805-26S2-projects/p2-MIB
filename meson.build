@@ -178,6 +178,7 @@ dsp_sources = files(
   'src/dsp/moving_average.cpp',
   'src/dsp/adaptive_trigger.cpp',
   'src/dsp/bin_extrema.cpp',
+  'src/dsp/windowed_sinc_interpolator.cpp',
 )
 
 # The instruments — NO Qt headers either.  Add the sources of your
@@ -270,6 +271,7 @@ if gtest.found()
     'tests/test_moving_average.cpp',
     'tests/test_adaptive_trigger.cpp',
     'tests/test_bin_extrema.cpp',
+    'tests/test_windowed_sinc_interpolator.cpp',
   )
   # Needs the JACK library to build, and a running server to run (it
   # skips itself without one).
