@@ -28,6 +28,13 @@
  * Guiado por: José Barquero
  * Razón guía: Verificar que autoscale() propone sin aplicar y que la
  * propuesta cumple NFR-8 (M1-06).
+ *
+ * Modificación: pruebas de aceptación de NFR-4, NFR-5, NFR-7 y NFR-8.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Verificar cada requisito no funcional del osciloscopio por
+ * la interfaz, como el arnés de evaluación, con varias Fs, P y escalas
+ * (M1-09).
  */
 
 #include <gtest/gtest.h>
@@ -44,6 +51,7 @@
 
 #include "instruments/factory.h"
 #include "instruments/mib_oscilloscope.h"
+#include "instruments/scope_scales.h"
 
 namespace {
 
@@ -683,4 +691,249 @@ TEST(OscilloscopeAutoscaleTest, ProposesWithoutApplying) {
   ASSERT_GT(run(*t.scope, fs, 0.3, 24000, signal, constant(0.0f), frame), 0);
   EXPECT_TRUE(frame.triggered);
   EXPECT_NEAR(value_at(frame.traces[0], 0.0), 0.1f, 2e-3f);
+}
+
+// ---------------------------------------------------------------------------
+// Acceptance tests (M1-09)
+//
+// Like the professor's evaluation harness, these tests use the oscilloscope
+// only through its interface (made by the factory), with synthetic signals,
+// several sampling rates, several widths P and several scales.  Each test
+// checks one non-functional requirement with its tolerance in every case
+// (the evaluation asks for at least 90 % of the cases).
+// ---------------------------------------------------------------------------
+
+namespace {
+
+/// Feeds @p seconds of a{n} = fa(n), b{n} = fb(n) from absolute index
+/// @p first in blocks of @p block, calling @p on_frame(frame, end) after
+/// every render() that hands over a frame, with end the index after the
+/// last sample pushed.  Returns the index after the last sample.
+template <typename FA, typename FB, typename OnFrame>
+index_type feed(instruments::oscilloscope& scope, double fs, double seconds,
+                index_type first, std::size_t block, FA fa, FB fb,
+                OnFrame on_frame) {
+  const auto total = static_cast<std::size_t>(seconds * fs);
+  std::vector<float> a;
+  std::vector<float> b;
+  scope_frame frame;
+  for (std::size_t done = 0; done < total;) {
+    const std::size_t n = std::min(block, total - done);
+    a.resize(n);
+    b.resize(n);
+    for (std::size_t i = 0; i < n; ++i) {
+      const auto k = static_cast<double>(first) + static_cast<double>(done + i);
+      a[i] = fa(k);
+      b[i] = fb(k);
+    }
+    scope.push(a, b);
+    done += n;
+    if (scope.render(frame)) {
+      on_frame(frame, first + static_cast<index_type>(done));
+    }
+  }
+  return first + static_cast<index_type>(total);
+}
+
+/// Largest 1-2-5 horizontal scale whose screen spans fewer than @p width
+/// samples at @p fs (so the trace is interpolated, NFR-4).
+double scale_with_fewer_samples_than(std::size_t width, double fs) {
+  const auto& scales = instruments::time_scales();
+  std::size_t i =
+      scales.index_at_most(static_cast<double>(width) / (10.0 * fs));
+  while (i > 0 && 10.0 * scales.at(i) * fs >= static_cast<double>(width)) {
+    --i;
+  }
+  return scales.at(i);
+}
+
+}  // namespace
+
+// NFR-4: with fewer samples on screen than P, every vertex of the trace of
+// a sine with F <= 0.4 F_s is within 1 % of the amplitude of the continuous
+// sine at that instant.  Normal mode, rising at 0: the reference instant
+// is a rising zero of the sine, so the continuous value at trace time t is
+// A sin(2 pi F t).  Frames are checked once the signal is long enough to
+// fill the screen (after 0.15 s), as the evaluation feeds signal before
+// measuring.
+TEST(OscilloscopeAcceptanceTest, Nfr4TraceFidelity) {
+  const double amplitude = 0.5;
+  for (double fs : {22050.0, 44100.0, 48000.0, 96000.0}) {
+    for (std::size_t width : {640u, 1000u, 1920u}) {
+      for (double ratio : {0.05, 0.2, 0.4}) {
+        const double f = ratio * fs;
+        scope_under_test t;
+        t.scope->prepare(fs);
+        scope_settings s;
+        s.width = width;
+        s.seconds_per_division = scale_with_fewer_samples_than(width, fs);
+        s.trigger_mode = scope_trigger_mode::normal;
+        s.visible = {true, false};
+        t.scope->configure(s);
+
+        double worst = 0.0;
+        std::size_t frames = 0;
+        std::size_t fewest = std::numeric_limits<std::size_t>::max();
+        feed(
+            *t.scope, fs, 0.25, 0, 256,
+            [&](double n) {
+              return static_cast<float>(
+                  amplitude * std::sin(2.0 * std::numbers::pi * f * n / fs));
+            },
+            constant(0.0f),
+            [&](const scope_frame& frame, index_type end) {
+              if (static_cast<double>(end) < 0.15 * fs) {
+                return;  // the screen must lie inside the signal
+              }
+              ++frames;
+              fewest = std::min(fewest, frame.traces[0].size());
+              for (const auto& v : frame.traces[0]) {
+                const double exact =
+                    amplitude * std::sin(2.0 * std::numbers::pi * f * v.time);
+                worst = std::max(worst, std::fabs(v.value - exact));
+              }
+            });
+        ASSERT_GT(frames, 0u)
+            << "fs " << fs << ", P " << width << ", F/Fs " << ratio;
+        EXPECT_GE(fewest, width);  // FR-10: at least one vertex per point
+        EXPECT_LE(worst, 0.01 * amplitude)
+            << "fs " << fs << ", P " << width << ", F/Fs " << ratio;
+      }
+    }
+  }
+}
+
+// NFR-5: at every horizontal scale (10 us/div to 1 s/div), a pulse of one
+// sample of amplitude a produces a vertex of value a +- 1 %.  The pulse
+// triggers the frame (normal mode, level a / 2) with the trigger in the
+// middle of the screen, so the pulse is on screen at any scale.  The pulse
+// comes after the trigger's warm-up (0.1 s).
+TEST(OscilloscopeAcceptanceTest, Nfr5BriefEventsAtEveryScale) {
+  const float a = 0.7f;
+  for (double fs : {44100.0, 48000.0}) {
+    for (std::size_t width : {640u, 1920u}) {
+      for (const double scale : instruments::time_scales().values()) {
+        scope_under_test t;
+        t.scope->prepare(fs);
+        scope_settings s;
+        s.width = width;
+        s.seconds_per_division = scale;
+        s.trigger_mode = scope_trigger_mode::normal;
+        s.trigger.level = 0.5f * a;
+        s.visible = {true, false};
+        t.scope->configure(s);
+
+        const auto pulse = static_cast<index_type>(0.12 * fs);
+        float highest = 0.0f;
+        std::size_t frames = 0;
+        const double seconds = 0.12 + 6.0 * scale + 0.01;
+        feed(
+            *t.scope, fs, seconds, 0, 4096,
+            [&](double n) {
+              return n == static_cast<double>(pulse) ? a : 0.0f;
+            },
+            constant(0.0f),
+            [&](const scope_frame& frame, index_type) {
+              ++frames;
+              for (const auto& v : frame.traces[0]) {
+                highest = std::max(highest, v.value);
+              }
+            });
+        ASSERT_GT(frames, 0u)
+            << "fs " << fs << ", P " << width << ", scale " << scale;
+        EXPECT_NEAR(highest, a, 0.01f * a)
+            << "fs " << fs << ", P " << width << ", scale " << scale;
+      }
+    }
+  }
+}
+
+// NFR-7: sines of 50 Hz to 1 kHz with SNR 20 dB on A (the trigger source),
+// and the same sine without noise on B.  Every triggered frame must put a
+// crossing of the noiseless signal (B) by the level, with the chosen
+// slope, within 10 % of a period of the trigger instant (time 0).
+TEST(OscilloscopeAcceptanceTest, Nfr7TriggerRobustness) {
+  struct test_case {
+    double fs, f, amplitude, level_ratio;
+    instruments::slope edge;
+  };
+  const test_case cases[] = {
+      {44100.0, 50.0, 0.8, 0.0, instruments::slope::rising},
+      {44100.0, 1000.0, 0.05, 0.5, instruments::slope::falling},
+      {48000.0, 120.0, 0.3, -0.5, instruments::slope::rising},
+      {48000.0, 440.0, 1.0, 0.5, instruments::slope::rising},
+      {48000.0, 1000.0, 0.5, -0.5, instruments::slope::falling},
+      {96000.0, 50.0, 0.1, 0.5, instruments::slope::falling},
+      {96000.0, 300.0, 0.8, -0.5, instruments::slope::falling},
+      {96000.0, 1000.0, 0.2, 0.0, instruments::slope::rising},
+  };
+  for (const auto& c : cases) {
+    scope_under_test t;
+    t.scope->prepare(c.fs);
+    scope_settings s;
+    s.seconds_per_division = instruments::time_scales().nearest(0.2 / c.f);
+    s.trigger_mode = scope_trigger_mode::normal;
+    s.trigger.level = static_cast<float>(c.level_ratio * c.amplitude);
+    s.trigger.edge = c.edge;
+    t.scope->configure(s);
+
+    std::mt19937 rng(9);
+    std::normal_distribution<double> noise(
+        0.0, c.amplitude / (10.0 * std::sqrt(2.0)));  // SNR 20 dB
+    const auto clean = [&](double n) {
+      return c.amplitude * std::sin(2.0 * std::numbers::pi * c.f * n / c.fs);
+    };
+    const double period = 1.0 / c.f;
+    std::size_t frames = 0;
+    double worst = 0.0;
+    feed(
+        *t.scope, c.fs, 1.2, 0, 512,
+        [&](double n) { return static_cast<float>(clean(n) + noise(rng)); },
+        [&](double n) { return static_cast<float>(clean(n)); },
+        [&](const scope_frame& frame, index_type) {
+          ++frames;
+          const double tc =
+              crossing_near_zero(frame.traces[1], s.trigger.level, c.edge);
+          worst = std::max(worst, std::fabs(tc) / period);
+        });
+    ASSERT_GT(frames, 10u) << "fs " << c.fs << ", f " << c.f;
+    EXPECT_LT(worst, 0.10) << "fs " << c.fs << ", f " << c.f << ", level "
+                           << c.level_ratio;
+  }
+}
+
+// NFR-8 through the interface: after 0.5 s of a periodic signal (20 Hz to
+// 10 kHz, 0.01 to 1 FS, sine or square), autoscale() proposes a vertical
+// scale with the peak-to-peak between 30 % and 80 % of the height, 2 to 6
+// periods on screen and the level in the central half of the excursion.
+TEST(OscilloscopeAcceptanceTest, Nfr8Autoscale) {
+  for (double fs : {44100.0, 96000.0}) {
+    for (double f : {20.0, 100.0, 1000.0, 10000.0}) {
+      for (double amplitude : {0.01, 0.3, 1.0}) {
+        for (bool square : {false, true}) {
+          const auto signal = [&](double n) {
+            const double sine = std::sin(2.0 * std::numbers::pi * f * n / fs);
+            return static_cast<float>(
+                amplitude * (square ? (sine >= 0.0 ? 1.0 : -1.0) : sine));
+          };
+          scope_under_test t;
+          t.scope->prepare(fs);
+          feed(*t.scope, fs, 0.5, 0, 1024, signal, signal,
+               [](const scope_frame&, index_type) {});
+          const auto p = t.scope->autoscale();
+          for (std::size_t c = 0; c < 2; ++c) {
+            const double fill = 2.0 * amplitude / (8.0 * p.fs_per_division[c]);
+            EXPECT_GE(fill, 0.3) << "fs " << fs << ", f " << f << ", A "
+                                 << amplitude << ", square " << square;
+            EXPECT_LE(fill, 0.8) << "fs " << fs << ", f " << f << ", A "
+                                 << amplitude << ", square " << square;
+          }
+          const double periods = 10.0 * p.seconds_per_division * f;
+          EXPECT_GE(periods, 2.0) << "fs " << fs << ", f " << f;
+          EXPECT_LE(periods, 6.0) << "fs " << fs << ", f " << f;
+          EXPECT_LE(std::fabs(p.trigger.level), 0.5 * amplitude);
+        }
+      }
+    }
+  }
 }
