@@ -180,6 +180,7 @@ dsp_sources = files(
   'src/dsp/bin_extrema.cpp',
   'src/dsp/windowed_sinc_interpolator.cpp',
   'src/dsp/crossing_refiner.cpp',
+  'src/dsp/scale_sequence.cpp',
 )
 
 # The instruments — NO Qt headers either.  Add the sources of your
@@ -278,6 +279,7 @@ if gtest.found()
     'tests/test_scope_trace_builder.cpp',
     'tests/test_scope_trigger.cpp',
     'tests/test_crossing_refiner.cpp',
+    'tests/test_scale_sequence.cpp',
   )
   # Needs the JACK library to build, and a running server to run (it
   # skips itself without one).
