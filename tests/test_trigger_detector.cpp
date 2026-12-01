@@ -212,3 +212,20 @@ TEST(TriggerDetectorTest, ResetDisarms) {
   d.process(high, 1, [&](const trigger_event&) { ++count; });
   EXPECT_EQ(count, 0);
 }
+
+// set_hysteresis() changes the re-arming threshold but keeps the armed
+// state: an armed detector still fires on the next crossing.
+TEST(TriggerDetectorTest, SetHysteresisKeepsTheArmedState) {
+  dsp::trigger_detector d;
+  d.configure(0.0f, trigger_slope::rising, 0.1f);
+  int count = 0;
+  const std::vector<float> low{-0.5f};
+  const std::vector<float> high{0.5f};
+  d.process(low, 0, [&](const trigger_event&) { ++count; });
+  ASSERT_TRUE(d.armed());
+  d.set_hysteresis(0.8f);  // larger than the dip that armed it
+  EXPECT_TRUE(d.armed());
+  EXPECT_FLOAT_EQ(d.hysteresis(), 0.8f);
+  d.process(high, 1, [&](const trigger_event&) { ++count; });
+  EXPECT_EQ(count, 1);
+}

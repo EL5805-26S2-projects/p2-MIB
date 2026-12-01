@@ -7,6 +7,13 @@
  * Razón guía: El osciloscopio sincroniza sus cuadros con el disparo (FR-8,
  * NFR-6, NFR-7, M1-02) y el analizador usa el mismo detector para referir
  * la fase al instante de disparo (M3-01).
+ *
+ * Modificación: muestra por muestra pública y cambio de histéresis sin
+ * reiniciar el estado.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Que dsp::adaptive_trigger ajuste la histéresis a la
+ * excursión de la señal mientras la procesa (NFR-7).
  */
 
 /**
@@ -103,6 +110,29 @@ class trigger_detector {
   void reset() noexcept;
 
   /**
+   * @brief Changes the hysteresis without touching the state.
+   *
+   * Unlike configure(), the detector stays armed or disarmed as it was, so
+   * the hysteresis can follow the signal while it is being processed
+   * (see dsp::adaptive_trigger).
+   * @param hysteresis  New re-arming distance h; negative or non-finite
+   *                    values become 0.
+   */
+  void set_hysteresis(float hysteresis) noexcept;
+
+  /**
+   * @brief Feeds one sample to the detector.
+   *
+   * @param x      The sample.
+   * @param n      Its absolute index.  If it does not follow the last
+   *               sample processed, the detector treats it as a gap and
+   *               starts over (reset()) before using @p x.
+   * @param event  Receives the crossing when the function returns true.
+   * @return True if a crossing ended at sample @p n.
+   */
+  bool process_sample(float x, index_type n, trigger_event& event) noexcept;
+
+  /**
    * @brief Looks for crossings in a block of consecutive samples.
    *
    * @param samples      The block, oldest first.
@@ -115,17 +145,13 @@ class trigger_detector {
   template <typename EventHandler>
   void process(std::span<const float> samples, index_type first_index,
                EventHandler&& on_event) noexcept {
-    if (first_index != next_index_) {
-      reset();
-    }
     trigger_event event;
     for (std::size_t i = 0; i < samples.size(); ++i) {
       const index_type n = first_index + static_cast<index_type>(i);
-      if (step(samples[i], n, event)) {
+      if (process_sample(samples[i], n, event)) {
         on_event(event);
       }
     }
-    next_index_ = first_index + static_cast<index_type>(samples.size());
   }
 
   /// @brief Level L being watched.
@@ -150,15 +176,6 @@ class trigger_detector {
   }
 
  private:
-  /**
-   * @brief Feeds one sample to the state machine.
-   * @param x      The sample.
-   * @param n      Its absolute index.
-   * @param event  Filled when the sample completes a crossing.
-   * @return True if a crossing ended at this sample.
-   */
-  bool step(float x, index_type n, trigger_event& event) noexcept;
-
   float level_ = 0.0f;
   trigger_slope slope_ = trigger_slope::rising;
   float hysteresis_ = 0.0f;

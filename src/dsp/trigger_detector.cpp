@@ -7,6 +7,13 @@
  * Razón guía: El osciloscopio sincroniza sus cuadros con el disparo (FR-8,
  * NFR-6, NFR-7, M1-02) y el analizador usa el mismo detector para referir
  * la fase al instante de disparo (M3-01).
+ *
+ * Modificación: muestra por muestra pública y cambio de histéresis sin
+ * reiniciar el estado.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Que dsp::adaptive_trigger ajuste la histéresis a la
+ * excursión de la señal mientras la procesa (NFR-7).
  */
 
 /**
@@ -15,7 +22,7 @@
  *
  * @details
  * Only the non-template part lives here: configuration and the per-sample
- * state machine step().  process() is a template in the header so that
+ * state machine process_sample().  process() is a template in the header so that
  * any callable (a lambda that stores the event, counts it, keeps only the
  * first one...) can receive the crossings without std::function and
  * without allocating.
@@ -48,18 +55,34 @@ void trigger_detector::configure(float level, trigger_slope slope,
                                  float hysteresis) noexcept {
   level_ = level;
   slope_ = slope;
+  set_hysteresis(hysteresis);
+  reset();
+}
+
+/**
+ * @brief Replaces the hysteresis and keeps the armed/disarmed state.
+ *
+ * @details
+ * Used while the signal flows: dsp::adaptive_trigger recomputes h from the
+ * recent excursion of the signal, and restarting the detector every time
+ * would lose a crossing that is about to complete.  The new h only
+ * changes the re-arming threshold from the next sample on.
+ *
+ * @param hysteresis  New re-arming distance h; negative or non-finite
+ *                    values become 0.
+ */
+void trigger_detector::set_hysteresis(float hysteresis) noexcept {
   hysteresis_ =
       (std::isfinite(hysteresis) && hysteresis > 0.0f) ? hysteresis : 0.0f;
-  reset();
 }
 
 /**
  * @brief Disarms and forgets the last sample.
  *
  * @details
- * next_index_ is not touched: process() compares it with the index of the
- * next block to detect gaps, and a reset does not change where the stream
- * is.
+ * next_index_ is not touched: process_sample() compares it with the index
+ * of the next sample to detect gaps, and a reset does not change where the
+ * stream is.
  */
 void trigger_detector::reset() noexcept {
   armed_ = false;
@@ -93,16 +116,23 @@ void trigger_detector::reset() noexcept {
  * the level.  It is computed in double so that, with indices of millions
  * of samples, the position index + f keeps its sub-sample precision.
  *
- * Non-finite samples (NaN, inf) cannot be compared or interpolated, so
- * they break the stream like a gap: the detector restarts.
+ * Gaps: if n is not the index that follows the last sample, the samples in
+ * between are unknown, so interpolating from the old x0 would make up a
+ * crossing; the detector restarts instead.  Non-finite samples (NaN, inf)
+ * cannot be compared or interpolated either, so they break the stream in
+ * the same way.
  *
  * @param x      The sample.
  * @param n      Its absolute index.
  * @param event  Receives the crossing when the function returns true.
  * @return True if a crossing ended at sample n.
  */
-bool trigger_detector::step(float x, index_type n,
-                            trigger_event& event) noexcept {
+bool trigger_detector::process_sample(float x, index_type n,
+                                      trigger_event& event) noexcept {
+  if (n != next_index_) {
+    reset();  // gap in the stream: x0 is not the sample before x
+  }
+  next_index_ = n + 1;
   if (!std::isfinite(x)) {
     reset();
     return false;
