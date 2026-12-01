@@ -1,0 +1,172 @@
+/* Constructor de la traza del osciloscopio: convierte el tramo de historial
+ * que cae en la pantalla en una poligonal con al menos un vértice por
+ * pixel, con mínimo y máximo por pixel o con interpolación sinc según
+ * cuántas muestras haya en pantalla.
+ *
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: FR-10 pide una poligonal con al menos un vértice por cada
+ * uno de los P puntos; NFR-5 (eventos breves) y NFR-4 (fidelidad con pocas
+ * muestras) piden dos métodos distintos según la escala (M1-04, M1-05).
+ */
+
+/**
+ * @file scope_trace_builder.cpp
+ * @brief Implementation of the trace builder.
+ */
+
+#include "instruments/scope_trace_builder.h"
+
+#include <cmath>
+
+namespace instruments {
+
+/**
+ * @brief Grows the buffers to @p width points (allocates only if needed).
+ * @param width  Largest P expected.
+ */
+void scope_trace_builder::reserve(std::size_t width) {
+  bins_.reserve(width);
+}
+
+/**
+ * @brief Chooses the method and builds the trace.
+ *
+ * @details
+ * Input: the history of one channel, the interpolator and the window
+ * (left edge, span, reference, F_s and P).
+ * Output: @p out cleared and filled with the vertices.
+ * Restriction: with P = 0, a non-positive span or no sampling rate there
+ * is nothing to draw and @p out stays empty.
+ *
+ * The method changes at span = P: with exactly one sample per pixel the
+ * min/max case still has one sample in every bin.  Room for 2P vertices
+ * (two per bin at most) is reserved up front, so push_back() does not
+ * reallocate in the middle of a frame.
+ *
+ * @param history       Samples of the channel.
+ * @param interpolator  Band-limited interpolator.
+ * @param window        Visible part of the signal.
+ * @param out           Receives the vertices.
+ */
+void scope_trace_builder::build(
+    const dsp::sample_history& history,
+    const dsp::windowed_sinc_interpolator& interpolator,
+    const scope_window& window, std::vector<trace_vertex>& out) {
+  out.clear();
+  if (window.width == 0 || !(window.span > 0.0) ||
+      !(window.sample_rate > 0.0)) {
+    return;
+  }
+  out.reserve(2 * window.width);
+  if (window.span >= static_cast<double>(window.width)) {
+    build_extrema(history, window, out);
+  } else {
+    build_interpolated(history, interpolator, window, out);
+  }
+}
+
+/**
+ * @brief Vertex for an absolute position.
+ *
+ * @details
+ * The trace time is measured from the reference instant: a position p
+ * (in samples) is (p - reference) / F_s seconds from it.
+ *
+ * @param position  Absolute position, in samples.
+ * @param value     Amplitude, in FS.
+ * @param window    Gives the reference and F_s.
+ * @return The vertex.
+ */
+trace_vertex scope_trace_builder::vertex_at(
+    double position, float value, const scope_window& window) noexcept {
+  return {(position - window.reference) / window.sample_rate, value};
+}
+
+/**
+ * @brief Minimum and maximum of each of the P pixels.
+ *
+ * @details
+ * Pixel k covers positions [left + k w, left + (k+1) w) with w = span / P
+ * samples (w >= 1 here).  dsp::bin_extrema puts every sample in exactly
+ * one pixel and returns, for each, the minimum and the maximum with their
+ * indices.
+ *
+ * Order: the two vertices of a pixel are placed at the instants of their
+ * own samples, earliest first.  Since every sample of pixel k is earlier
+ * than every sample of pixel k + 1, the whole trace goes in
+ * non-decreasing time, as the interface requires, and the polyline draws
+ * the vertical stroke from the minimum to the maximum (or back) inside the
+ * pixel.  When both come from the same sample (one sample in the pixel,
+ * or a constant signal) only one vertex is added.
+ *
+ * Pixels without samples (the screen reaches beyond the history) add no
+ * vertex.
+ *
+ * @param history  Samples of the channel.
+ * @param window   Visible part of the signal.
+ * @param out      Receives the vertices.
+ */
+void scope_trace_builder::build_extrema(const dsp::sample_history& history,
+                                        const scope_window& window,
+                                        std::vector<trace_vertex>& out) {
+  bins_.resize(window.width);
+  const double pixel = window.span / static_cast<double>(window.width);
+  dsp::bin_extrema(history, window.left, pixel, bins_);
+
+  for (const auto& bin : bins_) {
+    if (bin.empty()) {
+      continue;
+    }
+    const auto min_pos = static_cast<double>(bin.min_index);
+    const auto max_pos = static_cast<double>(bin.max_index);
+    if (bin.min_index == bin.max_index) {
+      out.push_back(vertex_at(min_pos, bin.minimum, window));
+    } else if (bin.min_index < bin.max_index) {
+      out.push_back(vertex_at(min_pos, bin.minimum, window));
+      out.push_back(vertex_at(max_pos, bin.maximum, window));
+    } else {
+      out.push_back(vertex_at(max_pos, bin.maximum, window));
+      out.push_back(vertex_at(min_pos, bin.minimum, window));
+    }
+  }
+}
+
+/**
+ * @brief Band-limited values at P evenly spaced instants.
+ *
+ * @details
+ * Point k is at position left + k * span / (P - 1), k = 0 .. P - 1, so the
+ * first point lies on the left edge and the last on the right edge (with
+ * P = 1, the single point sits on the left edge).  Each value comes from
+ * the windowed-sinc interpolator.
+ *
+ * Only instants between the oldest and the newest sample are evaluated:
+ * outside that range the signal is unknown, and drawing the interpolator's
+ * fade-out there would invent signal.
+ *
+ * @param history       Samples of the channel.
+ * @param interpolator  Band-limited interpolator.
+ * @param window        Visible part of the signal.
+ * @param out           Receives the vertices.
+ */
+void scope_trace_builder::build_interpolated(
+    const dsp::sample_history& history,
+    const dsp::windowed_sinc_interpolator& interpolator,
+    const scope_window& window, std::vector<trace_vertex>& out) {
+  const auto oldest = static_cast<double>(history.begin_index());
+  const auto newest = static_cast<double>(history.end_index() - 1);
+  const double step = window.width > 1
+                          ? window.span / static_cast<double>(window.width - 1)
+                          : 0.0;
+  for (std::size_t k = 0; k < window.width; ++k) {
+    const double position = window.left + static_cast<double>(k) * step;
+    if (position < oldest || position > newest) {
+      continue;
+    }
+    out.push_back(vertex_at(
+        position, interpolator.interpolate(history, position), window));
+  }
+}
+
+}  // namespace instruments
