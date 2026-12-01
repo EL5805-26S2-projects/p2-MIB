@@ -213,6 +213,7 @@ app_sources = files(
 ui_sources = files(
   'src/ui/mainwindow.cpp',
   'src/ui/instrument_placeholder.cpp',
+  'src/ui/graticule.cpp',
 )
 
 # ---------------------------------------------------------------------------
