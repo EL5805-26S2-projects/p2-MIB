@@ -7,6 +7,13 @@
  * Razón guía: Cumplir NFR-7 (SNR 20 dB, nivel en el 50 % central) con
  * cualquier amplitud, frecuencia y Fs sin que el usuario ajuste nada, y
  * sin degradar la precisión de NFR-6 (M1-02).
+ *
+ * Modificación: no informa cruces hasta medir una ventana completa.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Al arrancar, sin excursión medida, la histéresis es nula y
+ * el ruido producía disparos falsos en los primeros cuadros; las pruebas
+ * de aceptación lo detectaron (NFR-7, M1-09).
  */
 
 /**
@@ -33,6 +40,7 @@ namespace dsp {
  * @param window_samples  Window over which the extremes are measured.
  */
 void adaptive_trigger::prepare(std::size_t window_samples) {
+  warm_up_ = window_samples;
   excursion_.reserve(window_samples);
   smoother_.reserve(static_cast<std::size_t>(
       static_cast<double>(window_samples) / PERIOD_FRACTION));
@@ -80,6 +88,7 @@ void adaptive_trigger::reset() noexcept {
   interval_count_ = 0;
   interval_next_ = 0;
   has_last_crossing_ = false;
+  measured_ = 0;
   update_hysteresis();
 }
 
@@ -102,14 +111,17 @@ void adaptive_trigger::restart_stream() noexcept {
  * @brief One sample through the chain smoothing -> extremes -> detector.
  *
  * @details
- * 1. Gaps and non-finite samples restart the stream.
+ * 1. Gaps and non-finite samples restart the stream.  Finite samples count
+ *    towards the warm-up window.
  * 2. The moving average produces y[n], the mean of x[n-M+1] .. x[n]; while
  *    its window fills, there is no y and nothing else happens.
  * 3. The tracker sees y first; when it closes a segment, h is updated
  *    before the detector uses the same sample (fixed sample counts, so
  *    the result does not depend on the block size).
  * 4. The detector looks for the crossing on y, with y[n] at index n.
- * 5. A crossing found at position p on y happened on x at
+ * 5. During the warm-up window a crossing is not reported (the detector
+ *    still runs, so its armed state is ready when the window ends).
+ * 6. A crossing found at position p on y happened on x at
  *    p - (M - 1) / 2, because y[n] is centred on n - (M - 1) / 2.
  *    The position is split again into index + fraction with the fraction
  *    in (0, 1], the convention of trigger_event.
@@ -130,6 +142,9 @@ bool adaptive_trigger::process_sample(float x, trigger_detector::index_type n,
     return false;
   }
 
+  if (measured_ < warm_up_) {
+    ++measured_;
+  }
   if (!smoother_.push(x)) {
     return false;  // smoothing window not full yet
   }
@@ -139,7 +154,7 @@ bool adaptive_trigger::process_sample(float x, trigger_detector::index_type n,
   }
 
   trigger_event on_y;
-  if (!detector_.process_sample(y, n, on_y)) {
+  if (!detector_.process_sample(y, n, on_y) || !warmed_up()) {
     return false;
   }
   // Undo the delay of the moving average.

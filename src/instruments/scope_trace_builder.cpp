@@ -166,9 +166,12 @@ void scope_trace_builder::build_extrema(const dsp::sample_history& history,
  * first; a sample that coincides with a point (within 1e-9 samples)
  * replaces it, since its value is the exact one.
  *
- * Only instants between the oldest and the newest sample are evaluated:
- * outside that range the signal is unknown, and drawing the interpolator's
- * fade-out there would invent signal.
+ * Points are interpolated only where the kernel has all its samples on
+ * the old side (from oldest + K - 1 on; on the new side the oscilloscope
+ * already waits for K samples after the screen) and up to the newest
+ * sample: closer to the start of the history the missing taps would
+ * attenuate the value, and outside it the signal is unknown, so drawing
+ * there would invent signal.  The samples themselves are always exact.
  *
  * @param history       Samples of the channel.
  * @param interpolator  Band-limited interpolator.
@@ -182,6 +185,9 @@ void scope_trace_builder::build_interpolated(
   constexpr double SAME_INSTANT = 1e-9;
   const auto oldest = static_cast<double>(history.begin_index());
   const auto newest = static_cast<double>(history.end_index() - 1);
+  // First instant whose kernel has all its taps inside the history.
+  const double first_full =
+      oldest + static_cast<double>(interpolator.half_width()) - 1.0;
   const double step = window.width > 1
                           ? window.span / static_cast<double>(window.width - 1)
                           : 0.0;
@@ -210,7 +216,7 @@ void scope_trace_builder::build_interpolated(
       ++sample;
       continue;
     }
-    if (point >= oldest && point <= newest) {
+    if (point >= first_full && point <= newest) {
       out.push_back(
           vertex_at(point, interpolator.interpolate(history, point), window));
     }
