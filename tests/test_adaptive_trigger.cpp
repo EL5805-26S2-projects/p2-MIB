@@ -8,6 +8,12 @@
  * Guiado por: José Barquero
  * Razón guía: Verificar la robustez del disparo frente al ruido sin que
  * el usuario ajuste la histéresis (M1-02, NFR-7).
+ *
+ * Modificación: prueba del período de calentamiento.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Verificar que no hay disparos antes de medir una ventana
+ * completa (M1-09).
  */
 
 #include <gtest/gtest.h>
@@ -234,3 +240,20 @@ INSTANTIATE_TEST_SUITE_P(
         nfr7_case{96000.0, 50.0, 1.0, -0.5, trigger_slope::rising},
         nfr7_case{96000.0, 700.0, 0.5, -0.5, trigger_slope::rising},
         nfr7_case{96000.0, 1000.0, 0.5, 0.5, trigger_slope::falling}));
+
+// During the first window (warm-up) no crossing is reported, even with
+// noise and h = 0; afterwards they are.  A 500 Hz sine at 48 kHz crosses
+// every 96 samples, so the first 4800 samples would hold 50 crossings.
+TEST(AdaptiveTriggerTest, ReportsNothingDuringTheWarmUp) {
+  const auto s = noisy_sine(500.0, 48000.0, 9600, 0.5, 20.0);
+  dsp::adaptive_trigger t;
+  t.prepare(4800);
+  t.configure(0.0f, trigger_slope::rising);
+  EXPECT_FALSE(t.warmed_up());
+  const auto all = crossings(t, s, 256);
+  ASSERT_FALSE(all.empty());
+  EXPECT_GE(all.front(), 4800.0 - 1.0);
+  EXPECT_TRUE(t.warmed_up());
+  t.reset();
+  EXPECT_FALSE(t.warmed_up());
+}

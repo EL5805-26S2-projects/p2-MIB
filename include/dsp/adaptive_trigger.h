@@ -7,6 +7,13 @@
  * Razón guía: Cumplir NFR-7 (SNR 20 dB, nivel en el 50 % central) con
  * cualquier amplitud, frecuencia y Fs sin que el usuario ajuste nada, y
  * sin degradar la precisión de NFR-6 (M1-02).
+ *
+ * Modificación: no informa cruces hasta medir una ventana completa.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Al arrancar, sin excursión medida, la histéresis es nula y
+ * el ruido producía disparos falsos en los primeros cuadros; las pruebas
+ * de aceptación lo detectaron (NFR-7, M1-09).
  */
 
 /**
@@ -70,6 +77,15 @@ namespace dsp {
  * differs by a factor LENGTH_CHANGE_RATIO, to avoid restarting the filter
  * for small changes; a restart costs M samples during which nothing is
  * detected.
+ *
+ * @par 3. Warm-up
+ * Until one whole window has been measured (prepare()'s window_samples
+ * since the last reset), the hysteresis does not yet describe the signal:
+ * at the very start it is 0 and noise fires the detector at random.  So
+ * crossings are not reported during that first window; the detector,
+ * the extremes and the smoothing keep working, so the first crossing
+ * after it is already reliable.  It costs one window (0.1 s for the
+ * oscilloscope) after a prepare, a restart or a change of source.
  *
  * Everything changes at fixed sample counts, so the crossings found do not
  * depend on how the signal is split into blocks.  No allocation outside
@@ -157,6 +173,12 @@ class adaptive_trigger {
     return detector_.hysteresis();
   }
 
+  /// @brief Whether a whole window has been measured, so crossings are
+  ///        reported.
+  [[nodiscard]] bool warmed_up() const noexcept {
+    return measured_ >= warm_up_;
+  }
+
   /// @brief Length M of the smoothing in use now (1: none).
   [[nodiscard]] std::size_t smoothing() const noexcept {
     return smoother_.length();
@@ -203,6 +225,10 @@ class adaptive_trigger {
   /// Position of the last crossing, valid if has_last_crossing_.
   double last_crossing_ = 0.0;
   bool has_last_crossing_ = false;
+  /// Samples measured since the last reset (counts up to the window).
+  std::size_t measured_ = 0;
+  /// Samples to measure before crossings are reported (the window).
+  std::size_t warm_up_ = 0;
 };
 
 }  // namespace dsp
