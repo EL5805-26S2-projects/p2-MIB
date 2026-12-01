@@ -131,6 +131,7 @@ inc = include_directories('include')
 qt_sources = qt6.preprocess(
   moc_headers : [
     'include/ui/mainwindow.h',
+    'include/ui/scope_view.h',
   ],
   ui_files : [
     'src/ui/mainwindow.ui',
@@ -214,6 +215,8 @@ ui_sources = files(
   'src/ui/mainwindow.cpp',
   'src/ui/instrument_placeholder.cpp',
   'src/ui/graticule.cpp',
+  'src/ui/scope_view.cpp',
+  'src/ui/scope_panel.cpp',
 )
 
 # ---------------------------------------------------------------------------

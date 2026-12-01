@@ -52,8 +52,8 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: José Barquero
  * Razón guía: main crea el enlace y se lo pasa al hilo de los
- * instrumentos (M1-07); la ventana lo recibe con el widget del
- * osciloscopio.
+ * instrumentos y a la ventana, que lo da al panel del osciloscopio
+ * (M1-07).
  */
 
 #include <QApplication>
@@ -230,7 +230,8 @@ int main(int argc, char* argv[]) {
       [&worker, capture_queue] {
         return MainWindow::capture_status{worker.processed_frames(),
                                           capture_queue->dropped_frames()};
-      });
+      },
+      scope_link);
   if (!initial_file.empty()) {
     w.set_file_path(initial_file);
   }
