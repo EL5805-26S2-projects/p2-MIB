@@ -64,8 +64,17 @@ después del encabezado de licencia original, que no se altera.
 
   Plan de trabajo e implementación asistida (Claude Opus 5.5, Anthropic)
     Plan de commits y ramas por issue, código de la arquitectura base
-    (milestone M0) y pruebas unitarias. Cada commit se revisó y se probó
-    localmente antes del pull request.
+    (milestone M0) y del osciloscopio (milestone M1), pruebas unitarias y
+    de aceptación, benchmark y documentación. Cada commit se entregó como
+    parche, se revisó, se compiló y se probó localmente (pruebas con ASan
+    y UBSan, y la aplicación con micrófono y archivos) antes del pull
+    request.
+
+  Teoría del osciloscopio (Claude Opus 5.5, Anthropic)
+    Explicación previa de muestreo e índice de tiempo, disparo con
+    histéresis e interpolación del cruce, mínimo y máximo por pixel,
+    reconstrucción de banda limitada con sinc enventanada, secuencia
+    1-2-5 y comunicación sin mutex entre hilos.
 
 3.2. Mariano Mora
 
@@ -111,6 +120,53 @@ después del encabezado de licencia original, que no se altera.
     src/ui/mainwindow.cpp, include/ui/mainwindow.h,
     src/instruments/factory.cpp
 
-  M1 a M6: <se agrega al cerrar cada milestone.>
+  M1 · Osciloscopio (Claude Opus 5.5; guiado por José Barquero)
+    Procesamiento reutilizable (dsp):
+    include/dsp/sample_history.h, src/dsp/sample_history.cpp
+    include/dsp/trigger_detector.h, src/dsp/trigger_detector.cpp
+    include/dsp/excursion_tracker.h, src/dsp/excursion_tracker.cpp
+    include/dsp/moving_average.h, src/dsp/moving_average.cpp
+    include/dsp/adaptive_trigger.h, src/dsp/adaptive_trigger.cpp
+    include/dsp/crossing_refiner.h, src/dsp/crossing_refiner.cpp
+    include/dsp/bin_extrema.h, src/dsp/bin_extrema.cpp
+    include/dsp/windowed_sinc_interpolator.h,
+    src/dsp/windowed_sinc_interpolator.cpp
+    include/dsp/scale_sequence.h, src/dsp/scale_sequence.cpp
+    Instrumento:
+    include/instruments/scope_trigger.h, src/instruments/scope_trigger.cpp
+    include/instruments/scope_trace_builder.h,
+    src/instruments/scope_trace_builder.cpp
+    include/instruments/scope_autoscaler.h,
+    src/instruments/scope_autoscaler.cpp
+    include/instruments/scope_scales.h
+    Hilos y enlace con la GUI:
+    include/app/triple_buffer.h
+    include/app/scope_link.h, src/app/scope_link.cpp
+    Interfaz gráfica:
+    include/ui/graticule.h, src/ui/graticule.cpp
+    include/ui/unit_format.h
+    include/ui/scope_view.h, src/ui/scope_view.cpp
+    include/ui/scope_panel.h, src/ui/scope_panel.cpp
+    include/ui/scale_selector.h, src/ui/scale_selector.cpp
+    include/ui/scope_controls.h, src/ui/scope_controls.cpp
+    Pruebas:
+    tests/test_sample_history.cpp, tests/test_trigger_detector.cpp,
+    tests/test_excursion_tracker.cpp, tests/test_moving_average.cpp,
+    tests/test_adaptive_trigger.cpp, tests/test_crossing_refiner.cpp,
+    tests/test_bin_extrema.cpp, tests/test_windowed_sinc_interpolator.cpp,
+    tests/test_scale_sequence.cpp, tests/test_scope_trigger.cpp,
+    tests/test_scope_trace_builder.cpp, tests/test_scope_autoscaler.cpp,
+    tests/test_triple_buffer.cpp, tests/test_scope_link.cpp,
+    tests/test_oscilloscope.cpp
+    Documentación:
+    doc/osciloscopio/README.md y doc/osciloscopio/01 a 08 (*.md)
+    Modificaciones: include/instruments/mib_oscilloscope.h,
+    src/instruments/mib_oscilloscope.cpp, include/app/instrument_worker.h,
+    src/app/instrument_worker.cpp, include/ui/instrument_placeholder.h,
+    src/ui/instrument_placeholder.cpp, include/ui/mainwindow.h,
+    src/ui/mainwindow.cpp, src/main.cpp, benchmarks/bm_dsp.cpp,
+    meson.build
+
+  M2 a M6: <se agrega al cerrar cada milestone.>
 
 ================================================================================
