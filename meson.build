@@ -206,6 +206,7 @@ instrument_sources = files(
 app_sources = files(
   'src/app/processing_route.cpp',
   'src/app/instrument_worker.cpp',
+  'src/app/scope_link.cpp',
 )
 
 # UI sources — pull in Qt headers; must NOT be linked into test_pds or bm_dsp.
@@ -283,6 +284,7 @@ if gtest.found()
     'tests/test_scale_sequence.cpp',
     'tests/test_scope_autoscaler.cpp',
     'tests/test_triple_buffer.cpp',
+    'tests/test_scope_link.cpp',
   )
   # Needs the JACK library to build, and a running server to run (it
   # skips itself without one).
