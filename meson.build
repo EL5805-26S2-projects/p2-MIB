@@ -132,6 +132,7 @@ qt_sources = qt6.preprocess(
   moc_headers : [
     'include/ui/mainwindow.h',
     'include/ui/scope_view.h',
+    'include/ui/scope_controls.h',
   ],
   ui_files : [
     'src/ui/mainwindow.ui',
@@ -217,6 +218,8 @@ ui_sources = files(
   'src/ui/graticule.cpp',
   'src/ui/scope_view.cpp',
   'src/ui/scope_panel.cpp',
+  'src/ui/scale_selector.cpp',
+  'src/ui/scope_controls.cpp',
 )
 
 # ---------------------------------------------------------------------------

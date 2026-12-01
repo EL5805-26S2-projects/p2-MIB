@@ -5,7 +5,12 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: José Barquero
  * Razón guía: Una sola dueña de la configuración en la GUI: la pantalla la
- * usa para dibujar y el enlace la lleva al osciloscopio (M1-07, M1-08).
+ * usa para dibujar y el enlace la lleva al osciloscopio (M1-07, M1-08). *
+ * Modificación: controles del osciloscopio y respuesta de la autoescala.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Todas las funciones de FR-4 a FR-9 se operan desde el panel
+ * (M1-08).
  */
 
 /**
@@ -16,6 +21,7 @@
 #ifndef UI_SCOPE_PANEL_H
 #define UI_SCOPE_PANEL_H
 
+#include <QTimer>
 #include <QWidget>
 #include <memory>
 
@@ -27,6 +33,7 @@ class scope_link;
 
 namespace gui {
 
+class scope_controls;
 class scope_view;
 
 /**
@@ -40,6 +47,16 @@ class scope_view;
  * it stores the settings, gives them to the display for drawing, and
  * sends them to the instrument thread through app::scope_link.  So the
  * display and the instrument never disagree for longer than one frame.
+ *
+ * @verbatim
+ *   scope_controls --settings_changed--> apply() --> scope_view (drawing)
+ *                                                \-> link->request_settings
+ *   scope_view --width_changed (P)-----> apply()
+ *   "Autoescala" --> link->request_autoscale()
+ *        ... proposal_timer_ --> link->take_autoscale() --> apply()
+ *                                                     \--> controls shown
+ *   "Rearmar" ----> link->request_rearm()
+ * @endverbatim
  */
 class scope_panel final : public QWidget {
  public:
@@ -62,9 +79,15 @@ class scope_panel final : public QWidget {
   void apply(const instruments::scope_settings& settings);
 
  private:
+  /// Applies an autoscale proposal when one arrives from the link.
+  void poll_autoscale();
+
   std::shared_ptr<app::scope_link> link_;
   instruments::scope_settings settings_;
-  scope_view* view_ = nullptr;  ///< Owned by Qt (child widget).
+  scope_view* view_ = nullptr;          ///< Owned by Qt (child widget).
+  scope_controls* controls_ = nullptr;  ///< Owned by Qt (child widget).
+  /// Checks for autoscale proposals.
+  QTimer proposal_timer_;
 };
 
 }  // namespace gui
