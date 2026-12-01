@@ -7,6 +7,12 @@
  * Razón guía: Verificar que la traza cumple FR-10, NFR-4 y NFR-5 con
  * varias Fs, anchos P y escalas antes de integrarla al cuadro (M1-04,
  * M1-05).
+ *
+ * Modificación: pulso de una muestra con menos muestras que pixeles.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Cubrir NFR-5 también en las escalas con interpolación
+ * (M1-09).
  */
 
 #include <gtest/gtest.h>
@@ -113,8 +119,8 @@ TEST(ScopeTraceBuilderTest, AOneSamplePulseIsVisibleAtEveryScale) {
 }
 
 // NFR-4: fewer samples than pixels; each vertex of a sine up to 0.4 F_s is
-// within 1 % of the continuous sine, and there are exactly P vertices, the
-// first and last on the screen edges.
+// within 1 % of the continuous sine, and there are P interpolated vertices
+// plus one per sample on screen, the first and last on the screen edges.
 TEST(ScopeTraceBuilderTest, FewSamplesPerPixelFollowsTheContinuousSine) {
   const dsp::windowed_sinc_interpolator interp;
   instruments::scope_trace_builder b;
@@ -128,7 +134,8 @@ TEST(ScopeTraceBuilderTest, FewSamplesPerPixelFollowsTheContinuousSine) {
       const scope_window w{1000.3, 480.0, 1200.0, fs, 1000};
       std::vector<trace_vertex> out;
       b.build(h, interp, w, out);
-      ASSERT_EQ(out.size(), w.width);
+      ASSERT_GE(out.size(), w.width);
+      ASSERT_LE(out.size(), 2 * w.width);
       expect_ordered_and_on_screen(out, w);
       double worst = 0.0;
       for (const auto& v : out) {
@@ -176,4 +183,45 @@ TEST(ScopeTraceBuilderTest, SkipsTheScreenBeyondTheHistory) {
   b.build(h, interp, late, out);
   EXPECT_EQ(out.size(), 10u);  // 10 pixels of 10 samples, constant signal
   EXPECT_LE(out.back().time, 0.499 + 1e-12);
+}
+
+// NFR-5 with fewer samples than pixels: the sample of the pulse is a vertex
+// of its own, so the trace reaches its full height wherever the evenly
+// spaced points fall (here none falls on it: left is fractional).
+TEST(ScopeTraceBuilderTest, AOneSamplePulseIsVisibleWithFewSamples) {
+  const auto h =
+      make_history(2000, [](double n) { return n == 1000.0 ? 0.7f : 0.0f; });
+  const dsp::windowed_sinc_interpolator interp;
+  instruments::scope_trace_builder b;
+  for (std::size_t width : {640u, 1000u, 1920u}) {
+    for (double span : {4.8, 9.6, 48.0, 480.0}) {
+      const scope_window w{1000.0 - span * 0.4321, span, 1000.0, 48000.0,
+                           width};
+      std::vector<trace_vertex> out;
+      b.build(h, interp, w, out);
+      float highest = 0.0f;
+      for (const auto& v : out) {
+        highest = std::max(highest, v.value);
+      }
+      EXPECT_FLOAT_EQ(highest, 0.7f) << "P = " << width << ", span = " << span;
+      expect_ordered_and_on_screen(out, w);
+    }
+  }
+}
+
+// A sample that falls exactly on an evenly spaced point replaces it: one
+// vertex, not two, at that instant.
+TEST(ScopeTraceBuilderTest, ASampleOnAPointIsNotRepeated) {
+  const auto h =
+      make_history(100, [](double n) { return static_cast<float>(n); });
+  const dsp::windowed_sinc_interpolator interp;
+  instruments::scope_trace_builder b;
+  // Points at 40, 40.5, ..., 50: every other one is a sample.
+  const scope_window w{40.0, 10.0, 40.0, 1000.0, 21};
+  std::vector<trace_vertex> out;
+  b.build(h, interp, w, out);
+  EXPECT_EQ(out.size(), 21u);  // 11 samples + 10 points between them
+  for (std::size_t k = 1; k < out.size(); ++k) {
+    EXPECT_GT(out[k].time, out[k - 1].time);
+  }
 }

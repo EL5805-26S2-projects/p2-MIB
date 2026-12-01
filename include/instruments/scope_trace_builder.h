@@ -8,6 +8,13 @@
  * Razón guía: FR-10 pide una poligonal con al menos un vértice por cada
  * uno de los P puntos; NFR-5 (eventos breves) y NFR-4 (fidelidad con pocas
  * muestras) piden dos métodos distintos según la escala (M1-04, M1-05).
+ *
+ * Modificación: la traza interpolada incluye un vértice en cada muestra.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Con menos muestras que pixeles, un pulso de una muestra solo
+ * conservaba su altura si algún punto caía justo en su instante; las
+ * pruebas de aceptación lo detectaron (NFR-5, M1-09).
  */
 
 /**
@@ -67,6 +74,9 @@ struct scope_window {
  *   evenly spaced instants, both edges included, with the band-limited
  *   interpolator (dsp::windowed_sinc_interpolator), which follows the
  *   continuous signal with error far below 1 % up to 0.4 F_s (NFR-4).
+ *   Every sample on screen is a vertex too, at its own instant, so a
+ *   pulse of one sample keeps its full height at these scales as well
+ *   (NFR-5).
  *
  * Vertex times are seconds from the reference instant:
  * (position - reference) / F_s.  Only points that the history can provide
@@ -114,7 +124,8 @@ class scope_trace_builder {
                      const scope_window& window,
                      std::vector<trace_vertex>& out);
 
-  /// The span < P case: band-limited interpolation at P instants.
+  /// The span < P case: band-limited interpolation at P instants plus
+  /// every sample on screen.
   static void build_interpolated(
       const dsp::sample_history& history,
       const dsp::windowed_sinc_interpolator& interpolator,

@@ -8,6 +8,13 @@
  * Razón guía: FR-10 pide una poligonal con al menos un vértice por cada
  * uno de los P puntos; NFR-5 (eventos breves) y NFR-4 (fidelidad con pocas
  * muestras) piden dos métodos distintos según la escala (M1-04, M1-05).
+ *
+ * Modificación: la traza interpolada incluye un vértice en cada muestra.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Con menos muestras que pixeles, un pulso de una muestra solo
+ * conservaba su altura si algún punto caía justo en su instante; las
+ * pruebas de aceptación lo detectaron (NFR-5, M1-09).
  */
 
 /**
@@ -17,7 +24,10 @@
 
 #include "instruments/scope_trace_builder.h"
 
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <limits>
 
 namespace instruments {
 
@@ -58,7 +68,7 @@ void scope_trace_builder::build(
       !(window.sample_rate > 0.0)) {
     return;
   }
-  out.reserve(2 * window.width);
+  out.reserve(2 * window.width + 1);
   if (window.span >= static_cast<double>(window.width)) {
     build_extrema(history, window, out);
   } else {
@@ -133,13 +143,28 @@ void scope_trace_builder::build_extrema(const dsp::sample_history& history,
 }
 
 /**
- * @brief Band-limited values at P evenly spaced instants.
+ * @brief Band-limited values at P evenly spaced instants, plus every
+ *        sample on screen.
  *
  * @details
  * Point k is at position left + k * span / (P - 1), k = 0 .. P - 1, so the
  * first point lies on the left edge and the last on the right edge (with
  * P = 1, the single point sits on the left edge).  Each value comes from
  * the windowed-sinc interpolator.
+ *
+ * Every sample on screen is also a vertex, at its own instant and with its
+ * own value.  Why: a pulse of one sample is not band-limited, so between
+ * samples the interpolation shows it smaller (sinc(0.3) = 0.86 of its
+ * height 0.3 samples away); only at the sample instant does the trace
+ * reach the full height NFR-5 asks for.  On a band-limited signal the
+ * sample values are exactly the continuous signal there, so NFR-4 is not
+ * affected.  There are fewer than P samples on screen in this case, so
+ * the trace has between P and 2P vertices.
+ *
+ * Both sequences are increasing, so they are merged in order (like the
+ * merge step of merge sort): at each step the earlier position goes
+ * first; a sample that coincides with a point (within 1e-9 samples)
+ * replaces it, since its value is the exact one.
  *
  * Only instants between the oldest and the newest sample are evaluated:
  * outside that range the signal is unknown, and drawing the interpolator's
@@ -154,18 +179,42 @@ void scope_trace_builder::build_interpolated(
     const dsp::sample_history& history,
     const dsp::windowed_sinc_interpolator& interpolator,
     const scope_window& window, std::vector<trace_vertex>& out) {
+  constexpr double SAME_INSTANT = 1e-9;
   const auto oldest = static_cast<double>(history.begin_index());
   const auto newest = static_cast<double>(history.end_index() - 1);
   const double step = window.width > 1
                           ? window.span / static_cast<double>(window.width - 1)
                           : 0.0;
-  for (std::size_t k = 0; k < window.width; ++k) {
-    const double position = window.left + static_cast<double>(k) * step;
-    if (position < oldest || position > newest) {
+  const double right = window.left + window.span;
+
+  // Samples on screen and in the history: [first_sample, last_sample].
+  auto sample =
+      static_cast<std::int64_t>(std::ceil(std::max(window.left, oldest)));
+  const auto last_sample =
+      static_cast<std::int64_t>(std::floor(std::min(right, newest)));
+
+  std::size_t k = 0;
+  while (k < window.width || sample <= last_sample) {
+    const double point = k < window.width
+                             ? window.left + static_cast<double>(k) * step
+                             : std::numeric_limits<double>::infinity();
+    const auto sample_position = sample <= last_sample
+                                     ? static_cast<double>(sample)
+                                     : std::numeric_limits<double>::infinity();
+    if (sample_position <= point + SAME_INSTANT) {
+      // The sample comes first (or at the same instant): exact value.
+      out.push_back(vertex_at(sample_position, history.at(sample), window));
+      if (std::fabs(sample_position - point) <= SAME_INSTANT) {
+        ++k;  // the point at the same instant is replaced by the sample
+      }
+      ++sample;
       continue;
     }
-    out.push_back(vertex_at(
-        position, interpolator.interpolate(history, position), window));
+    if (point >= oldest && point <= newest) {
+      out.push_back(
+          vertex_at(point, interpolator.interpolate(history, point), window));
+    }
+    ++k;
   }
 }
 
