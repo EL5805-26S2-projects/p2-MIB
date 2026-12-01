@@ -173,6 +173,10 @@ dsp_sources = files(
   'src/acquisition/capture_taps.cpp',     
   # Building blocks of the instruments (Project 2).
   'src/dsp/sample_history.cpp',
+  'src/dsp/trigger_detector.cpp',
+  'src/dsp/excursion_tracker.cpp',
+  'src/dsp/moving_average.cpp',
+  'src/dsp/adaptive_trigger.cpp',
 )
 
 # The instruments — NO Qt headers either.  Add the sources of your
@@ -260,6 +264,10 @@ if gtest.found()
     'tests/test_processing_route.cpp',
     'tests/test_sample_history.cpp',
     'tests/test_oscilloscope.cpp',
+    'tests/test_trigger_detector.cpp',
+    'tests/test_excursion_tracker.cpp',
+    'tests/test_moving_average.cpp',
+    'tests/test_adaptive_trigger.cpp',
   )
   # Needs the JACK library to build, and a running server to run (it
   # skips itself without one).
