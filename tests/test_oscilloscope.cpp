@@ -22,6 +22,12 @@
  * Guiado por: José Barquero
  * Razón guía: Verificar FR-6 y FR-7: detenido se redibuja con escalas
  * nuevas y se recorren los últimos 10 s (M1-03).
+ *
+ * Modificación: prueba de la autoescala a través de la interfaz.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Verificar que autoscale() propone sin aplicar y que la
+ * propuesta cumple NFR-8 (M1-06).
  */
 
 #include <gtest/gtest.h>
@@ -640,4 +646,41 @@ TEST(OscilloscopeExploreTest, RunningWithNegativePositionShowsThePast) {
             0);
   EXPECT_NEAR(frame.traces[0].front().time, -0.505, 2e-5);
   EXPECT_NEAR(frame.traces[0].back().time, -0.495, 2e-5);
+}
+
+// ---------------------------------------------------------------------------
+// Autoscale through the interface (FR-9, NFR-8)
+// ---------------------------------------------------------------------------
+
+// autoscale() proposes settings for the recent signal without applying
+// them; once configured, the triggered frame crosses the proposed level.
+TEST(OscilloscopeAutoscaleTest, ProposesWithoutApplying) {
+  const double fs = 48000.0;
+  scope_under_test t;
+  t.scope->prepare(fs);
+  auto s = mode_settings(scope_trigger_mode::normal);
+  s.trigger.level = 0.9f;  // above the signal: never triggers
+  t.scope->configure(s);
+  scope_frame frame;
+  const auto signal = [fs](double n) {
+    return static_cast<float>(
+        0.1 + 0.05 * std::sin(2.0 * std::numbers::pi * 250.0 * n / fs));
+  };
+  EXPECT_EQ(run(*t.scope, fs, 0.4, 0, signal, constant(0.0f), frame), 0);
+
+  const auto proposal = t.scope->autoscale();
+  EXPECT_NEAR(proposal.trigger.level, 0.1f, 1e-3f);
+  const double fill = 0.1 / (8.0 * proposal.fs_per_division[0]);
+  EXPECT_GE(fill, 0.3);
+  EXPECT_LE(fill, 0.8);
+  const double periods = 10.0 * proposal.seconds_per_division * 250.0;
+  EXPECT_GE(periods, 2.0);
+  EXPECT_LE(periods, 6.0);
+  // Not applied yet: still no frame with the old level.
+  EXPECT_EQ(run(*t.scope, fs, 0.1, 19200, signal, constant(0.0f), frame), 0);
+
+  t.scope->configure(proposal);
+  ASSERT_GT(run(*t.scope, fs, 0.3, 24000, signal, constant(0.0f), frame), 0);
+  EXPECT_TRUE(frame.triggered);
+  EXPECT_NEAR(value_at(frame.traces[0], 0.0), 0.1f, 2e-3f);
 }

@@ -31,7 +31,12 @@
  * Guiado por: José Barquero
  * Razón guía: Detenido, el último cuadro se vuelve a dibujar con las
  * escalas y desplazamientos nuevos sobre el historial congelado (FR-6,
- * FR-7, M1-03).
+ * FR-7, M1-03). *
+ * Modificación: autoescala.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: autoscale() propone escalas, posición vertical y nivel de
+ * disparo a partir de la señal reciente (FR-9, NFR-8, M1-06).
  */
 
 /**
@@ -413,11 +418,17 @@ void mib_oscilloscope::arm_single() noexcept {
 }
 
 /**
- * @brief Proposes the current settings unchanged.
- * @return The settings given to configure() (the autoscale is M1-06).
+ * @brief Proposes settings for the recent signal.
+ *
+ * @details
+ * Delegates to scope_autoscaler, which measures the last 0.25 s of the
+ * histories (frozen ones too, if stopped).  The interface asks for a
+ * proposal only: the caller decides whether to configure() it.
+ *
+ * @return The proposal.
  */
 scope_settings mib_oscilloscope::autoscale() {
-  return settings_;
+  return autoscaler_.propose(history_, sample_rate_, settings_);
 }
 
 /**
