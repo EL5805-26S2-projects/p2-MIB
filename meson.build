@@ -259,6 +259,7 @@ if gtest.found()
     'tests/test_instrument_worker.cpp',
     'tests/test_processing_route.cpp',
     'tests/test_sample_history.cpp',
+    'tests/test_oscilloscope.cpp',
   )
   # Needs the JACK library to build, and a running server to run (it
   # skips itself without one).
