@@ -171,6 +171,8 @@ dsp_sources = files(
   # Capture of channels A and B for the instrument thread.
   'src/acquisition/frame_queue.cpp', 
   'src/acquisition/capture_taps.cpp',     
+  # Building blocks of the instruments (Project 2).
+  'src/dsp/sample_history.cpp',
 )
 
 # The instruments — NO Qt headers either.  Add the sources of your
@@ -256,6 +258,8 @@ if gtest.found()
     'tests/test_capture_taps.cpp',             
     'tests/test_instrument_worker.cpp',
     'tests/test_processing_route.cpp',
+    'tests/test_sample_history.cpp',
+    'tests/test_oscilloscope.cpp',
   )
   # Needs the JACK library to build, and a running server to run (it
   # skips itself without one).
