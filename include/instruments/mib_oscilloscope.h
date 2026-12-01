@@ -31,7 +31,12 @@
  * Guiado por: José Barquero
  * Razón guía: Detenido, el último cuadro se vuelve a dibujar con las
  * escalas y desplazamientos nuevos sobre el historial congelado (FR-6,
- * FR-7, M1-03).
+ * FR-7, M1-03). *
+ * Modificación: autoescala.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: autoscale() propone escalas, posición vertical y nivel de
+ * disparo a partir de la señal reciente (FR-9, NFR-8, M1-06).
  */
 
 /**
@@ -50,6 +55,7 @@
 #include "dsp/sample_history.h"
 #include "dsp/windowed_sinc_interpolator.h"
 #include "instruments/oscilloscope.h"
+#include "instruments/scope_autoscaler.h"
 #include "instruments/scope_trace_builder.h"
 #include "instruments/scope_trigger.h"
 
@@ -158,7 +164,11 @@ class mib_oscilloscope final : public oscilloscope {
    */
   bool render(scope_frame& frame) override;
 
-  /// @brief Proposes the current settings until M1-06 adds the autoscale.
+  /**
+   * @brief Proposes scales, vertical positions and trigger level for the
+   *        recent signal (see scope_autoscaler); does not apply them.
+   * @return The proposal; the current settings if there is no signal.
+   */
   [[nodiscard]] scope_settings autoscale() override;
 
   /**
@@ -233,6 +243,8 @@ class mib_oscilloscope final : public oscilloscope {
   scope_trace_builder builder_;
   /// Trigger events of the source channel.
   scope_trigger trigger_;
+  /// Proposes the autoscale settings.
+  scope_autoscaler autoscaler_;
 
   /// Whether a frame was handed over since prepare() or a restart.
   bool has_frame_ = false;
