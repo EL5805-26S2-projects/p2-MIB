@@ -25,6 +25,13 @@
  * Guiado por: José Barquero
  * Razón guía: Que la traza cruce el nivel a no más de 1 µs de la posición
  * del disparo en pantalla (NFR-6, M1-02).
+ *
+ * Modificación: exploración del historial con el osciloscopio detenido.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Detenido, el último cuadro se vuelve a dibujar con las
+ * escalas y desplazamientos nuevos sobre el historial congelado (FR-6,
+ * FR-7, M1-03).
  */
 
 /**
@@ -89,10 +96,18 @@ namespace instruments {
  * - single: the first event after arming; then the frame stays until
  *   rearm().
  *
+ * @par Exploring the history
+ * horizontal_position moves the screen along the history: a negative
+ * value looks up to HISTORY_SECONDS into the past (FR-6), both running
+ * and stopped.  Parts of the screen outside the history are left without
+ * trace.
+ *
  * @par Stopped
  * While stopped (scope_settings::running false) the histories are frozen:
- * push() ignores new samples.  When the oscilloscope runs again the
- * histories start over (see configure()).
+ * push() ignores new samples, and render() only produces a frame when the
+ * settings change, drawing the last frame again around its own reference
+ * with the new scales and displacements (FR-7).  When the oscilloscope
+ * runs again the histories start over (see configure()).
  */
 class mib_oscilloscope final : public oscilloscope {
  public:

@@ -25,6 +25,13 @@
  * Guiado por: José Barquero
  * Razón guía: Que la traza cruce el nivel a no más de 1 µs de la posición
  * del disparo en pantalla (NFR-6, M1-02).
+ *
+ * Modificación: exploración del historial con el osciloscopio detenido.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Detenido, el último cuadro se vuelve a dibujar con las
+ * escalas y desplazamientos nuevos sobre el historial congelado (FR-6,
+ * FR-7, M1-03).
  */
 
 /**
@@ -170,27 +177,43 @@ void mib_oscilloscope::push(std::span<const float> a,
  * @brief Produces the frame of the current mode if a new one is due.
  *
  * @details
- * 1. Without a sampling rate (no prepare()) or while stopped, there is
- *    nothing new: false (redrawing a stopped frame with new scales is added
- *    later, with the exploration of the history).
- * 2. choose_reference() picks the reference instant for the mode, or none
- *    if the frame on screen is still the right one.
- * 3. In normal and single modes, if the settings changed but no new event
- *    is due, the last frame is drawn again around its own reference with
- *    the new scales.
+ * 1. Without a sampling rate (no prepare()) there is nothing to draw.
+ * 2. Stopped: the histories are frozen, so the only reason for a new
+ *    frame is new settings (scales, displacements, visible channels,
+ *    width).  The last frame is drawn again around its own reference
+ *    instant with them, which is what lets the user explore the stopped
+ *    signal (FR-7); with a negative horizontal_position the screen moves
+ *    back along the whole history (FR-6).  If no frame was drawn before
+ *    stopping, a free-run frame at the newest samples is drawn instead.
+ * 3. Running: choose_reference() picks the reference instant for the mode,
+ *    or none if the frame on screen is still the right one.  In normal and
+ *    single modes, if the settings changed but no new event is due, the
+ *    last frame is drawn again around its reference with the new scales.
  * 4. build_frame() fills the traces; the frame is recorded as the last one.
  *
  * @param frame  Filled when the function returns true.
  * @return True if a new frame was handed over.
  */
 bool mib_oscilloscope::render(scope_frame& frame) {
-  if (!(sample_rate_ > 0.0) || !settings_.running) {
+  if (!(sample_rate_ > 0.0)) {
     return false;
   }
   const screen_offsets screen = offsets();
-  std::optional<frame_choice> choice = choose_reference(screen);
-  if (!choice && dirty_ && has_frame_) {
-    choice = last_;  // same reference, new settings
+  std::optional<frame_choice> choice;
+  if (!settings_.running) {
+    if (!dirty_) {
+      return false;  // frozen signal, same settings: same frame
+    }
+    if (has_frame_) {
+      choice = last_;
+    } else if (end_index() > 0) {
+      choice = frame_choice{completion_limit(screen), false};
+    }
+  } else {
+    choice = choose_reference(screen);
+    if (!choice && dirty_ && has_frame_) {
+      choice = last_;  // same reference, new settings
+    }
   }
   if (!choice) {
     return false;
