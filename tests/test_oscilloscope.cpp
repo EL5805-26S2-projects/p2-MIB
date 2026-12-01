@@ -35,6 +35,12 @@
  * Razón guía: Verificar cada requisito no funcional del osciloscopio por
  * la interfaz, como el arnés de evaluación, con varias Fs, P y escalas
  * (M1-09).
+ *
+ * Modificación: prueba de la producción de cuadros (NFR-16).
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Verificar un cuadro cada 50 ms de señal o menos en los
+ * modos inactivo y automático con varios tamaños de bloque (M1-09).
  */
 
 #include <gtest/gtest.h>
@@ -42,6 +48,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <numbers>
@@ -932,6 +939,45 @@ TEST(OscilloscopeAcceptanceTest, Nfr8Autoscale) {
           EXPECT_GE(periods, 2.0) << "fs " << fs << ", f " << f;
           EXPECT_LE(periods, 6.0) << "fs " << fs << ", f " << f;
           EXPECT_LE(std::fabs(p.trigger.level), 0.5 * amplitude);
+        }
+      }
+    }
+  }
+}
+
+// NFR-16: with the trigger off or in automatic mode, the oscilloscope
+// hands over a new frame for every 50 ms of signal or less, whatever the
+// block size the signal arrives in (render() after every block, blocks
+// shorter than 50 ms).  In automatic mode both without events (constant
+// signal) and with rare events (5 Hz sine, one event every 200 ms).
+TEST(OscilloscopeAcceptanceTest, Nfr16FramePeriod) {
+  for (double fs : {44100.0, 96000.0}) {
+    for (std::size_t block : {64u, 480u, 2048u}) {
+      for (auto mode :
+           {scope_trigger_mode::off, scope_trigger_mode::automatic}) {
+        for (bool slow_sine : {false, true}) {
+          scope_under_test t;
+          t.scope->prepare(fs);
+          auto s = mode_settings(mode);
+          t.scope->configure(s);
+          const auto signal =
+              slow_sine ? std::function<float(double)>(sine_of(5.0, fs))
+                        : std::function<float(double)>(constant(0.0f));
+          index_type last_frame = 0;
+          index_type longest = 0;
+          std::size_t frames = 0;
+          feed(*t.scope, fs, 1.0, 0, block, signal, constant(0.0f),
+               [&](const scope_frame&, index_type end) {
+                 if (frames > 0) {
+                   longest = std::max(longest, end - last_frame);
+                 }
+                 last_frame = end;
+                 ++frames;
+               });
+          EXPECT_GE(frames, 20u) << "fs " << fs << ", block " << block;
+          EXPECT_LE(static_cast<double>(longest), 0.05 * fs)
+              << "fs " << fs << ", block " << block << ", mode "
+              << static_cast<int>(mode) << ", slow sine " << slow_sine;
         }
       }
     }
