@@ -282,6 +282,7 @@ if gtest.found()
     'tests/test_crossing_refiner.cpp',
     'tests/test_scale_sequence.cpp',
     'tests/test_scope_autoscaler.cpp',
+    'tests/test_triple_buffer.cpp',
   )
   # Needs the JACK library to build, and a running server to run (it
   # skips itself without one).
