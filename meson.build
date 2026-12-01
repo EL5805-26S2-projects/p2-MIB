@@ -131,6 +131,8 @@ inc = include_directories('include')
 qt_sources = qt6.preprocess(
   moc_headers : [
     'include/ui/mainwindow.h',
+    'include/ui/scope_view.h',
+    'include/ui/scope_controls.h',
   ],
   ui_files : [
     'src/ui/mainwindow.ui',
@@ -206,12 +208,18 @@ instrument_sources = files(
 app_sources = files(
   'src/app/processing_route.cpp',
   'src/app/instrument_worker.cpp',
+  'src/app/scope_link.cpp',
 )
 
 # UI sources — pull in Qt headers; must NOT be linked into test_pds or bm_dsp.
 ui_sources = files(
   'src/ui/mainwindow.cpp',
   'src/ui/instrument_placeholder.cpp',
+  'src/ui/graticule.cpp',
+  'src/ui/scope_view.cpp',
+  'src/ui/scope_panel.cpp',
+  'src/ui/scale_selector.cpp',
+  'src/ui/scope_controls.cpp',
 )
 
 # ---------------------------------------------------------------------------
@@ -282,6 +290,8 @@ if gtest.found()
     'tests/test_crossing_refiner.cpp',
     'tests/test_scale_sequence.cpp',
     'tests/test_scope_autoscaler.cpp',
+    'tests/test_triple_buffer.cpp',
+    'tests/test_scope_link.cpp',
   )
   # Needs the JACK library to build, and a running server to run (it
   # skips itself without one).

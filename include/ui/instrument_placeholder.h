@@ -5,6 +5,12 @@
  * Guiado por: José Barquero
  * Razón guía: Esqueleto de la ventana principal (M0-08); cada milestone de
  * instrumento reemplaza su vista por el widget que dibuja sus cuadros.
+ *
+ * Modificación: la retícula, la leyenda y los colores pasan a graticule.h.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Reutilizarlos en los widgets de los instrumentos sin
+ * duplicar código (M1-07).
  */
 
 /**
@@ -18,9 +24,7 @@
 #include <QString>
 #include <QWidget>
 
-class QPainter;
 class QPaintEvent;
-class QRect;
 
 namespace gui {
 
@@ -44,9 +48,6 @@ class instrument_placeholder final : public QWidget {
   void paintEvent(QPaintEvent* event) override;
 
  private:
-  void draw_graticule(QPainter& painter, const QRect& area) const;
-  void draw_legend(QPainter& painter, const QRect& area) const;
-
   QString title_;
   int horizontal_divisions_;
   int vertical_divisions_;

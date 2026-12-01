@@ -46,6 +46,14 @@
  * Guiado por: José Barquero
  * Razón guía: Proyecto 2 (M0-06, M0-07, M0-08); main solo crea y conecta
  * los objetos (CON-5), la lógica vive en sus propias clases.
+ *
+ * Modificación: enlace del osciloscopio entre la GUI y el hilo de los
+ * instrumentos.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: main crea el enlace y se lo pasa al hilo de los
+ * instrumentos y a la ventana, que lo da al panel del osciloscopio
+ * (M1-07).
  */
 
 #include <QApplication>
@@ -60,6 +68,7 @@
 #include "acquisition/frame_queue.h"
 #include "app/instrument_worker.h"
 #include "app/processing_route.h"
+#include "app/scope_link.h"
 #include "backends/backend_probe.h"
 #include "backends/backend_selection.h"
 #include "core/audio_engine.h"
@@ -195,10 +204,14 @@ int main(int argc, char* argv[]) {
   // The instruments run in their own thread, never in the audio callback
   // (NFR-1); the queue was sized when the engine prepared the pipeline.
   // -----------------------------------------------------------------------
+  // The GUI and the oscilloscope talk through this link, never directly.
+  auto scope_link = std::make_shared<app::scope_link>();
   app::instrument_worker worker(
-      capture_queue, app::instrument_set{instruments::make_oscilloscope(),
-                                         instruments::make_spectrum_analyzer(),
-                                         instruments::make_spectrogram()});
+      capture_queue,
+      app::instrument_set{instruments::make_oscilloscope(),
+                          instruments::make_spectrum_analyzer(),
+                          instruments::make_spectrogram()},
+      app::instrument_worker::DEFAULT_CHUNK_FRAMES, scope_link);
   worker.start(static_cast<double>(engine->sample_rate()));
   source->start();
   engine->start();
@@ -217,7 +230,8 @@ int main(int argc, char* argv[]) {
       [&worker, capture_queue] {
         return MainWindow::capture_status{worker.processed_frames(),
                                           capture_queue->dropped_frames()};
-      });
+      },
+      scope_link);
   if (!initial_file.empty()) {
     w.set_file_path(initial_file);
   }

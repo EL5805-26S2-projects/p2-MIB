@@ -5,6 +5,13 @@
  * Guiado por: José Barquero
  * Razón guía: Los instrumentos no pueden crear hilos (CON-3) ni correr en
  * el hilo de audio (NFR-1); la aplicación les da este hilo propio.
+ *
+ * Modificación: enlace opcional con la GUI para el osciloscopio.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Aplicar la configuración y las órdenes de la GUI y publicar
+ * los cuadros del osciloscopio sin que la GUI toque el instrumento
+ * (M1-07).
  */
 
 /**
@@ -29,9 +36,10 @@ constexpr std::size_t MAX_CHUNKS_PER_RENDER = 8;
 
 instrument_worker::instrument_worker(
     std::shared_ptr<acquisition::frame_queue> queue, instrument_set instruments,
-    std::size_t chunk_frames)
+    std::size_t chunk_frames, std::shared_ptr<scope_link> link)
     : queue_(std::move(queue)),
       instruments_(std::move(instruments)),
+      scope_link_(std::move(link)),
       chunk_a_(chunk_frames),
       chunk_b_(chunk_frames) {
   if (!queue_ || !instruments_.oscilloscope || !instruments_.analyzer ||
@@ -71,9 +79,19 @@ void instrument_worker::stop() noexcept {
   }
 }
 
+/**
+ * @brief Body of the instrument thread.
+ *
+ * @details
+ * Each step: apply what the GUI asked for the oscilloscope, move the
+ * queued samples into the instruments, and render if there was new signal
+ * or a request (a new scale must be drawn even if no sample arrived, e.g.
+ * with the oscilloscope stopped).  With nothing to do, sleep IDLE_PERIOD.
+ */
 void instrument_worker::run() {
   while (!stop_requested_.load(std::memory_order_relaxed)) {
-    if (drain() > 0) {
+    const bool requested = apply_scope_requests();
+    if (drain() > 0 || requested) {
       render();
     } else {
       std::this_thread::sleep_for(IDLE_PERIOD);
@@ -99,10 +117,56 @@ std::size_t instrument_worker::drain() {
   return total;
 }
 
+/**
+ * @brief Asks every instrument for its frame.
+ *
+ * @details
+ * With a link, the oscilloscope renders straight into the link's writer
+ * slot, and the frame is published only when render() reports a new one;
+ * the GUI then picks it up on its own timer.  Without a link the frame
+ * stays in the worker.
+ */
 void instrument_worker::render() {
-  instruments_.oscilloscope->render(scope_frame_);
+  if (scope_link_) {
+    if (instruments_.oscilloscope->render(scope_link_->frame_slot())) {
+      scope_link_->publish_frame();
+    }
+  } else {
+    instruments_.oscilloscope->render(scope_frame_);
+  }
   instruments_.analyzer->render(spectrum_frame_);
   instruments_.spectrogram->render(columns_);
+}
+
+/**
+ * @brief Applies the GUI's requests for the oscilloscope.
+ *
+ * @details
+ * Runs on the instrument thread, the only one allowed to call the
+ * oscilloscope.  Order: settings first (a rearm or autoscale refers to the
+ * newest settings), then rearm, then autoscale, whose proposal goes back
+ * to the GUI through the link (the GUI decides whether to apply it).
+ *
+ * @return True if anything was requested, so a frame may need drawing.
+ */
+bool instrument_worker::apply_scope_requests() {
+  if (!scope_link_) {
+    return false;
+  }
+  bool requested = false;
+  if (scope_link_->take_settings(scope_settings_)) {
+    instruments_.oscilloscope->configure(scope_settings_);
+    requested = true;
+  }
+  if (scope_link_->take_rearm()) {
+    instruments_.oscilloscope->rearm();
+    requested = true;
+  }
+  if (scope_link_->take_autoscale_request()) {
+    scope_link_->publish_autoscale(instruments_.oscilloscope->autoscale());
+    requested = true;
+  }
+  return requested;
 }
 
 }  // namespace app
