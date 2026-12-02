@@ -82,7 +82,19 @@ después del encabezado de licencia original, que no se altera.
 
 3.3. Isaac Vanderlucht
 
-  <Completar: herramientas, rol y alcance.>
+  Análisis y revisión (Claude Opus 5.5, Anthropic)
+    Lectura de la especificación y del repositorio, apoyo en la revisión
+    del pull request de M0 (#68) y planificación del orden de trabajo del
+    milestone M2. La revisión la validé compilando y probando localmente
+    (check.sh y la aplicación con micrófono y con archivo).
+
+  Estudio y decisiones de diseño del analizador (Claude Opus 5.5, Anthropic)
+    La IA generó los scripts de estudio (prototipo en Python y medición de
+    costo en C++) y presentó las alternativas de cada decisión con su
+    evidencia. Las decisiones (ventana, duración, método de evaluación,
+    sobremuestreo y avance) las tomé yo a partir de esas opciones. Todos
+    los resultados se generaron y verificaron en mi máquina con
+    correr_todo.sh antes de integrarlos.
 
 --------------------------------------------------------------------------------
 4. CÓDIGO REUTILIZADO DE TRABAJOS ANTERIORES
@@ -167,6 +179,50 @@ después del encabezado de licencia original, que no se altera.
     src/ui/mainwindow.cpp, src/main.cpp, benchmarks/bm_dsp.cpp,
     meson.build
 
-  M2 a M6: <se agrega al cerrar cada milestone.>
+  M2 · Analizador de espectro (Claude Opus 5.5; guiado por Isaac Vanderlucht)
+    doc/design/analizador-metodo.md
+    doc/analizador/README.md y doc/analizador/01 a 07 (*.md)
+    include/dsp/frequency_grid.h, src/dsp/frequency_grid.cpp,
+    tests/test_frequency_grid.cpp
+    include/dsp/analysis_window.h, src/dsp/analysis_window.cpp,
+    tests/test_analysis_window.cpp
+    include/dsp/fft_size.h, src/dsp/fft_size.cpp, tests/test_fft_size.cpp
+    include/dsp/chirp_z.h, src/dsp/chirp_z.cpp, tests/test_chirp_z.cpp
+    include/dsp/evaluation_plan.h, src/dsp/evaluation_plan.cpp,
+    tests/test_evaluation_plan.cpp
+    include/dsp/cell_peaks.h, src/dsp/cell_peaks.cpp, tests/test_cell_peaks.cpp
+    include/dsp/spectrum_estimator.h, src/dsp/spectrum_estimator.cpp,
+    tests/test_spectrum_estimator.cpp
+    include/instruments/spectrum_analyzer_policy.h,
+    src/instruments/spectrum_analyzer_policy.cpp,
+    tests/test_spectrum_analyzer_policy.cpp
+    tests/test_spectrum_frames.cpp, tests/spectrum_test_support.h,
+    tests/test_spectrum_analyzer.cpp
+    Enlace con la GUI e interfaz gráfica:
+    include/app/instrument_link.h, include/app/spectrum_link.h,
+    tests/test_instrument_link.cpp
+    include/app/magnitude_scale.h, src/app/magnitude_scale.cpp,
+    tests/test_magnitude_scale.cpp
+    include/app/frequency_navigation.h, src/app/frequency_navigation.cpp,
+    tests/test_frequency_navigation.cpp
+    include/ui/spectrum_view.h, src/ui/spectrum_view.cpp
+    include/ui/spectrum_magnitude_controls.h,
+    src/ui/spectrum_magnitude_controls.cpp
+    include/ui/spectrum_frequency_controls.h,
+    src/ui/spectrum_frequency_controls.cpp
+    include/ui/spectrum_panel.h, src/ui/spectrum_panel.cpp
+    Modificaciones: include/instruments/mib_spectrum_analyzer.h,
+    src/instruments/mib_spectrum_analyzer.cpp, benchmarks/bm_dsp.cpp,
+    include/dsp/frequency_grid.h, src/dsp/frequency_grid.cpp,
+    include/app/instrument_worker.h, src/app/instrument_worker.cpp,
+    include/ui/mainwindow.h, src/ui/mainwindow.cpp, src/main.cpp,
+    include/ui/unit_format.h, meson.build
+    scripts/analizador/*.py, scripts/analizador/costo_metodos.cpp,
+    scripts/analizador/planificacion_fftw.cpp,
+    scripts/analizador/correr_todo.sh
+    Los archivos de scripts/analizador/resultados/ son salidas de esos
+    scripts generadas en la máquina del grupo, no texto generado por IA.
+
+  M3 a M6: <se agrega al cerrar cada milestone.>
 
 ================================================================================

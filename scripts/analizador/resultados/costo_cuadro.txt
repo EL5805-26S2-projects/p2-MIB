@@ -1,0 +1,19 @@
+--------------------------------------------------------------------------------------------------
+Benchmark                                        Time             CPU   Iterations UserCounters...
+--------------------------------------------------------------------------------------------------
+BM_SpectrumAnalyzer_Frame/view:0_mean         85.7 us         85.5 us            5 items_per_second=11.8349k/s lin 0-Fs/2 P=1000 48k
+BM_SpectrumAnalyzer_Frame/view:0_median       84.5 us         84.3 us            5 items_per_second=11.865k/s lin 0-Fs/2 P=1000 48k
+BM_SpectrumAnalyzer_Frame/view:0_stddev       10.6 us         10.5 us            5 items_per_second=1.45171k/s lin 0-Fs/2 P=1000 48k
+BM_SpectrumAnalyzer_Frame/view:0_cv          12.39 %         12.32 %             5 items_per_second=12.27% lin 0-Fs/2 P=1000 48k
+BM_SpectrumAnalyzer_Frame/view:1_mean         3253 us         3222 us            5 items_per_second=317.368/s lin 990-1010 Hz P=1000 48k
+BM_SpectrumAnalyzer_Frame/view:1_median       3445 us         3430 us            5 items_per_second=291.536/s lin 990-1010 Hz P=1000 48k
+BM_SpectrumAnalyzer_Frame/view:1_stddev        558 us          530 us            5 items_per_second=53.2127/s lin 990-1010 Hz P=1000 48k
+BM_SpectrumAnalyzer_Frame/view:1_cv          17.15 %         16.45 %             5 items_per_second=16.77% lin 990-1010 Hz P=1000 48k
+BM_SpectrumAnalyzer_Frame/view:2_mean         8731 us         8695 us            5 items_per_second=117.195/s log 10 Hz-Fs/2 P=1000 48k
+BM_SpectrumAnalyzer_Frame/view:2_median       8067 us         8036 us            5 items_per_second=124.441/s log 10 Hz-Fs/2 P=1000 48k
+BM_SpectrumAnalyzer_Frame/view:2_stddev       1369 us         1354 us            5 items_per_second=17.5327/s log 10 Hz-Fs/2 P=1000 48k
+BM_SpectrumAnalyzer_Frame/view:2_cv          15.68 %         15.58 %             5 items_per_second=14.96% log 10 Hz-Fs/2 P=1000 48k
+BM_SpectrumAnalyzer_Frame/view:3_mean        12791 us        12748 us            5 items_per_second=78.7698/s log 10 Hz-Fs/2 P=2000 96k
+BM_SpectrumAnalyzer_Frame/view:3_median      12408 us        12372 us            5 items_per_second=80.8296/s log 10 Hz-Fs/2 P=2000 96k
+BM_SpectrumAnalyzer_Frame/view:3_stddev        970 us          958 us            5 items_per_second=5.41435/s log 10 Hz-Fs/2 P=2000 96k
+BM_SpectrumAnalyzer_Frame/view:3_cv           7.58 %          7.51 %             5 items_per_second=6.87% log 10 Hz-Fs/2 P=2000 96k

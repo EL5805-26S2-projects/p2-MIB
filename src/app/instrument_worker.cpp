@@ -12,6 +12,12 @@
  * Razón guía: Aplicar la configuración y las órdenes de la GUI y publicar
  * los cuadros del osciloscopio sin que la GUI toque el instrumento
  * (M1-07).
+ *
+ * Modificación: enlace opcional con la GUI para el analizador.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: Lo mismo para el analizador de espectro, con
+ * app::instrument_link (#27, M2-06).
  */
 
 /**
@@ -36,10 +42,12 @@ constexpr std::size_t MAX_CHUNKS_PER_RENDER = 8;
 
 instrument_worker::instrument_worker(
     std::shared_ptr<acquisition::frame_queue> queue, instrument_set instruments,
-    std::size_t chunk_frames, std::shared_ptr<scope_link> link)
+    std::size_t chunk_frames, std::shared_ptr<scope_link> link,
+    std::shared_ptr<spectrum_link> analyzer_link)
     : queue_(std::move(queue)),
       instruments_(std::move(instruments)),
       scope_link_(std::move(link)),
+      analyzer_link_(std::move(analyzer_link)),
       chunk_a_(chunk_frames),
       chunk_b_(chunk_frames) {
   if (!queue_ || !instruments_.oscilloscope || !instruments_.analyzer ||
@@ -83,14 +91,18 @@ void instrument_worker::stop() noexcept {
  * @brief Body of the instrument thread.
  *
  * @details
- * Each step: apply what the GUI asked for the oscilloscope, move the
+ * Each step: apply what the GUI asked for the oscilloscope and the
+ * analyzer, move the
  * queued samples into the instruments, and render if there was new signal
  * or a request (a new scale must be drawn even if no sample arrived, e.g.
  * with the oscilloscope stopped).  With nothing to do, sleep IDLE_PERIOD.
  */
 void instrument_worker::run() {
   while (!stop_requested_.load(std::memory_order_relaxed)) {
-    const bool requested = apply_scope_requests();
+    // Both run: || would skip the analyzer when the scope had requests.
+    const bool scope_requested = apply_scope_requests();
+    const bool analyzer_requested = apply_analyzer_requests();
+    const bool requested = scope_requested || analyzer_requested;
     if (drain() > 0 || requested) {
       render();
     } else {
@@ -121,8 +133,9 @@ std::size_t instrument_worker::drain() {
  * @brief Asks every instrument for its frame.
  *
  * @details
- * With a link, the oscilloscope renders straight into the link's writer
- * slot, and the frame is published only when render() reports a new one;
+ * With a link, the oscilloscope (and likewise the analyzer) renders
+ * straight into the link's writer slot, and the frame is published only
+ * when render() reports a new one;
  * the GUI then picks it up on its own timer.  Without a link the frame
  * stays in the worker.
  */
@@ -134,7 +147,13 @@ void instrument_worker::render() {
   } else {
     instruments_.oscilloscope->render(scope_frame_);
   }
-  instruments_.analyzer->render(spectrum_frame_);
+  if (analyzer_link_) {
+    if (instruments_.analyzer->render(analyzer_link_->frame_slot())) {
+      analyzer_link_->publish_frame();
+    }
+  } else {
+    instruments_.analyzer->render(spectrum_frame_);
+  }
   instruments_.spectrogram->render(columns_);
 }
 
@@ -164,6 +183,27 @@ bool instrument_worker::apply_scope_requests() {
   }
   if (scope_link_->take_autoscale_request()) {
     scope_link_->publish_autoscale(instruments_.oscilloscope->autoscale());
+    requested = true;
+  }
+  return requested;
+}
+
+/**
+ * @brief Applies the settings and the rearm order the GUI left for the
+ *        analyzer.
+ * @return True if there was any, so the next frame shows it at once.
+ */
+bool instrument_worker::apply_analyzer_requests() {
+  if (!analyzer_link_) {
+    return false;
+  }
+  bool requested = false;
+  if (analyzer_link_->take_settings(analyzer_settings_)) {
+    instruments_.analyzer->configure(analyzer_settings_);
+    requested = true;
+  }
+  if (analyzer_link_->take_rearm()) {
+    instruments_.analyzer->rearm();
     requested = true;
   }
   return requested;

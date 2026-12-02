@@ -17,6 +17,14 @@
  * y máximo por pixel, sin disparo y con disparo (M1-09).
  */
 
+/* Modificación: costo por cuadro del analizador de espectro.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: NFR-22 pide medir en bm_dsp el costo por cuadro de cada
+ * instrumento; el analizador se mide como el osciloscopio, con ambos
+ * espectros en cuatro vistas del estudio de M2-01 (#29, decisión 5).
+ */
+
 #include <benchmark/benchmark.h>
 
 #include <cmath>
@@ -128,6 +136,96 @@ static void BM_Oscilloscope_Frame(benchmark::State& state) {
 BENCHMARK(BM_Oscilloscope_Frame)
     ->ArgNames({"us_per_div", "triggered"})
     ->ArgsProduct({{100, 10000, 1000000}, {0, 1}})
+    ->Unit(benchmark::kMicrosecond);
+
+// ---------------------------------------------------------------------------
+// Spectrum analyzer: cost per frame (NFR-22)
+// ---------------------------------------------------------------------------
+
+/// Signal time delivered before each frame: 50 ms, the longest hop.
+static constexpr double BM_ANALYZER_BLOCK_SECONDS = 0.05;
+
+/// @brief One view of the benchmark (scripts/analizador/escenarios.py).
+struct bm_analyzer_view {
+  const char* name;
+  double sample_rate;
+  std::size_t width;
+  double low;
+  double high;
+  instruments::frequency_axis axis;
+};
+
+static constexpr bm_analyzer_view BM_ANALYZER_VIEWS[] = {
+    {"lin 0-Fs/2 P=1000 48k", 48000.0, 1000, 0.0, 24000.0,
+     instruments::frequency_axis::linear},
+    {"lin 990-1010 Hz P=1000 48k", 48000.0, 1000, 990.0, 1010.0,
+     instruments::frequency_axis::linear},
+    {"log 10 Hz-Fs/2 P=1000 48k", 48000.0, 1000, 10.0, 24000.0,
+     instruments::frequency_axis::logarithmic},
+    {"log 10 Hz-Fs/2 P=2000 96k", 96000.0, 2000, 10.0, 48000.0,
+     instruments::frequency_axis::logarithmic},
+};
+
+/**
+ * @brief Cost of one analyzer frame with both spectra: 50 ms of two
+ *        channels pushed, then render().
+ *
+ * @details
+ * state.range(0) selects the view in BM_ANALYZER_VIEWS: linear over the
+ * whole band (FFT only), linear 20 Hz wide (chirp-z only), and
+ * logarithmic over the whole band at 48 and 96 kHz (both; the last one is
+ * the worst case of the study).  The history is filled with 2 s first, so
+ * every frame has a full window; 50 ms is at least one hop in every view,
+ * so every render() computes a frame.  One item is one frame.
+ */
+static void BM_SpectrumAnalyzer_Frame(benchmark::State& state) {
+  const bm_analyzer_view& v =
+      BM_ANALYZER_VIEWS[static_cast<std::size_t>(state.range(0))];
+  const auto block =
+      static_cast<std::size_t>(BM_ANALYZER_BLOCK_SECONDS * v.sample_rate);
+  auto analyzer = instruments::make_spectrum_analyzer();
+  analyzer->prepare(v.sample_rate);
+  instruments::spectrum_settings settings;
+  settings.width = v.width;
+  settings.low_frequency = v.low;
+  settings.high_frequency = v.high;
+  settings.axis = v.axis;
+  settings.quantity = instruments::spectrum_quantity::both;
+  analyzer->configure(settings);
+
+  std::vector<float> a(block);
+  std::vector<float> b(block);
+  std::int64_t n = 0;
+  const auto fill = [&] {
+    for (std::size_t i = 0; i < block; ++i, ++n) {
+      const double t = static_cast<double>(n) / v.sample_rate;
+      a[i] = static_cast<float>(0.5 *
+                                std::cos(2.0 * std::numbers::pi * 1000.0 * t));
+      b[i] = static_cast<float>(0.25 *
+                                std::cos(2.0 * std::numbers::pi * 3000.0 * t));
+    }
+  };
+  instruments::spectrum_frame frame;
+  for (double t = 0.0; t < 2.0; t += BM_ANALYZER_BLOCK_SECONDS) {
+    fill();
+    analyzer->push(a, b);
+  }
+  analyzer->render(frame);
+
+  for (auto _ : state) {
+    state.PauseTiming();
+    fill();  // building the signal is not part of the cost
+    state.ResumeTiming();
+    analyzer->push(a, b);
+    benchmark::DoNotOptimize(analyzer->render(frame));
+    benchmark::ClobberMemory();
+  }
+  state.SetLabel(v.name);
+  state.SetItemsProcessed(state.iterations());
+}
+BENCHMARK(BM_SpectrumAnalyzer_Frame)
+    ->ArgName("view")
+    ->DenseRange(0, 3)
     ->Unit(benchmark::kMicrosecond);
 
 BENCHMARK_MAIN();

@@ -133,6 +133,9 @@ qt_sources = qt6.preprocess(
     'include/ui/mainwindow.h',
     'include/ui/scope_view.h',
     'include/ui/scope_controls.h',
+    'include/ui/spectrum_view.h',
+    'include/ui/spectrum_magnitude_controls.h',
+    'include/ui/spectrum_frequency_controls.h',
   ],
   ui_files : [
     'src/ui/mainwindow.ui',
@@ -170,6 +173,16 @@ dsp_sources = files(
   'src/dsp/hum_filter.cpp',
   # FFTW wrappers of Homework 3, used by the instruments.
   'src/dsp/real_fft.cpp',
+  # Frequency axis shared by the spectrum analyzer and the spectrogram.
+  'src/dsp/frequency_grid.cpp',
+  # Analysis window shared by the spectrum analyzer and the spectrogram.
+  'src/dsp/analysis_window.cpp',
+  # Spectrum estimator and its parts.
+  'src/dsp/fft_size.cpp',
+  'src/dsp/chirp_z.cpp',
+  'src/dsp/evaluation_plan.cpp',
+  'src/dsp/cell_peaks.cpp',
+  'src/dsp/spectrum_estimator.cpp',
   # Capture of channels A and B for the instrument thread.
   'src/acquisition/frame_queue.cpp', 
   'src/acquisition/capture_taps.cpp',     
@@ -197,6 +210,7 @@ instrument_sources = files(
   'src/instruments/provisional_instruments.cpp',
   'src/instruments/mib_oscilloscope.cpp',
   'src/instruments/mib_spectrum_analyzer.cpp',
+  'src/instruments/spectrum_analyzer_policy.cpp',
   'src/instruments/mib_spectrogram.cpp',  
   'src/instruments/scope_trace_builder.cpp',
   'src/instruments/scope_trigger.cpp',
@@ -209,6 +223,8 @@ app_sources = files(
   'src/app/processing_route.cpp',
   'src/app/instrument_worker.cpp',
   'src/app/scope_link.cpp',
+  'src/app/magnitude_scale.cpp',
+  'src/app/frequency_navigation.cpp',
 )
 
 # UI sources — pull in Qt headers; must NOT be linked into test_pds or bm_dsp.
@@ -220,6 +236,10 @@ ui_sources = files(
   'src/ui/scope_panel.cpp',
   'src/ui/scale_selector.cpp',
   'src/ui/scope_controls.cpp',
+  'src/ui/spectrum_view.cpp',
+  'src/ui/spectrum_magnitude_controls.cpp',
+  'src/ui/spectrum_frequency_controls.cpp',
+  'src/ui/spectrum_panel.cpp',
 )
 
 # ---------------------------------------------------------------------------
@@ -277,6 +297,19 @@ if gtest.found()
     'tests/test_capture_taps.cpp',             
     'tests/test_instrument_worker.cpp',
     'tests/test_processing_route.cpp',
+    'tests/test_frequency_grid.cpp',
+    'tests/test_analysis_window.cpp',
+    'tests/test_fft_size.cpp',
+    'tests/test_chirp_z.cpp',
+    'tests/test_evaluation_plan.cpp',
+    'tests/test_cell_peaks.cpp',
+    'tests/test_spectrum_estimator.cpp',
+    'tests/test_spectrum_analyzer_policy.cpp',
+    'tests/test_spectrum_frames.cpp',
+    'tests/test_spectrum_analyzer.cpp',
+    'tests/test_instrument_link.cpp',
+    'tests/test_magnitude_scale.cpp',
+    'tests/test_frequency_navigation.cpp',
     'tests/test_sample_history.cpp',
     'tests/test_oscilloscope.cpp',
     'tests/test_trigger_detector.cpp',
@@ -313,7 +346,7 @@ if gtest.found()
   )
 
   test('unit tests', test_exe,
-    timeout     : 60,
+    timeout     : 300,
     is_parallel : true,
   )
 else
