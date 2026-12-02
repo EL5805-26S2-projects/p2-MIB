@@ -3,6 +3,11 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #27 (M2-06), ver include/ui/spectrum_panel.h.
+ *
+ * Modificación: controles de cantidad y vista de frecuencia.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #28 (M2-07), ver include/ui/spectrum_panel.h.
  */
 
 /**
@@ -16,7 +21,9 @@
 #include <QVBoxLayout>
 #include <utility>
 
+#include "app/frequency_navigation.h"
 #include "dsp/frequency_grid.h"
+#include "ui/spectrum_frequency_controls.h"
 #include "ui/spectrum_magnitude_controls.h"
 #include "ui/spectrum_view.h"
 
@@ -41,9 +48,11 @@ spectrum_panel::spectrum_panel(std::shared_ptr<app::spectrum_link> link,
     : QWidget(parent), link_(std::move(link)), sample_rate_(sample_rate) {
   view_ = new spectrum_view(link_, this);
   magnitude_ = new spectrum_magnitude_controls(this);
+  frequency_ = new spectrum_frequency_controls(sample_rate_, this);
 
   auto* controls = new QHBoxLayout;
   controls->setContentsMargins(4, 4, 4, 4);
+  controls->addWidget(frequency_);
   controls->addWidget(magnitude_);
   controls->addStretch(1);
   auto* layout = new QVBoxLayout(this);
@@ -58,6 +67,22 @@ spectrum_panel::spectrum_panel(std::shared_ptr<app::spectrum_link> link,
       apply(s);
     }
   });
+  connect(frequency_, &spectrum_frequency_controls::settings_changed, this,
+          [this](const instruments::spectrum_settings& from_controls) {
+            instruments::spectrum_settings s = from_controls;
+            s.width = settings_.width;  // the display decides P
+            apply(s);
+          });
+  connect(frequency_, &spectrum_frequency_controls::zoom_requested, this,
+          [this](double factor) {
+            apply(with_view(settings_, app::zoom(dsp::view_of(settings_),
+                                                 factor, sample_rate_)));
+          });
+  connect(frequency_, &spectrum_frequency_controls::pan_requested, this,
+          [this](double divisions) {
+            apply(with_view(settings_, app::pan(dsp::view_of(settings_),
+                                                divisions, sample_rate_)));
+          });
   connect(magnitude_, &spectrum_magnitude_controls::scale_changed, this,
           [this](const app::magnitude_scale& scale) {
             scale_ = scale;
@@ -78,13 +103,15 @@ spectrum_panel::spectrum_panel(std::shared_ptr<app::spectrum_link> link,
  * @brief Makes the view valid, stores, shows and sends the settings.
  * @details
  * dsp::sanitize() is the function the instrument applies too, so the
- * view drawn is exactly that of the frames (FR-12).  request_settings() only copies into the
+ * F1 and F2 shown are exactly those of the frames (FR-12: the view never
+ * leaves the allowed limits).  request_settings() only copies into the
  * link's triple buffer, so this never waits for the instrument thread.
  */
 void spectrum_panel::apply(instruments::spectrum_settings settings) {
   settings_ =
       with_view(settings, dsp::sanitize(dsp::view_of(settings), sample_rate_));
   view_->set_display_settings(settings_);
+  frequency_->set_settings(settings_);
   if (link_) {
     link_->request_settings(settings_);
   }

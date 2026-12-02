@@ -6,6 +6,12 @@
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #27 (M2-06). Sigue la estructura de gui::scope_panel (M1):
  * un único punto de entrada para cada cambio.
+ *
+ * Modificación: controles de cantidad y vista de frecuencia.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #28 (M2-07): el panel aplica la cantidad, F1, F2, el eje, y
+ * las ampliaciones y desplazamientos con app::zoom() y app::pan().
  */
 
 /**
@@ -27,6 +33,7 @@ namespace gui {
 
 class spectrum_view;
 class spectrum_magnitude_controls;
+class spectrum_frequency_controls;
 
 /**
  * @class spectrum_panel
@@ -35,16 +42,17 @@ class spectrum_magnitude_controls;
  *
  * @details
  * apply() is the single entry point for a change of settings, whoever
- * makes it (for now, a resize of the display): it
+ * makes it (a resize of the display, a control, a zoom or a shift): it
  * makes the view valid with dsp::sanitize(), the same function the
- * instrument uses, stores the settings, shows them in the display, and
- * sends them to the instrument thread through the link.
+ * instrument uses, stores the settings, shows them in the display and the
+ * controls, and sends them to the instrument thread through the link.
  * The magnitude scale only changes how frames are drawn, so it stays in
  * the GUI; autoscale computes it from the frame on screen
  * (app::autoscale()).
  * @verbatim
- *   spectrum_view --width_changed (P)--> apply() --> spectrum_view
- *                                                 \-> link
+ *   frequency controls --settings_changed--> apply() --> spectrum_view
+ *   zoom / pan --> app::zoom() / app::pan() --> apply()  \-> controls
+ *   spectrum_view --width_changed (P)-------> apply()     \-> link
  *   magnitude controls --scale_changed--> scale_ --> spectrum_view
  *   "Autoescala" --> app::autoscale(frame on screen) --> scale_, controls
  * @endverbatim
@@ -72,6 +80,7 @@ class spectrum_panel final : public QWidget {
   app::magnitude_scale scale_;
   spectrum_view* view_ = nullptr;                     ///< Owned by Qt.
   spectrum_magnitude_controls* magnitude_ = nullptr;  ///< Owned by Qt.
+  spectrum_frequency_controls* frequency_ = nullptr;  ///< Owned by Qt.
 };
 
 }  // namespace gui
