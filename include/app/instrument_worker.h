@@ -12,6 +12,12 @@
  * Razón guía: Aplicar la configuración y las órdenes de la GUI y publicar
  * los cuadros del osciloscopio sin que la GUI toque el instrumento
  * (M1-07).
+ *
+ * Modificación: enlace opcional con la GUI para el analizador.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: Lo mismo para el analizador de espectro, con
+ * app::instrument_link (#27, M2-06).
  */
 
 /**
@@ -31,6 +37,7 @@
 
 #include "acquisition/frame_queue.h"
 #include "app/scope_link.h"
+#include "app/spectrum_link.h"
 #include "instruments/oscilloscope.h"
 #include "instruments/spectrogram.h"
 #include "instruments/spectrum_analyzer.h"
@@ -61,7 +68,9 @@ struct instrument_set {
  *
  * With a scope_link, each step of the thread also applies what the GUI
  * asked for the oscilloscope (settings, rearm, autoscale) and publishes
- * the oscilloscope's frames to it; see app::scope_link.
+ * the oscilloscope's frames to it; see app::scope_link.  With a
+ * spectrum_link, the same for the analyzer (settings and rearm, and its
+ * frames); see app::instrument_link.
  *
  * DESIGN LORE: The thread sleeps IDLE_PERIOD when the queue is empty.  At
  * 5 ms it renders far more often than NFR-3 and NFR-16 ask (one frame per
@@ -81,12 +90,15 @@ class instrument_worker {
    * @param chunk_frames  Frames popped per step; at least 1.
    * @param link          Link with the GUI for the oscilloscope; may be
    *                      null (no GUI, as in the tests).
+   * @param analyzer_link Link with the GUI for the spectrum analyzer; may
+   *                      be null.
    * @throws std::invalid_argument if a part is missing.
    */
   instrument_worker(std::shared_ptr<acquisition::frame_queue> queue,
                     instrument_set instruments,
                     std::size_t chunk_frames = DEFAULT_CHUNK_FRAMES,
-                    std::shared_ptr<scope_link> link = nullptr);
+                    std::shared_ptr<scope_link> link = nullptr,
+                    std::shared_ptr<spectrum_link> analyzer_link = nullptr);
 
   /// @brief Stops the thread.
   ~instrument_worker();
@@ -126,10 +138,17 @@ class instrument_worker {
   /// Applies the GUI's requests for the oscilloscope; true if any.
   bool apply_scope_requests();
 
+  /// Applies the GUI's requests for the analyzer; true if any.
+  bool apply_analyzer_requests();
+
   std::shared_ptr<acquisition::frame_queue> queue_;
   instrument_set instruments_;
   /// Link with the GUI for the oscilloscope; may be null.
   std::shared_ptr<scope_link> scope_link_;
+  /// Link with the GUI for the analyzer; may be null.
+  std::shared_ptr<spectrum_link> analyzer_link_;
+  /// Settings taken from analyzer_link_, reused between steps.
+  instruments::spectrum_settings analyzer_settings_;
   std::vector<float> chunk_a_;
   std::vector<float> chunk_b_;
   // Latest frames when there is no link; M5 hands the others to the GUI.
