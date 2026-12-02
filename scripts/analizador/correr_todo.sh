@@ -22,6 +22,13 @@
 #             cambia el programa de costo, sin repetir las de exactitud,
 #             que no dependen de él.
 #
+# Modificación: paso 11, aceptación del analizador en C++ y costo por
+#               cuadro, con compilación release.
+# Generado por: Claude Opus 5.5 (Anthropic)
+# Guiado por: Isaac Vanderlucht
+# Razón guía: #29, decisión 3: que las cifras medidas del analizador salgan
+#             de un solo lugar, reproducible en la máquina del grupo (DRY).
+#
 # Uso (desde cualquier carpeta):
 #   scripts/analizador/correr_todo.sh            todos los pasos (unos 40 min)
 #   scripts/analizador/correr_todo.sh 8 9        solo los pasos indicados
@@ -129,9 +136,23 @@ paso_10() {
     done; } | tee "${out}/costo_agrupacion.txt"
 }
 
+paso_11() {
+  paso "11 Aceptación del analizador y costo por cuadro, release (#29)"
+  local build=../../build-release
+  if [ ! -d "${build}" ]; then
+    meson setup "${build}" ../.. --buildtype=release
+  fi
+  ninja -C "${build}" test_pds bm_dsp
+  "${build}/test_pds" --gtest_filter='SpectrumAnalyzerAcceptance*' |
+    grep -E "RESUMEN|PASSED|FAILED" | tee "${out}/aceptacion.txt"
+  "${build}/bm_dsp" --benchmark_filter=SpectrumAnalyzer \
+    --benchmark_repetitions=5 --benchmark_report_aggregates_only=true |
+    tee "${out}/costo_cuadro.txt"
+}
+
 pasos=("$@")
 if [ ${#pasos[@]} -eq 0 ]; then
-  pasos=(1 2 3 4 5 6 7 8 9 10)
+  pasos=(1 2 3 4 5 6 7 8 9 10 11)
 fi
 maquina
 for p in "${pasos[@]}"; do
