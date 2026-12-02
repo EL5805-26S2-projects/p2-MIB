@@ -4,6 +4,10 @@ Cómo obtiene el analizador la magnitud en los P puntos de la vista, con qué
 ventana, con qué duración y cada cuánto produce un cuadro, y por qué
 (issue #22, M2-01).
 
+Este documento es el registro del estudio y de las decisiones, con las
+alternativas descartadas y las mediciones. La explicación del diseño final,
+orientada a la defensa, está en [`doc/analizador/`](../analizador/README.md).
+
 La evidencia está en `scripts/analizador/`. Todas las cifras de este
 documento salen de `scripts/analizador/resultados/`, generados con
 `correr_todo.sh` en la máquina descrita en `resultados/maquina.txt`
