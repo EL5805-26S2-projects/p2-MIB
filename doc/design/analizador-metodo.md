@@ -454,6 +454,30 @@ Las funciones sin Qt (`app::magnitude_scale`, `app::frequency_navigation`)
 contienen todo el cálculo de la pantalla y de los controles; los widgets
 solo las llaman y dibujan.
 
+Prueba en la aplicación (`--pipewire`, en la máquina del grupo; la
+funcionalidad, con la compilación con ASan y UBSan):
+
+- Con micrófono, X muestra la voz y los silbidos; con un archivo, X, Y y
+  ambos se dibujan con los colores del osciloscopio. Con la ruta del canal B
+  sin cambios Y coincide con X, y al mover el volumen Y sube o baja en dB
+  mientras X queda igual.
+- Ampliar, reducir, desplazar y escribir F1 y F2 funcionan en eje lineal y
+  logarítmico sin salir de los límites; dB, lineal, referencia, dB/div y
+  autoescala funcionan.
+- Cuadros por segundo mostrados (NFR-3 pide al menos 10): con la
+  compilación *release*, 20 en logarítmico 20 Hz-20 kHz, el máximo que
+  permite su avance de 50 ms, y entre 30 y 32 en lineal, donde el límite es
+  el temporizador de la pantalla (30 Hz); con ASan, que hace todo varias
+  veces más lento, 15 y entre 16 y 17.
+- En eje logarítmico de 20 Hz a 20 kHz el espectro tarda hasta unos 1,75 s
+  en reflejar un cambio: es la ventana que exige la resolución de 2 Hz de
+  NFR-9 en las celdas angostas (sección 1.2), no la tasa de refresco. En una
+  vista lineal ancha la ventana dura 62,5 ms y la reacción es inmediata.
+- Al cerrar, ASan reporta fugas solo en bibliotecas del sistema que Qt carga
+  para el tema GTK (fontconfig, pango, gtk-3, glib), las mismas que aparecen
+  aunque el programa salga sin abrir la ventana; ninguna pasa por el código
+  del proyecto.
+
 ## Cómo reproducir
 
 ```bash
