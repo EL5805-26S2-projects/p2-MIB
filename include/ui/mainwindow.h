@@ -46,6 +46,12 @@
  * Razón guía: Esqueleto de la ventana principal del Proyecto 2 (M0-08):
  * pestañas de osciloscopio, analizador y espectrograma con los colores de
  * A y B, y muestras entregadas y perdidas en la barra de estado.
+ *
+ * Modificación: pestaña del osciloscopio con su pantalla real.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: La ventana recibe el enlace del osciloscopio y pone su
+ * panel en lugar de la vista provisional (M1-07).
  */
 
 #ifndef MAINWINDOW_H
@@ -64,6 +70,10 @@
 #include "dsp/volume.h"
 
 class QLabel;
+
+namespace app {
+class scope_link;
+}
 
 namespace Ui {
 class MainWindow;
@@ -119,7 +129,9 @@ class MainWindow : public QMainWindow {
    *                  May be empty (default) — e.g. for tests that
    *                  construct a MainWindow without a running engine.
    * @param read_capture_status  Polled at ~10 Hz for the status bar; may
-   *                  be empty.   
+   *                  be empty.
+   * @param scope_link  Link with the oscilloscope's thread; when empty the
+   *                  oscilloscope tab shows a placeholder (tests).
    * @param parent    Optional Qt parent widget.
    */
   explicit MainWindow(std::string_view backend_name, std::size_t sample_rate,
@@ -128,6 +140,7 @@ class MainWindow : public QMainWindow {
                       std::shared_ptr<dsp::volume<float>> volume,
                       std::function<bool()> is_alive = {},
                       std::function<capture_status()> read_capture_status = {},
+                      std::shared_ptr<app::scope_link> scope_link = {},
                       QWidget* parent = nullptr);
 
   ~MainWindow() override;
@@ -194,7 +207,7 @@ class MainWindow : public QMainWindow {
   void enqueue_current_path(enqueue_mode mode);
 
   /// Adds one tab per instrument below the source and volume controls.
-  void add_instrument_views();
+  void add_instrument_views(std::shared_ptr<app::scope_link> scope_link);
 
   std::unique_ptr<Ui::MainWindow> ui;
 
