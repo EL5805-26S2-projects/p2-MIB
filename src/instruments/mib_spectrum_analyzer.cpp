@@ -15,6 +15,12 @@
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #28: la GUI y el instrumento la toman con la misma función
  * (DRY).
+ *
+ * Modificación: disparador en los modos normal y único.
+ * Generado por: Big Pickle (OpenCode)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #31 (FR-15): la ruta inactiva queda intacta y solo los modos
+ * disparados consultan spectrum_frame_gate.
  */
 
 /**
@@ -52,6 +58,10 @@ void mib_spectrum_analyzer::prepare(double sample_rate) {
   rebuild();
   last_end_.reset();
   dirty_ = true;
+  gate_.prepare(spectrum_analyzer_policy::history_length(sample_rate));
+  gate_.configure(settings_.trigger_mode, settings_.trigger,
+                  history_[CHANNEL_A].end_index());
+  last_trigger_position_.reset();
 }
 
 void mib_spectrum_analyzer::configure(const spectrum_settings& settings) {
@@ -62,18 +72,33 @@ void mib_spectrum_analyzer::configure(const spectrum_settings& settings) {
   }
   // The next render() hands over a frame with these settings at once.
   dirty_ = true;
+  gate_.configure(settings_.trigger_mode, settings_.trigger,
+                  history_[CHANNEL_A].end_index());
+  if (settings_.trigger_mode == spectrum_trigger_mode::off) {
+    last_trigger_position_.reset();
+  }
 }
 
 void mib_spectrum_analyzer::push(std::span<const float> a,
                                  std::span<const float> b) {
   history_[CHANNEL_A].push(a);
   history_[CHANNEL_B].push(b);
+  if (settings_.trigger_mode != spectrum_trigger_mode::off) {
+    gate_.process(
+        a, b,
+        history_[CHANNEL_A].end_index() - static_cast<index_type>(a.size()));
+  }
 }
 
 bool mib_spectrum_analyzer::render(spectrum_frame& frame) {
   // H needs milestone M3 (FR-11); until then it gives no frame.
   if (!estimator_ || settings_.quantity == spectrum_quantity::response) {
     return false;
+  }
+  // Trigger modes normal and single (FR-15): frames only from a window
+  // that starts after a trigger event.  The off path below is untouched.
+  if (settings_.trigger_mode != spectrum_trigger_mode::off) {
+    return render_triggered(frame);
   }
   // Newest multiple of the hop: frames do not depend on how the samples
   // were split into push() calls.
@@ -110,7 +135,51 @@ bool mib_spectrum_analyzer::render(spectrum_frame& frame) {
   return true;
 }
 
-void mib_spectrum_analyzer::rearm() {}
+void mib_spectrum_analyzer::rearm() {
+  gate_.rearm(history_[CHANNEL_A].end_index());
+}
+
+/**
+ * @brief Computes the next window chosen by the trigger gate.
+ *
+ * @details
+ * The window starts at the first sample after a crossing and has the same
+ * length N as an off frame.  compute_channel() receives its end, so the
+ * samples used are exactly [first, first + N): consecutive and aligned in
+ * both channels.  The crossing position is kept for the phase work of a
+ * later issue (FR-14).
+ *
+ * @param frame  Filled when the function returns true.
+ * @return True if a triggered window was complete and computed.
+ */
+bool mib_spectrum_analyzer::render_triggered(spectrum_frame& frame) {
+  const auto window =
+      gate_.next(history_[CHANNEL_A].begin_index(),
+                 history_[CHANNEL_A].end_index(), timing_.window_length);
+  if (!window) {
+    return false;
+  }
+  switch (settings_.quantity) {
+    case spectrum_quantity::input:
+      compute_channel(CHANNEL_A, window->end, frame.points);
+      frame.output_points.clear();
+      break;
+    case spectrum_quantity::output:
+      compute_channel(CHANNEL_B, window->end, frame.points);
+      frame.output_points.clear();
+      break;
+    case spectrum_quantity::both:
+      compute_channel(CHANNEL_A, window->end, frame.points);
+      compute_channel(CHANNEL_B, window->end, frame.output_points);
+      break;
+    case spectrum_quantity::response:
+      return false;  // H is still pending in a later milestone
+  }
+  frame.phase_valid = false;
+  frame.triggered = true;
+  last_trigger_position_ = window->trigger_position;
+  return true;
+}
 
 void mib_spectrum_analyzer::rebuild() {
   grid_.emplace(view_of(settings_), sample_rate_);
