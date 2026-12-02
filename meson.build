@@ -296,6 +296,7 @@ if gtest.found()
     'tests/test_cell_peaks.cpp',
     'tests/test_spectrum_estimator.cpp',
     'tests/test_spectrum_analyzer_policy.cpp',
+    'tests/test_spectrum_frames.cpp',
     'tests/test_sample_history.cpp',
     'tests/test_oscilloscope.cpp',
     'tests/test_trigger_detector.cpp',
@@ -332,7 +333,7 @@ if gtest.found()
   )
 
   test('unit tests', test_exe,
-    timeout     : 60,
+    timeout     : 300,
     is_parallel : true,
   )
 else

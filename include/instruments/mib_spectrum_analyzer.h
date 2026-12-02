@@ -4,6 +4,15 @@
  * Guiado por: José Barquero
  * Razón guía: Que la factory devuelva desde el inicio la clase propia del
  * grupo (CON-2); el cálculo de los cuadros se implementa en M2 y M3.
+ *
+ * Modificación: producción de cuadros de X, Y y ambos.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #26 (M2-05). Historial de M1 por canal, un cuadro por
+ * múltiplo del avance, ceros antes de la primera muestra, cuadro inmediato
+ * al reconfigurar, solo los canales que pide la cantidad y sin H ni
+ * disparo hasta M3: decisiones 1 a 6 de #26, elegidas por Isaac a partir
+ * de alternativas presentadas.
  */
 
 /**
@@ -14,9 +23,17 @@
 #ifndef INSTRUMENTS_MIB_SPECTRUM_ANALYZER_H
 #define INSTRUMENTS_MIB_SPECTRUM_ANALYZER_H
 
+#include <array>
+#include <complex>
+#include <optional>
 #include <span>
+#include <vector>
 
+#include "dsp/frequency_grid.h"
+#include "dsp/sample_history.h"
+#include "dsp/spectrum_estimator.h"
 #include "instruments/spectrum_analyzer.h"
+#include "instruments/spectrum_analyzer_policy.h"
 
 namespace instruments {
 
@@ -25,11 +42,38 @@ namespace instruments {
  * @brief The group's spectrum analyzer; make_spectrum_analyzer() creates
  *        it.
  *
- * For now it only keeps the sampling rate and the settings, and hands over
- * no frame; milestones M2 and M3 compute the spectra.
+ * @details
+ * push() only stores the samples of A and B in a dsp::sample_history per
+ * channel, sized in prepare() with
+ * spectrum_analyzer_policy::history_length().  render() computes at most
+ * one frame: the window of N samples that ends at the newest multiple of
+ * the hop (both from spectrum_analyzer_policy::timing_for()), counted
+ * with the absolute index of the history.  A frame is handed over when a
+ * new hop boundary was reached or the settings changed since the last
+ * one.  Samples before the first one pushed count as zero, so frames come
+ * from the first hop on, while the history fills.
+ *
+ * Each channel's frame is dsp::spectrum_estimator followed by
+ * dsp::cell_peaks: the magnitude of each point is the largest calibrated
+ * magnitude in its cell.  Only the channels the quantity needs are
+ * computed: X for input, Y for output, both for both.
+ *
+ * Until milestone M3: the response H gives no frame, the trigger modes
+ * normal and single behave as off, rearm() does nothing, and every frame
+ * has phase 0, phase_valid = false and triggered = false.
+ *
+ * DESIGN LORE: Frames end at multiples of the hop, not at the newest
+ * sample, so they do not depend on how the samples are split into push()
+ * calls: the evaluation harness and the application see the same frames,
+ * and they are those of the study in doc/design/analizador-metodo.md
+ * (NFR-15, NFR-16).  configure() rebuilds the estimator only when the
+ * view, P or the axis change, outside the audio thread (NFR-1); render()
+ * and push() allocate nothing once the frame vectors have their size.
  */
 class mib_spectrum_analyzer final : public spectrum_analyzer {
  public:
+  /// @throws std::invalid_argument if @p sample_rate is not finite and
+  ///         positive.
   void prepare(double sample_rate) override;
   void configure(const spectrum_settings& settings) override;
   void push(std::span<const float> a, std::span<const float> b) override;
@@ -37,8 +81,35 @@ class mib_spectrum_analyzer final : public spectrum_analyzer {
   void rearm() override;
 
  private:
+  /// Index into history_ of each channel.
+  static constexpr std::size_t CHANNEL_A = 0;
+  static constexpr std::size_t CHANNEL_B = 1;
+
+  /// Builds the grid, timing, estimator and buffers for settings_ and
+  /// sample_rate_.
+  void rebuild();
+
+  /// Fills @p points with the spectrum of @p channel for the window that
+  /// ends at sample @p end.
+  void compute_channel(std::size_t channel, dsp::sample_history::index_type end,
+                       std::vector<spectrum_point>& points);
+
   double sample_rate_ = 0.0;
   spectrum_settings settings_;
+  std::array<dsp::sample_history, CHANNEL_COUNT> history_;
+
+  // Derived from settings_ and sample_rate_ by rebuild().
+  std::optional<dsp::frequency_grid> grid_;
+  spectrum_analyzer_policy::timing timing_{};
+  std::optional<dsp::spectrum_estimator> estimator_;
+  std::vector<float> window_;               ///< N samples of one channel.
+  std::vector<std::complex<float>> fine_;   ///< Values on the fine grid.
+  std::vector<std::complex<float>> cells_;  ///< One value per point.
+
+  /// End index of the last frame handed over; none before the first.
+  std::optional<dsp::sample_history::index_type> last_end_;
+  /// True when the settings changed since the last frame handed over.
+  bool dirty_ = true;
 };
 
 }  // namespace instruments

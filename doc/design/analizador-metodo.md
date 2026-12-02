@@ -256,9 +256,8 @@ En los casos extremos (`resultados/casos_extremos.txt`) también cumple el
   con eje logarítmico, donde NFR-15 no aplica. Ahorraría casi la mitad de
   esa carga y dejaría unos 10 ms de margen en NFR-16. **No está evaluada.**
 - **NFR-16 mientras se llena el historial.** Con eje log la ventana dura
-  hasta 1,75 s, así que el primer cuadro completo tarda eso en salir. No
-  está claro si la evaluación cuenta los 100 ms desde el inicio de la señal.
-  Hay que decidirlo en M2-05 (#26).
+  hasta 1,75 s. Resuelto en #26 (decisión 3): lo anterior a la primera
+  muestra cuenta como cero y hay cuadros desde el primer avance.
 - **Alcance de la evidencia.** Las señales son tonos puros sin ruido, y las
   definiciones de "entorno" y "máximo local" son las nuestras. La evaluación
   del profesor puede usar otras. La verificación definitiva es M2-08 (#29),
@@ -281,7 +280,8 @@ En los casos extremos (`resultados/casos_extremos.txt`) también cumple el
   guardar al menos 1,75 s más un avance. Las decisiones de implementación
   están en la sección siguiente.
 - **M2-05, cuadros (#26).** Avance de min(50 ms, T/4), y qué hacer mientras
-  se llena el historial (ver los riesgos).
+  se llena el historial. Las decisiones están en la sección "Decisiones de
+  la producción de cuadros (#26)".
 
 ## Decisiones de implementación del estimador (#25)
 
@@ -362,6 +362,28 @@ Z y agrupaciones que el programa no usa; con su ancho de bin, un 0,4 % menor,
 el límite entre celdas angostas y anchas puede moverse una celda, lo que no
 cambia el costo de forma apreciable. Las cifras de costo de este documento
 (secciones 1.3, 1.4, 4, 6 y los riesgos) son las de esta versión.
+
+## Decisiones de la producción de cuadros (#26)
+
+`instruments::mib_spectrum_analyzer` implementa `prepare()`, `configure()`,
+`push()` y `render()` para X, Y y ambos. Isaac eligió cada decisión a partir
+de alternativas presentadas:
+
+| # | Decisión | Por qué |
+|---|---|---|
+| 1 | Un `dsp::sample_history` (de M1) por canal, de `history_length(Fs)` muestras: la ventana más larga (1,75 s) más el avance más largo | Reutiliza el historial del osciloscopio (DRY); el largo sale de las mismas reglas que la ventana y el avance (SSOT) |
+| 2 | `push()` solo guarda. `render()` calcula como máximo un cuadro, que termina en el último múltiplo del avance contado con el índice absoluto del historial, y solo si se alcanzó un múltiplo nuevo | Los cuadros no dependen de cómo se troceen las muestras, y son los del estudio de NFR-15 y NFR-16 |
+| 3 | Lo anterior a la primera muestra cuenta como cero: hay cuadros desde el primer avance | Así se midió NFR-15 en el estudio (la señal era cero antes del tono); un tono que aparece en t = 0 cumple el mismo límite |
+| 4 | Si cambian la vista, P o el eje se reconstruye el estimador; si solo cambia la cantidad, no. En ambos casos el siguiente `render()` entrega de una vez un cuadro con los ajustes nuevos | La GUI responde sin esperar un avance; la reconstrucción ocurre en el hilo de instrumentos (NFR-1) |
+| 5 | Solo se calculan los canales que pide la cantidad | Con X o Y sola el costo es la mitad |
+| 6 | Hasta M3: H no da cuadros, los modos normal y único se comportan como inactivo, `rearm()` no hace nada y la fase es 0 con `phase_valid = false` | No se muestra nada que parezca H o una fase sin serlo |
+
+Las pruebas están en `tests/test_spectrum_frames.cpp`: un cuadro por avance
+con trozos de cualquier tamaño, cuadros idénticos con trozos distintos, X, Y
+y ambos con canales distintos, cuadro inmediato al reconfigurar, sin cuadros
+con H, y NFR-15 con el tono apareciendo al inicio y después, en una vista
+ancha y en una angosta. Las pruebas de aceptación completas son de M2-08
+(#29).
 
 ## Cómo reproducir
 

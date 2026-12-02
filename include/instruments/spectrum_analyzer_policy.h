@@ -8,6 +8,12 @@
  * (doc/design/analizador-metodo.md); que vivan junto al analizador y se
  * entreguen juntas en una sola función lo eligió Isaac a partir de
  * alternativas presentadas.
+ *
+ * Modificación: largo del historial que necesita el analizador.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #26, decisión 1: que el analizador dimensione su historial
+ * con las mismas reglas que la ventana y el avance (SSOT).
  */
 
 /**
@@ -67,6 +73,15 @@ struct timing {
  * hop_seconds), whose results back NFR-9 to NFR-16.
  */
 [[nodiscard]] timing timing_for(const dsp::frequency_grid& grid);
+
+/**
+ * @brief Samples of each channel the analyzer must keep at @p sample_rate:
+ *        the longest window any view can need plus the longest hop.
+ *
+ * With that much history, the window of any view ending at the newest hop
+ * boundary is always available.
+ */
+[[nodiscard]] std::size_t history_length(double sample_rate);
 
 }  // namespace instruments::spectrum_analyzer_policy
 
