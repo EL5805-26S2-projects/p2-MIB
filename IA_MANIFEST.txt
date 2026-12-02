@@ -181,6 +181,7 @@ después del encabezado de licencia original, que no se altera.
 
   M2 · Analizador de espectro (Claude Opus 5.5; guiado por Isaac Vanderlucht)
     doc/design/analizador-metodo.md
+    doc/analizador/README.md y doc/analizador/01 a 07 (*.md)
     include/dsp/frequency_grid.h, src/dsp/frequency_grid.cpp,
     tests/test_frequency_grid.cpp
     include/dsp/analysis_window.h, src/dsp/analysis_window.cpp,
