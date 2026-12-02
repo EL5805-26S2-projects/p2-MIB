@@ -8,6 +8,13 @@
  * Razón guía: #26 (M2-05). Verificar las decisiones 1 a 6 de #26 y los
  * criterios de aceptación de M2-05 (NFR-15, NFR-16); las pruebas de
  * aceptación completas del analizador son de #29.
+ *
+ * Modificación: funciones auxiliares compartidas.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #29, decisión 4: las funciones auxiliares pasan a
+ * spectrum_test_support.h, que comparten con las pruebas de aceptación
+ * (DRY).
  */
 
 #include <gtest/gtest.h>
@@ -15,18 +22,16 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <memory>
-#include <numbers>
 #include <random>
 #include <span>
 #include <stdexcept>
 #include <utility>
 #include <vector>
 
-#include "dsp/frequency_grid.h"
 #include "instruments/factory.h"
 #include "instruments/spectrum_analyzer.h"
 #include "instruments/spectrum_analyzer_policy.h"
+#include "spectrum_test_support.h"
 
 namespace {
 
@@ -35,68 +40,13 @@ using instruments::spectrum_analyzer;
 using instruments::spectrum_frame;
 using instruments::spectrum_quantity;
 using instruments::spectrum_settings;
-namespace policy = instruments::spectrum_analyzer_policy;
 
-constexpr double PI = std::numbers::pi;
-
-/// a cos(2 pi f n / fs + phase) for n in [first, first + count); zero
-/// before sample @p onset.
-std::vector<float> tone(double amplitude, double f, double fs,
-                        std::size_t first, std::size_t count,
-                        std::size_t onset = 0, double phase = 0.4) {
-  std::vector<float> x(count, 0.0F);
-  for (std::size_t i = 0; i < count; ++i) {
-    const std::size_t n = first + i;
-    if (n >= onset) {
-      x[i] = static_cast<float>(
-          amplitude *
-          std::cos(2.0 * PI * f * static_cast<double>(n) / fs + phase));
-    }
-  }
-  return x;
-}
-
-spectrum_settings view(std::size_t width, double low, double high,
-                       frequency_axis axis = frequency_axis::linear,
-                       spectrum_quantity quantity = spectrum_quantity::input) {
-  spectrum_settings s;
-  s.width = width;
-  s.low_frequency = low;
-  s.high_frequency = high;
-  s.axis = axis;
-  s.quantity = quantity;
-  return s;
-}
-
-/// Window and hop of @p s at @p fs, as the analyzer computes them.
-policy::timing timing_of(const spectrum_settings& s, double fs) {
-  return policy::timing_for(dsp::frequency_grid{
-      {s.width, s.low_frequency, s.high_frequency, s.axis}, fs});
-}
-
-/// Index of the point nearest to @p f.
-std::size_t nearest(const std::vector<instruments::spectrum_point>& points,
-                    double f) {
-  std::size_t best = 0;
-  for (std::size_t k = 1; k < points.size(); ++k) {
-    if (std::abs(points[k].frequency - f) <
-        std::abs(points[best].frequency - f)) {
-      best = k;
-    }
-  }
-  return best;
-}
-
-double db(double x) {
-  return 20.0 * std::log10(x);
-}
-
-std::unique_ptr<spectrum_analyzer> make(double fs, const spectrum_settings& s) {
-  auto analyzer = instruments::make_spectrum_analyzer();
-  analyzer->prepare(fs);
-  analyzer->configure(s);
-  return analyzer;
-}
+using spectrum_test::db;
+using spectrum_test::make;
+using spectrum_test::nearest;
+using spectrum_test::timing_of;
+using spectrum_test::tone;
+using spectrum_test::view;
 
 TEST(SpectrumFrames, PrepareRejectsAnInvalidSampleRate) {
   auto analyzer = instruments::make_spectrum_analyzer();
