@@ -244,24 +244,28 @@ En los casos extremos (`resultados/casos_extremos.txt`) también cumple el
 
 ## Riesgos y pendientes
 
-- **Carga de CPU.** En el peor caso medido (eje log, 96 kHz, P = 2000) un
-  cuadro con las decisiones de #25 (clases del programa, agrupación
-  contigua, `ESTIMATE`) cuesta 4,58 ms por canal (paso 10): alrededor de un
-  18 % de un núcleo con dos canales y un cuadro cada 50 ms, sin contar el
-  osciloscopio ni el espectrograma, que corren en el mismo hilo. Con la
-  variación entre corridas (sección 1.3) puede acercarse al 22 %. Con la
-  agrupación por duplicación del estudio de M2-01 sería un 26 % (sección
-  1.4). Si en M5 (#49) la tasa de
-  refresco no se cumple, hay una alternativa: un avance de unos 90 ms solo
-  con eje logarítmico, donde NFR-15 no aplica. Ahorraría casi la mitad de
-  esa carga y dejaría unos 10 ms de margen en NFR-16. **No está evaluada.**
+- **Carga de CPU.** En el peor caso (eje log, 96 kHz, P = 2000) un cuadro
+  completo del analizador con ambos espectros cuesta 12,4 ms (mediana de
+  `BM_SpectrumAnalyzer_Frame`, paso 11, en batería): alrededor de un 25 %
+  de un núcleo con un cuadro cada 50 ms, sin contar el osciloscopio ni el
+  espectrograma, que corren en el mismo hilo. Antes de #29 se estimaba un
+  18 % a partir del paso 10, que mide solo las FFT y la chirp-z (4,58 ms
+  por canal); el cuadro completo agrega unos 3 ms por aplicar la ventana,
+  reordenar la rejilla fina (unos 900 000 puntos en esa vista) y tomar el
+  máximo por celda. Si en M5 (#49) la tasa de refresco no se cumple, hay
+  dos alternativas, **ninguna evaluada**: un avance de unos 90 ms solo con
+  eje logarítmico, donde NFR-15 no aplica, que ahorraría casi la mitad de
+  la carga y dejaría unos 10 ms de margen en NFR-16; o tomar el máximo por
+  celda directamente sobre los valores sin reordenar, que toca la decisión
+  3 de #25.
 - **NFR-16 mientras se llena el historial.** Con eje log la ventana dura
   hasta 1,75 s. Resuelto en #26 (decisión 3): lo anterior a la primera
   muestra cuenta como cero y hay cuadros desde el primer avance.
 - **Alcance de la evidencia.** Las señales son tonos puros sin ruido, y las
   definiciones de "entorno" y "máximo local" son las nuestras. La evaluación
-  del profesor puede usar otras. La verificación definitiva es M2-08 (#29),
-  con el analizador en C++.
+  del profesor puede usar otras. Las pruebas de aceptación de #29, con el
+  analizador en C++ y las mismas definiciones, cumplen en el 100 % de los
+  casos (sección "Resultados de la aceptación (#29)").
 - **Variación de las mediciones de tiempo** en procesadores con núcleos de
   rendimiento y de eficiencia; ver la sección 1.3.
 
@@ -345,9 +349,10 @@ caso. Con `MEASURE` ese hilo quedaría hasta 18 s sin producir cuadros
 medidos en un archivo (*wisdom*) no resuelve el problema: los tamaños cambian
 con cada vista. Se eligió `FFTW_ESTIMATE`, que además es el modo por defecto
 de los envoltorios del proyecto. Con él, las FFT del peor cuadro tardan
-3,4 ms por canal (paso 9) y el cuadro completo con las clases del programa,
-4,6 ms (paso 10): alrededor de un 18 % de un núcleo con dos canales y un
-cuadro cada 50 ms.
+3,4 ms por canal (paso 9), y las FFT y la chirp-z con las clases del
+programa, 4,6 ms (paso 10). El cuadro completo del analizador, con la
+ventana, el reordenamiento y el máximo por celda, se midió en #29: 12,4 ms
+con ambos espectros, alrededor de un 25 % de un núcleo (ver los riesgos).
 
 ### 7. Costo con las clases del programa
 
@@ -385,6 +390,47 @@ con H, y NFR-15 con el tono apareciendo al inicio y después, en una vista
 ancha y en una angosta. Las pruebas de aceptación completas son de M2-08
 (#29).
 
+## Resultados de la aceptación (#29)
+
+`tests/test_spectrum_analyzer.cpp` prueba el analizador por su interfaz,
+como el arnés de evaluación, en una malla fija: Fs de 16; 44,1; 48 y 96 kHz,
+y en cada una cinco vistas del estudio (lineal 0-Fs/2, 1-3 kHz y
+990-1010 Hz; logarítmica 10 Hz-Fs/2 y 100 Hz-10 kHz), con frecuencias,
+amplitudes y fases sorteadas con semilla fija. Las definiciones son las de
+`evaluar_nfr.py`. Se exige el 100 % de los casos, aunque el enunciado acepta
+el 90 %. Resultados (`resultados/aceptacion.txt`, paso 11, compilación
+*release*):
+
+| Requisito | Pide | Casos | Peor caso |
+|---|---|---|---|
+| NFR-9 | Dos tonos a ΔFr: caída ≥ 3 dB | 40 de 40 | 4,40 dB |
+| NFR-10 | Amplitud ±0,5 dB, 20 Hz-0,45 Fs | 80 de 80 | 0,066 dB |
+| NFR-11 | Máximo a ≤ 1 punto | 80 de 80 | 1 punto |
+| NFR-12 | Tono 60 dB más débil, ±1 dB | 32 de 32 | 0,069 dB |
+| NFR-15 | Reacción ≤ 3/ΔFr + 0,1 s (lineal) | 24 de 24 | margen de 66 ms |
+| NFR-16 | Un cuadro cada ≤ 100 ms | 30 de 30 | 92,9 ms (bloques de 2048 a 44,1 kHz) |
+
+En NFR-15 el tono aparece tanto al inicio, con el historial vacío, como
+después de llenarlo. En NFR-16 la separación se mide desde el inicio de la
+señal, con bloques de 64, 480 y 2048 muestras.
+
+Costo por cuadro con ambos espectros (`BM_SpectrumAnalyzer_Frame`,
+`resultados/costo_cuadro.txt`): empujar 50 ms de A y B y `render()`,
+compilación *release*, 5 repeticiones. Se midió en batería, con la
+preferencia de energía del procesador en `performance`
+(`resultados/maquina.txt`), la condición normal de uso de la máquina:
+
+| Vista | Mediana | Variación (cv) | Carga con un cuadro cada 50 ms |
+|---|---|---|---|
+| lin 0-Fs/2, P = 1000, 48 kHz | 0,084 ms | 12 % | 0,2 % |
+| lin 990-1010 Hz, P = 1000, 48 kHz | 3,4 ms | 17 % | 7 % |
+| log 10 Hz-Fs/2, P = 1000, 48 kHz | 8,1 ms | 16 % | 16 % |
+| log 10 Hz-Fs/2, P = 2000, 96 kHz | 12,4 ms | 8 % | 25 % |
+
+Los cuadros más caros son los de eje logarítmico, donde la ventana dura
+1,75 s y el híbrido combina una FFT de 336 000 o 672 000 puntos con un tramo
+de chirp-z.
+
 ## Cómo reproducir
 
 ```bash
@@ -392,10 +438,13 @@ scripts/analizador/correr_todo.sh         # todos los pasos, unos 40 minutos
 scripts/analizador/correr_todo.sh 6 7 10  # solo los pasos indicados
 ```
 
-Los pasos 1 a 7 son el estudio de M2-01 y los pasos 8 a 10, las mediciones
-de #25. Los pasos 6, 7 y 10 dependen de `costo_metodos.cpp`, que se compila
+Los pasos 1 a 7 son el estudio de M2-01, los pasos 8 a 10 las mediciones
+de #25, y el paso 11 la aceptación y el costo por cuadro del analizador en
+C++ (#29), que compila el proyecto en *release* en `build-release`. Los pasos 6, 7 y 10 dependen de `costo_metodos.cpp`, que se compila
 con las clases del programa: si estas cambian, basta con repetir esos tres. Cada corrida regenera las salidas de los pasos que ejecuta y
-`resultados/maquina.txt`.
+`resultados/maquina.txt`, que desde #29 anota también la alimentación y el
+perfil de energía. Para medir tiempos conviene que la carga de la máquina
+(`uptime`) esté por debajo de 1.
 
 Requiere `numpy` y `scipy` (la chirp-z del prototipo es `scipy.signal.CZT`),
 g++ y FFTW. El código de producción no usa numpy ni scipy.
