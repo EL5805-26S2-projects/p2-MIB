@@ -195,9 +195,10 @@ después del encabezado de licencia original, que no se altera.
     include/instruments/spectrum_analyzer_policy.h,
     src/instruments/spectrum_analyzer_policy.cpp,
     tests/test_spectrum_analyzer_policy.cpp
-    tests/test_spectrum_frames.cpp
+    tests/test_spectrum_frames.cpp, tests/spectrum_test_support.h,
+    tests/test_spectrum_analyzer.cpp
     Modificaciones: include/instruments/mib_spectrum_analyzer.h,
-    src/instruments/mib_spectrum_analyzer.cpp
+    src/instruments/mib_spectrum_analyzer.cpp, benchmarks/bm_dsp.cpp
     scripts/analizador/*.py, scripts/analizador/costo_metodos.cpp,
     scripts/analizador/planificacion_fftw.cpp,
     scripts/analizador/correr_todo.sh
