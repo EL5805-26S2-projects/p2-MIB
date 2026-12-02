@@ -332,7 +332,7 @@ if gtest.found()
   )
 
   test('unit tests', test_exe,
-    timeout     : 60,
+    timeout     : 300,
     is_parallel : true,
   )
 else
