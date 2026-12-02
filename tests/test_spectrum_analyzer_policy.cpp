@@ -6,6 +6,12 @@
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #25, decisión 2. Verificar que las reglas de M2-01 dan las
  * mismas ventanas que el prototipo (scripts/analizador/prototipo.py).
+ *
+ * Modificación: largo del historial.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #26, decisión 1: el historial alcanza para la ventana y el
+ * avance de cualquier vista.
  */
 
 #include <gtest/gtest.h>
@@ -83,9 +89,16 @@ TEST(SpectrumAnalyzerPolicy, FieldsAgreeWithEachOther) {
         EXPECT_LE(t.hop_seconds, policy::MAX_HOP_SECONDS + 0.5 / fs);
         EXPECT_LE(t.hop_seconds,
                   t.window_seconds / policy::HOPS_PER_WINDOW + 0.5 / fs);
+        EXPECT_GE(policy::history_length(fs), t.window_length + t.hop_length);
       }
     }
   }
+}
+
+TEST(SpectrumAnalyzerPolicy, HistoryHoldsTheLongestWindowAndHop) {
+  // 1.75 s plus 50 ms.
+  EXPECT_EQ(policy::history_length(48000.0), 84000U + 2400U);
+  EXPECT_EQ(policy::history_length(96000.0), 168000U + 4800U);
 }
 
 }  // namespace
