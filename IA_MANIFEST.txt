@@ -197,8 +197,25 @@ después del encabezado de licencia original, que no se altera.
     tests/test_spectrum_analyzer_policy.cpp
     tests/test_spectrum_frames.cpp, tests/spectrum_test_support.h,
     tests/test_spectrum_analyzer.cpp
+    Enlace con la GUI e interfaz gráfica:
+    include/app/instrument_link.h, include/app/spectrum_link.h,
+    tests/test_instrument_link.cpp
+    include/app/magnitude_scale.h, src/app/magnitude_scale.cpp,
+    tests/test_magnitude_scale.cpp
+    include/app/frequency_navigation.h, src/app/frequency_navigation.cpp,
+    tests/test_frequency_navigation.cpp
+    include/ui/spectrum_view.h, src/ui/spectrum_view.cpp
+    include/ui/spectrum_magnitude_controls.h,
+    src/ui/spectrum_magnitude_controls.cpp
+    include/ui/spectrum_frequency_controls.h,
+    src/ui/spectrum_frequency_controls.cpp
+    include/ui/spectrum_panel.h, src/ui/spectrum_panel.cpp
     Modificaciones: include/instruments/mib_spectrum_analyzer.h,
-    src/instruments/mib_spectrum_analyzer.cpp, benchmarks/bm_dsp.cpp
+    src/instruments/mib_spectrum_analyzer.cpp, benchmarks/bm_dsp.cpp,
+    include/dsp/frequency_grid.h, src/dsp/frequency_grid.cpp,
+    include/app/instrument_worker.h, src/app/instrument_worker.cpp,
+    include/ui/mainwindow.h, src/ui/mainwindow.cpp, src/main.cpp,
+    include/ui/unit_format.h, meson.build
     scripts/analizador/*.py, scripts/analizador/costo_metodos.cpp,
     scripts/analizador/planificacion_fftw.cpp,
     scripts/analizador/correr_todo.sh

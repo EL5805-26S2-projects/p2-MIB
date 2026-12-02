@@ -133,6 +133,9 @@ qt_sources = qt6.preprocess(
     'include/ui/mainwindow.h',
     'include/ui/scope_view.h',
     'include/ui/scope_controls.h',
+    'include/ui/spectrum_view.h',
+    'include/ui/spectrum_magnitude_controls.h',
+    'include/ui/spectrum_frequency_controls.h',
   ],
   ui_files : [
     'src/ui/mainwindow.ui',
@@ -220,6 +223,8 @@ app_sources = files(
   'src/app/processing_route.cpp',
   'src/app/instrument_worker.cpp',
   'src/app/scope_link.cpp',
+  'src/app/magnitude_scale.cpp',
+  'src/app/frequency_navigation.cpp',
 )
 
 # UI sources — pull in Qt headers; must NOT be linked into test_pds or bm_dsp.
@@ -231,6 +236,10 @@ ui_sources = files(
   'src/ui/scope_panel.cpp',
   'src/ui/scale_selector.cpp',
   'src/ui/scope_controls.cpp',
+  'src/ui/spectrum_view.cpp',
+  'src/ui/spectrum_magnitude_controls.cpp',
+  'src/ui/spectrum_frequency_controls.cpp',
+  'src/ui/spectrum_panel.cpp',
 )
 
 # ---------------------------------------------------------------------------
@@ -298,6 +307,9 @@ if gtest.found()
     'tests/test_spectrum_analyzer_policy.cpp',
     'tests/test_spectrum_frames.cpp',
     'tests/test_spectrum_analyzer.cpp',
+    'tests/test_instrument_link.cpp',
+    'tests/test_magnitude_scale.cpp',
+    'tests/test_frequency_navigation.cpp',
     'tests/test_sample_history.cpp',
     'tests/test_oscilloscope.cpp',
     'tests/test_trigger_detector.cpp',

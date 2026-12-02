@@ -89,8 +89,7 @@ inline instruments::spectrum_settings view(
 ///        them.
 inline dsp::frequency_grid grid_of(const instruments::spectrum_settings& s,
                                    double fs) {
-  return dsp::frequency_grid{
-      {s.width, s.low_frequency, s.high_frequency, s.axis}, fs};
+  return dsp::frequency_grid{dsp::view_of(s), fs};
 }
 
 /// @brief Window and hop of @p s at @p fs, as the analyzer computes them.

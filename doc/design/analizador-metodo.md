@@ -431,6 +431,53 @@ Los cuadros más caros son los de eje logarítmico, donde la ventana dura
 1,75 s y el híbrido combina una FFT de 336 000 o 672 000 puntos con un tramo
 de chirp-z.
 
+## Interfaz gráfica (#27 y #28)
+
+La pestaña "Analizador de espectro" sigue la estructura de la del
+osciloscopio (M1): un panel (`gui::spectrum_panel`) que guarda los ajustes y
+es el único punto de cambio, una pantalla (`gui::spectrum_view`) que dibuja
+el cuadro más reciente con un temporizador de 30 Hz e informa su ancho en
+píxeles como P, y dos grupos de controles: magnitud
+(`gui::spectrum_magnitude_controls`, #27) y cantidad y vista
+(`gui::spectrum_frequency_controls`, #28). Isaac eligió cada decisión a
+partir de alternativas presentadas:
+
+| # | Decisión | Por qué |
+|---|---|---|
+| 1 | El enlace con el hilo de los instrumentos es una plantilla genérica, `app::instrument_link<Ajustes, Cuadro>`, con búferes triples y una bandera atómica, sin mutex; `app::spectrum_link` es su versión para el analizador. `app::scope_link` (M1) queda como está | El espectrograma puede reutilizarla (DRY) sin tocar M1 cerca de la entrega |
+| 2 | La autoescala la calcula la GUI a partir del cuadro en pantalla (`app::autoscale()`): en dB, referencia en el múltiplo de 5 dB sobre el pico y dB/div 1-2-5 cuyas 10 divisiones llegan a la mediana del cuadro; en lineal, borde superior 1-2-5 sobre el pico | La interfaz del analizador no tiene autoescala y no puede ampliarse; la mediana estima el piso de ruido |
+| 3 | Ampliar y reducir por 2 alrededor del centro y desplazar una división, en la escala del eje; F1 y F2 también se escriben. Todo pasa por `dsp::sanitize()`, la misma función del instrumento | La vista nunca sale de los límites de FR-12 y lo mostrado coincide con lo calculado (SSOT) |
+| 4 | H aparece deshabilitada hasta M3 | El instrumento no da cuadros de H todavía |
+| 5 | Pruebas sin Qt del enlace (también con el hilo real), de la escala de magnitud y de la navegación, y prueba manual en la aplicación | No hay infraestructura de pruebas de widgets en el proyecto |
+
+Las funciones sin Qt (`app::magnitude_scale`, `app::frequency_navigation`)
+contienen todo el cálculo de la pantalla y de los controles; los widgets
+solo las llaman y dibujan.
+
+Prueba en la aplicación (`--pipewire`, en la máquina del grupo; la
+funcionalidad, con la compilación con ASan y UBSan):
+
+- Con micrófono, X muestra la voz y los silbidos; con un archivo, X, Y y
+  ambos se dibujan con los colores del osciloscopio. Con la ruta del canal B
+  sin cambios Y coincide con X, y al mover el volumen Y sube o baja en dB
+  mientras X queda igual.
+- Ampliar, reducir, desplazar y escribir F1 y F2 funcionan en eje lineal y
+  logarítmico sin salir de los límites; dB, lineal, referencia, dB/div y
+  autoescala funcionan.
+- Cuadros por segundo mostrados (NFR-3 pide al menos 10): con la
+  compilación *release*, 20 en logarítmico 20 Hz-20 kHz, el máximo que
+  permite su avance de 50 ms, y entre 30 y 32 en lineal, donde el límite es
+  el temporizador de la pantalla (30 Hz); con ASan, que hace todo varias
+  veces más lento, 15 y entre 16 y 17.
+- En eje logarítmico de 20 Hz a 20 kHz el espectro tarda hasta unos 1,75 s
+  en reflejar un cambio: es la ventana que exige la resolución de 2 Hz de
+  NFR-9 en las celdas angostas (sección 1.2), no la tasa de refresco. En una
+  vista lineal ancha la ventana dura 62,5 ms y la reacción es inmediata.
+- Al cerrar, ASan reporta fugas solo en bibliotecas del sistema que Qt carga
+  para el tema GTK (fontconfig, pango, gtk-3, glib), las mismas que aparecen
+  aunque el programa salga sin abrir la ventana; ninguna pasa por el código
+  del proyecto.
+
 ## Cómo reproducir
 
 ```bash

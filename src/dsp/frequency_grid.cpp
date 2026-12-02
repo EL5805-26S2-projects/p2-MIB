@@ -10,6 +10,12 @@
  * Guiado por: Isaac Vanderlucht
  * Razón guía: eliminar lógica duplicada entre eje lineal y logarítmico
  * (DRY) y dejar la diferencia entre ejes en un solo lugar.
+ *
+ * Modificación: exponer el límite inferior y la coordenada de la escala.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #28: la GUI dibuja y navega la vista con la misma
+ * coordenada y los mismos límites que la rejilla (SSOT).
  */
 
 /**
@@ -55,6 +61,23 @@ double from_scale(double s, bool logarithmic) {
 }
 
 }  // namespace
+
+frequency_view view_of(const instruments::spectrum_settings& settings) {
+  return {settings.width, settings.low_frequency, settings.high_frequency,
+          settings.axis};
+}
+
+double lowest_frequency(instruments::frequency_axis axis) {
+  return floor_of(frequency_view{.axis = axis});
+}
+
+double to_axis_scale(double f, instruments::frequency_axis axis) {
+  return to_scale(f, axis == instruments::frequency_axis::logarithmic);
+}
+
+double from_axis_scale(double s, instruments::frequency_axis axis) {
+  return from_scale(s, axis == instruments::frequency_axis::logarithmic);
+}
 
 frequency_view sanitize(const frequency_view& view, double sample_rate) {
   const double nyquist = sample_rate / 2.0;

@@ -9,6 +9,12 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #26 (M2-05), ver include/instruments/mib_spectrum_analyzer.h.
+ *
+ * Modificación: la vista de los ajustes con dsp::view_of().
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #28: la GUI y el instrumento la toman con la misma función
+ * (DRY).
  */
 
 /**
@@ -30,12 +36,7 @@ namespace instruments {
 namespace {
 
 using index_type = dsp::sample_history::index_type;
-
-/// The view part of @p settings.
-dsp::frequency_view view_of(const spectrum_settings& settings) {
-  return {settings.width, settings.low_frequency, settings.high_frequency,
-          settings.axis};
-}
+using dsp::view_of;
 
 }  // namespace
 

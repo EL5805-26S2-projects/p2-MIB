@@ -52,6 +52,12 @@
  * Guiado por: José Barquero
  * Razón guía: La ventana recibe el enlace del osciloscopio y pone su
  * panel en lugar de la vista provisional (M1-07).
+ *
+ * Modificación: pestaña del analizador con su pantalla y sus controles.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: La ventana recibe el enlace del analizador y pone su panel
+ * en lugar de la vista provisional (#27, #28).
  */
 
 #ifndef MAINWINDOW_H
@@ -74,6 +80,9 @@ class QLabel;
 namespace app {
 class scope_link;
 }
+// app::spectrum_link is an alias of a template: it cannot be declared
+// ahead, so its (light) header is included.
+#include "app/spectrum_link.h"
 
 namespace Ui {
 class MainWindow;
@@ -132,6 +141,8 @@ class MainWindow : public QMainWindow {
    *                  be empty.
    * @param scope_link  Link with the oscilloscope's thread; when empty the
    *                  oscilloscope tab shows a placeholder (tests).
+   * @param spectrum_link  Link with the analyzer's thread; when empty the
+   *                  analyzer tab shows a placeholder.
    * @param parent    Optional Qt parent widget.
    */
   explicit MainWindow(std::string_view backend_name, std::size_t sample_rate,
@@ -141,6 +152,7 @@ class MainWindow : public QMainWindow {
                       std::function<bool()> is_alive = {},
                       std::function<capture_status()> read_capture_status = {},
                       std::shared_ptr<app::scope_link> scope_link = {},
+                      std::shared_ptr<app::spectrum_link> spectrum_link = {},
                       QWidget* parent = nullptr);
 
   ~MainWindow() override;
@@ -207,7 +219,9 @@ class MainWindow : public QMainWindow {
   void enqueue_current_path(enqueue_mode mode);
 
   /// Adds one tab per instrument below the source and volume controls.
-  void add_instrument_views(std::shared_ptr<app::scope_link> scope_link);
+  void add_instrument_views(std::shared_ptr<app::scope_link> scope_link,
+                            std::shared_ptr<app::spectrum_link> spectrum_link,
+                            double sample_rate);
 
   std::unique_ptr<Ui::MainWindow> ui;
 
