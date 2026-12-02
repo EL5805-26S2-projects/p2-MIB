@@ -52,6 +52,12 @@
  * Guiado por: José Barquero
  * Razón guía: La ventana recibe el enlace del osciloscopio y pone su
  * panel en lugar de la vista provisional (M1-07).
+ *
+ * Modificación: pestaña del analizador con su pantalla y sus controles.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: La ventana recibe el enlace del analizador y pone su panel
+ * en lugar de la vista provisional (#27, #28).
  */
 
 #include "ui/mainwindow.h"
@@ -70,6 +76,7 @@
 #include "instruments/oscilloscope.h"
 #include "ui/instrument_placeholder.h"
 #include "ui/scope_panel.h"
+#include "ui/spectrum_panel.h"
 #include "ui_mainwindow.h"
 
 // Volume slider range: [-30, +12] dB mapped from integer [-30, 12].
@@ -90,6 +97,7 @@ MainWindow::MainWindow(std::string_view backend_name, std::size_t sample_rate,
                        std::function<bool()> is_alive,
                        std::function<capture_status()> read_capture_status,
                        std::shared_ptr<app::scope_link> scope_link,
+                       std::shared_ptr<app::spectrum_link> spectrum_link,
                        QWidget* parent)
     : QMainWindow(parent),
       ui(std::make_unique<Ui::MainWindow>()),
@@ -99,7 +107,8 @@ MainWindow::MainWindow(std::string_view backend_name, std::size_t sample_rate,
       read_capture_status_(std::move(read_capture_status)) {
   ui->setupUi(this);
   resize(WINDOW_WIDTH, WINDOW_HEIGHT);
-  add_instrument_views(std::move(scope_link));
+  add_instrument_views(std::move(scope_link), std::move(spectrum_link),
+                       static_cast<double>(sample_rate));
 
   // Push the initial widget states into the DSP objects.
   //
@@ -329,7 +338,8 @@ void MainWindow::update_capture_status() {
  * @param scope_link  Link with the oscilloscope's thread; may be empty.
  */
 void MainWindow::add_instrument_views(
-    std::shared_ptr<app::scope_link> scope_link) {
+    std::shared_ptr<app::scope_link> scope_link,
+    std::shared_ptr<app::spectrum_link> spectrum_link, double sample_rate) {
   auto* tabs = new QTabWidget(this);
   if (scope_link) {
     tabs->addTab(new gui::scope_panel(std::move(scope_link)),
@@ -341,10 +351,15 @@ void MainWindow::add_instrument_views(
                      static_cast<int>(instruments::VERTICAL_DIVISIONS)),
                  tr("Osciloscopio"));
   }
-  tabs->addTab(
-      new gui::instrument_placeholder(tr("Analizador de espectro"),
-                                      SPECTRUM_DIVISIONS, SPECTRUM_DIVISIONS),
-      tr("Analizador de espectro"));
+  if (spectrum_link) {
+    tabs->addTab(new gui::spectrum_panel(std::move(spectrum_link), sample_rate),
+                 tr("Analizador de espectro"));
+  } else {
+    tabs->addTab(
+        new gui::instrument_placeholder(tr("Analizador de espectro"),
+                                        SPECTRUM_DIVISIONS, SPECTRUM_DIVISIONS),
+        tr("Analizador de espectro"));
+  }
   tabs->addTab(new gui::instrument_placeholder(
                    tr("Espectrograma"), SPECTRUM_DIVISIONS, SPECTRUM_DIVISIONS),
                tr("Espectrograma"));

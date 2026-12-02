@@ -133,6 +133,8 @@ qt_sources = qt6.preprocess(
     'include/ui/mainwindow.h',
     'include/ui/scope_view.h',
     'include/ui/scope_controls.h',
+    'include/ui/spectrum_view.h',
+    'include/ui/spectrum_magnitude_controls.h',
   ],
   ui_files : [
     'src/ui/mainwindow.ui',
@@ -233,6 +235,9 @@ ui_sources = files(
   'src/ui/scope_panel.cpp',
   'src/ui/scale_selector.cpp',
   'src/ui/scope_controls.cpp',
+  'src/ui/spectrum_view.cpp',
+  'src/ui/spectrum_magnitude_controls.cpp',
+  'src/ui/spectrum_panel.cpp',
 )
 
 # ---------------------------------------------------------------------------

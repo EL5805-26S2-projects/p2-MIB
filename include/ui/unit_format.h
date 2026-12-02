@@ -1,10 +1,16 @@
 /* Formato de las escalas para la pantalla: segundos con su prefijo (s, ms,
- * µs) y amplitudes en FS o mFS.
+ * µs), amplitudes en FS o mFS y frecuencias en Hz o kHz.
  *
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: José Barquero
  * Razón guía: La pantalla y los controles del osciloscopio muestran las
  * mismas escalas con el mismo formato (M1-07, M1-08).
+ *
+ * Modificación: frecuencias en Hz o kHz.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: La pantalla y los controles del analizador muestran el eje
+ * de frecuencia con el mismo formato (#27, #28).
  */
 
 /**
@@ -51,6 +57,21 @@ namespace gui {
     return QString::number(fs, 'g', 3) + QStringLiteral(" FS");
   }
   return QString::number(fs * 1e3, 'g', 3) + QStringLiteral(" mFS");
+}
+
+/**
+ * @brief A frequency in Hz, or in kHz from 1 kHz on.
+ *
+ * Examples: 20 -> "20 Hz", 1250 -> "1.25 kHz", 24000 -> "24 kHz".  Three
+ * significant digits, as for the other scales.
+ * @param hertz  Frequency in Hz.
+ * @return The text.
+ */
+[[nodiscard]] inline QString format_hertz(double hertz) {
+  if (std::fabs(hertz) >= 1e3) {
+    return QString::number(hertz * 1e-3, 'g', 3) + QStringLiteral(" kHz");
+  }
+  return QString::number(hertz, 'g', 3) + QStringLiteral(" Hz");
 }
 
 }  // namespace gui
