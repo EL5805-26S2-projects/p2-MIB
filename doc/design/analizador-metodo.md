@@ -431,6 +431,29 @@ Los cuadros más caros son los de eje logarítmico, donde la ventana dura
 1,75 s y el híbrido combina una FFT de 336 000 o 672 000 puntos con un tramo
 de chirp-z.
 
+## Interfaz gráfica (#27 y #28)
+
+La pestaña "Analizador de espectro" sigue la estructura de la del
+osciloscopio (M1): un panel (`gui::spectrum_panel`) que guarda los ajustes y
+es el único punto de cambio, una pantalla (`gui::spectrum_view`) que dibuja
+el cuadro más reciente con un temporizador de 30 Hz e informa su ancho en
+píxeles como P, y dos grupos de controles: magnitud
+(`gui::spectrum_magnitude_controls`, #27) y cantidad y vista
+(`gui::spectrum_frequency_controls`, #28). Isaac eligió cada decisión a
+partir de alternativas presentadas:
+
+| # | Decisión | Por qué |
+|---|---|---|
+| 1 | El enlace con el hilo de los instrumentos es una plantilla genérica, `app::instrument_link<Ajustes, Cuadro>`, con búferes triples y una bandera atómica, sin mutex; `app::spectrum_link` es su versión para el analizador. `app::scope_link` (M1) queda como está | El espectrograma puede reutilizarla (DRY) sin tocar M1 cerca de la entrega |
+| 2 | La autoescala la calcula la GUI a partir del cuadro en pantalla (`app::autoscale()`): en dB, referencia en el múltiplo de 5 dB sobre el pico y dB/div 1-2-5 cuyas 10 divisiones llegan a la mediana del cuadro; en lineal, borde superior 1-2-5 sobre el pico | La interfaz del analizador no tiene autoescala y no puede ampliarse; la mediana estima el piso de ruido |
+| 3 | Ampliar y reducir por 2 alrededor del centro y desplazar una división, en la escala del eje; F1 y F2 también se escriben. Todo pasa por `dsp::sanitize()`, la misma función del instrumento | La vista nunca sale de los límites de FR-12 y lo mostrado coincide con lo calculado (SSOT) |
+| 4 | H aparece deshabilitada hasta M3 | El instrumento no da cuadros de H todavía |
+| 5 | Pruebas sin Qt del enlace (también con el hilo real), de la escala de magnitud y de la navegación, y prueba manual en la aplicación | No hay infraestructura de pruebas de widgets en el proyecto |
+
+Las funciones sin Qt (`app::magnitude_scale`, `app::frequency_navigation`)
+contienen todo el cálculo de la pantalla y de los controles; los widgets
+solo las llaman y dibujan.
+
 ## Cómo reproducir
 
 ```bash
