@@ -46,6 +46,12 @@
  * Razón guía: Esqueleto de la ventana principal del Proyecto 2 (M0-08):
  * pestañas de osciloscopio, analizador y espectrograma con los colores de
  * A y B, y muestras entregadas y perdidas en la barra de estado.
+ *
+ * Modificación: pestaña del osciloscopio con su pantalla real.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: La ventana recibe el enlace del osciloscopio y pone su
+ * panel en lugar de la vista provisional (M1-07).
  */
 
 #include "ui/mainwindow.h"
@@ -63,6 +69,7 @@
 
 #include "instruments/oscilloscope.h"
 #include "ui/instrument_placeholder.h"
+#include "ui/scope_panel.h"
 #include "ui_mainwindow.h"
 
 // Volume slider range: [-30, +12] dB mapped from integer [-30, 12].
@@ -82,6 +89,7 @@ MainWindow::MainWindow(std::string_view backend_name, std::size_t sample_rate,
                        std::shared_ptr<dsp::volume<float>> volume,
                        std::function<bool()> is_alive,
                        std::function<capture_status()> read_capture_status,
+                       std::shared_ptr<app::scope_link> scope_link,
                        QWidget* parent)
     : QMainWindow(parent),
       ui(std::make_unique<Ui::MainWindow>()),
@@ -91,7 +99,7 @@ MainWindow::MainWindow(std::string_view backend_name, std::size_t sample_rate,
       read_capture_status_(std::move(read_capture_status)) {
   ui->setupUi(this);
   resize(WINDOW_WIDTH, WINDOW_HEIGHT);
-  add_instrument_views();
+  add_instrument_views(std::move(scope_link));
 
   // Push the initial widget states into the DSP objects.
   //
@@ -311,13 +319,28 @@ void MainWindow::update_capture_status() {
 // Instrument displays
 // ---------------------------------------------------------------------------
 
-void MainWindow::add_instrument_views() {
+/**
+ * @brief Tabs of the three instruments.
+ *
+ * The oscilloscope tab is its real panel when there is a link with the
+ * instrument thread, and the placeholder otherwise (a MainWindow built
+ * without an engine, as in tests).
+ *
+ * @param scope_link  Link with the oscilloscope's thread; may be empty.
+ */
+void MainWindow::add_instrument_views(
+    std::shared_ptr<app::scope_link> scope_link) {
   auto* tabs = new QTabWidget(this);
-  tabs->addTab(new gui::instrument_placeholder(
-                   tr("Osciloscopio"),
-                   static_cast<int>(instruments::HORIZONTAL_DIVISIONS),
-                   static_cast<int>(instruments::VERTICAL_DIVISIONS)),
-               tr("Osciloscopio"));
+  if (scope_link) {
+    tabs->addTab(new gui::scope_panel(std::move(scope_link)),
+                 tr("Osciloscopio"));
+  } else {
+    tabs->addTab(new gui::instrument_placeholder(
+                     tr("Osciloscopio"),
+                     static_cast<int>(instruments::HORIZONTAL_DIVISIONS),
+                     static_cast<int>(instruments::VERTICAL_DIVISIONS)),
+                 tr("Osciloscopio"));
+  }
   tabs->addTab(
       new gui::instrument_placeholder(tr("Analizador de espectro"),
                                       SPECTRUM_DIVISIONS, SPECTRUM_DIVISIONS),

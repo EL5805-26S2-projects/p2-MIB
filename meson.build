@@ -131,6 +131,8 @@ inc = include_directories('include')
 qt_sources = qt6.preprocess(
   moc_headers : [
     'include/ui/mainwindow.h',
+    'include/ui/scope_view.h',
+    'include/ui/scope_controls.h',
   ],
   ui_files : [
     'src/ui/mainwindow.ui',
@@ -181,6 +183,16 @@ dsp_sources = files(
   # Capture of channels A and B for the instrument thread.
   'src/acquisition/frame_queue.cpp', 
   'src/acquisition/capture_taps.cpp',     
+  # Building blocks of the instruments (Project 2).
+  'src/dsp/sample_history.cpp',
+  'src/dsp/trigger_detector.cpp',
+  'src/dsp/excursion_tracker.cpp',
+  'src/dsp/moving_average.cpp',
+  'src/dsp/adaptive_trigger.cpp',
+  'src/dsp/bin_extrema.cpp',
+  'src/dsp/windowed_sinc_interpolator.cpp',
+  'src/dsp/crossing_refiner.cpp',
+  'src/dsp/scale_sequence.cpp',
 )
 
 # The instruments — NO Qt headers either.  Add the sources of your
@@ -197,6 +209,9 @@ instrument_sources = files(
   'src/instruments/mib_spectrum_analyzer.cpp',
   'src/instruments/spectrum_analyzer_policy.cpp',
   'src/instruments/mib_spectrogram.cpp',  
+  'src/instruments/scope_trace_builder.cpp',
+  'src/instruments/scope_trigger.cpp',
+  'src/instruments/scope_autoscaler.cpp',
 )
 
 # Application glue — no Qt either: the processing path and the instrument
@@ -204,12 +219,18 @@ instrument_sources = files(
 app_sources = files(
   'src/app/processing_route.cpp',
   'src/app/instrument_worker.cpp',
+  'src/app/scope_link.cpp',
 )
 
 # UI sources — pull in Qt headers; must NOT be linked into test_pds or bm_dsp.
 ui_sources = files(
   'src/ui/mainwindow.cpp',
   'src/ui/instrument_placeholder.cpp',
+  'src/ui/graticule.cpp',
+  'src/ui/scope_view.cpp',
+  'src/ui/scope_panel.cpp',
+  'src/ui/scale_selector.cpp',
+  'src/ui/scope_controls.cpp',
 )
 
 # ---------------------------------------------------------------------------
@@ -275,6 +296,21 @@ if gtest.found()
     'tests/test_cell_peaks.cpp',
     'tests/test_spectrum_estimator.cpp',
     'tests/test_spectrum_analyzer_policy.cpp',
+    'tests/test_sample_history.cpp',
+    'tests/test_oscilloscope.cpp',
+    'tests/test_trigger_detector.cpp',
+    'tests/test_excursion_tracker.cpp',
+    'tests/test_moving_average.cpp',
+    'tests/test_adaptive_trigger.cpp',
+    'tests/test_bin_extrema.cpp',
+    'tests/test_windowed_sinc_interpolator.cpp',
+    'tests/test_scope_trace_builder.cpp',
+    'tests/test_scope_trigger.cpp',
+    'tests/test_crossing_refiner.cpp',
+    'tests/test_scale_sequence.cpp',
+    'tests/test_scope_autoscaler.cpp',
+    'tests/test_triple_buffer.cpp',
+    'tests/test_scope_link.cpp',
   )
   # Needs the JACK library to build, and a running server to run (it
   # skips itself without one).

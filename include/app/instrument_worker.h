@@ -5,6 +5,13 @@
  * Guiado por: José Barquero
  * Razón guía: Los instrumentos no pueden crear hilos (CON-3) ni correr en
  * el hilo de audio (NFR-1); la aplicación les da este hilo propio.
+ *
+ * Modificación: enlace opcional con la GUI para el osciloscopio.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Aplicar la configuración y las órdenes de la GUI y publicar
+ * los cuadros del osciloscopio sin que la GUI toque el instrumento
+ * (M1-07).
  */
 
 /**
@@ -23,6 +30,7 @@
 #include <vector>
 
 #include "acquisition/frame_queue.h"
+#include "app/scope_link.h"
 #include "instruments/oscilloscope.h"
 #include "instruments/spectrogram.h"
 #include "instruments/spectrum_analyzer.h"
@@ -51,6 +59,10 @@ struct instrument_set {
  * sample count divided by F_s; the wall clock here only decides when the
  * thread wakes up.
  *
+ * With a scope_link, each step of the thread also applies what the GUI
+ * asked for the oscilloscope (settings, rearm, autoscale) and publishes
+ * the oscilloscope's frames to it; see app::scope_link.
+ *
  * DESIGN LORE: The thread sleeps IDLE_PERIOD when the queue is empty.  At
  * 5 ms it renders far more often than NFR-3 and NFR-16 ask (one frame per
  * 50 ms of signal for the oscilloscope), and the queue holds
@@ -67,11 +79,14 @@ class instrument_worker {
    * @param queue         Queue filled by acquisition::output_tap.
    * @param instruments   The instruments to feed; none may be null.
    * @param chunk_frames  Frames popped per step; at least 1.
+   * @param link          Link with the GUI for the oscilloscope; may be
+   *                      null (no GUI, as in the tests).
    * @throws std::invalid_argument if a part is missing.
    */
   instrument_worker(std::shared_ptr<acquisition::frame_queue> queue,
                     instrument_set instruments,
-                    std::size_t chunk_frames = DEFAULT_CHUNK_FRAMES);
+                    std::size_t chunk_frames = DEFAULT_CHUNK_FRAMES,
+                    std::shared_ptr<scope_link> link = nullptr);
 
   /// @brief Stops the thread.
   ~instrument_worker();
@@ -108,12 +123,19 @@ class instrument_worker {
   /// Asks every instrument for its current frame.
   void render();
 
+  /// Applies the GUI's requests for the oscilloscope; true if any.
+  bool apply_scope_requests();
+
   std::shared_ptr<acquisition::frame_queue> queue_;
   instrument_set instruments_;
+  /// Link with the GUI for the oscilloscope; may be null.
+  std::shared_ptr<scope_link> scope_link_;
   std::vector<float> chunk_a_;
   std::vector<float> chunk_b_;
-  // Latest frames; M5 hands them over to the GUI.
+  // Latest frames when there is no link; M5 hands the others to the GUI.
   instruments::scope_frame scope_frame_;
+  /// Settings taken from the link, reused to avoid an allocation per step.
+  instruments::scope_settings scope_settings_;
   instruments::spectrum_frame spectrum_frame_;
   std::vector<instruments::spectrogram_column> columns_;
   std::thread thread_;
