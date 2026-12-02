@@ -22,6 +22,20 @@
 #             cambia el programa de costo, sin repetir las de exactitud,
 #             que no dependen de él.
 #
+# Modificación: paso 11, aceptación del analizador en C++ y costo por
+#               cuadro, con compilación release.
+# Generado por: Claude Opus 5.5 (Anthropic)
+# Guiado por: Isaac Vanderlucht
+# Razón guía: #29, decisión 3: que las cifras medidas del analizador salgan
+#             de un solo lugar, reproducible en la máquina del grupo (DRY).
+#
+# Modificación: alimentación y perfil de energía en maquina.txt.
+# Generado por: Claude Opus 5.5 (Anthropic)
+# Guiado por: Isaac Vanderlucht
+# Razón guía: #29: en un portátil el costo por cuadro cambia con la
+#             alimentación y el perfil de energía, así que cada corrida
+#             registra en qué condición se midió.
+#
 # Uso (desde cualquier carpeta):
 #   scripts/analizador/correr_todo.sh            todos los pasos (unos 40 min)
 #   scripts/analizador/correr_todo.sh 8 9        solo los pasos indicados
@@ -40,6 +54,31 @@ compilar_costo() {
     ../../src/dsp/fft_size.cpp -lfftw3f -o /tmp/costo_metodos
 }
 
+# Alimentación: "corriente" si algún adaptador reporta online = 1.
+alimentacion() {
+  local f estado=""
+  for f in /sys/class/power_supply/*/online; do
+    [ -r "${f}" ] || continue
+    if [ "$(cat "${f}")" = "1" ]; then
+      echo "corriente"
+      return
+    fi
+    estado="batería"
+  done
+  echo "${estado:-desconocida}"
+}
+
+# Perfil de energía: el de la plataforma (si existe), el gobernador y la
+# preferencia de energía del procesador 0.
+perfil_energia() {
+  local cpu=/sys/devices/system/cpu/cpu0/cpufreq
+  local plataforma gobernador preferencia
+  plataforma=$(cat /sys/firmware/acpi/platform_profile 2>/dev/null || echo "-")
+  gobernador=$(cat "${cpu}/scaling_governor" 2>/dev/null || echo "-")
+  preferencia=$(cat "${cpu}/energy_performance_preference" 2>/dev/null || echo "-")
+  echo "plataforma ${plataforma}, gobernador ${gobernador}, preferencia ${preferencia}"
+}
+
 maquina() {
   paso "Datos de la máquina"
   {
@@ -47,6 +86,8 @@ maquina() {
     echo "sistema  : $(uname -srm)"
     echo "cpu      : $(lscpu | sed -n 's/^Model name:[[:space:]]*//p' | head -1)"
     echo "nucleos  : $(nproc)"
+    echo "energia  : $(alimentacion)"
+    echo "perfil   : $(perfil_energia)"
     echo "python   : $(python3 --version 2>&1)"
     echo "numpy    : $(python3 -c 'import numpy; print(numpy.__version__)')"
     echo "scipy    : $(python3 -c 'import scipy; print(scipy.__version__)')"
@@ -129,9 +170,23 @@ paso_10() {
     done; } | tee "${out}/costo_agrupacion.txt"
 }
 
+paso_11() {
+  paso "11 Aceptación del analizador y costo por cuadro, release (#29)"
+  local build=../../build-release
+  if [ ! -d "${build}" ]; then
+    meson setup "${build}" ../.. --buildtype=release
+  fi
+  ninja -C "${build}" test_pds bm_dsp
+  "${build}/test_pds" --gtest_filter='SpectrumAnalyzerAcceptance*' |
+    grep -E "RESUMEN|PASSED|FAILED" | tee "${out}/aceptacion.txt"
+  "${build}/bm_dsp" --benchmark_filter=SpectrumAnalyzer \
+    --benchmark_repetitions=5 --benchmark_report_aggregates_only=true |
+    tee "${out}/costo_cuadro.txt"
+}
+
 pasos=("$@")
 if [ ${#pasos[@]} -eq 0 ]; then
-  pasos=(1 2 3 4 5 6 7 8 9 10)
+  pasos=(1 2 3 4 5 6 7 8 9 10 11)
 fi
 maquina
 for p in "${pasos[@]}"; do
