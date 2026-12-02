@@ -221,6 +221,7 @@ app_sources = files(
   'src/app/instrument_worker.cpp',
   'src/app/scope_link.cpp',
   'src/app/magnitude_scale.cpp',
+  'src/app/frequency_navigation.cpp',
 )
 
 # UI sources — pull in Qt headers; must NOT be linked into test_pds or bm_dsp.
@@ -301,6 +302,7 @@ if gtest.found()
     'tests/test_spectrum_analyzer.cpp',
     'tests/test_instrument_link.cpp',
     'tests/test_magnitude_scale.cpp',
+    'tests/test_frequency_navigation.cpp',
     'tests/test_sample_history.cpp',
     'tests/test_oscilloscope.cpp',
     'tests/test_trigger_detector.cpp',

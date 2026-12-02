@@ -8,6 +8,13 @@
  * espectrograma. Las decisiones de diseño (solo geometría, objeto
  * inmutable y corrección de vistas inválidas hacia la vista válida más
  * cercana) las tomó Isaac a partir de alternativas presentadas.
+ *
+ * Modificación: exponer el límite inferior y la coordenada de la escala.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #28: la GUI dibuja y navega la vista con la misma
+ * coordenada y los mismos límites que la rejilla, y toma la vista de los
+ * ajustes del analizador con la misma función que el instrumento (SSOT).
  */
 
 /**
@@ -51,6 +58,24 @@ struct frequency_view {
 
   bool operator==(const frequency_view&) const = default;
 };
+
+/// @brief The view fields of @p settings.
+[[nodiscard]] frequency_view view_of(
+    const instruments::spectrum_settings& settings);
+
+/// @brief Lowest frequency a view with @p axis may reach: 0 Hz, or
+///        MIN_LOG_FREQUENCY_HZ with a logarithmic axis.
+[[nodiscard]] double lowest_frequency(instruments::frequency_axis axis);
+
+/// @brief Coordinate of @p f on the scale of @p axis, in which the points
+///        of a view are uniform: f on a linear axis, ln f on a
+///        logarithmic one.
+[[nodiscard]] double to_axis_scale(double f, instruments::frequency_axis axis);
+
+/// @brief Frequency of the coordinate @p s on the scale of @p axis; the
+///        inverse of to_axis_scale().
+[[nodiscard]] double from_axis_scale(double s,
+                                     instruments::frequency_axis axis);
 
 /**
  * @brief The valid view nearest to @p view at sampling rate
