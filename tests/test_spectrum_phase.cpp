@@ -7,6 +7,12 @@
  * Razón guía: #32 (M3-02, FR-14, NFR-13): plan de pruebas acordado antes
  * de implementar; como el arnés, acepta el 90 % de los casos y resume el
  * peor.
+ *
+ * Modificación: malla ampliada de NFR-13.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #36 (M3-06): el arnés no anuncia F_s, P ni la cantidad; se
+ * agregan 16 y 32 kHz, P de 500 a 2000 y la fase de Y con ambos espectros.
  */
 
 #include <gtest/gtest.h>
@@ -43,11 +49,11 @@ constexpr double PI = std::numbers::pi;
 constexpr double MAX_WAIT_SECONDS = 4.0;
 constexpr std::size_t BLOCK = 4096;
 
-/// Settings of a view with the trigger in normal mode.
+/// Settings of a view of @p width points with the trigger in normal mode.
 spectrum_settings triggered(double low, double high, frequency_axis axis,
-                            float level, slope edge,
-                            spectrum_quantity quantity) {
-  auto s = spectrum_test::view(1000, low, high, axis, quantity);
+                            float level, slope edge, spectrum_quantity quantity,
+                            std::size_t width = 1000) {
+  auto s = spectrum_test::view(width, low, high, axis, quantity);
   s.trigger_mode = spectrum_trigger_mode::normal;
   s.trigger = {channel::a, level, edge};
   return s;
@@ -106,44 +112,82 @@ constexpr view_case VIEWS[] = {
 constexpr double FREQUENCIES[] = {20.0,   50.0,   120.0,  440.0,
                                   1000.0, 3100.0, 7000.0, 10000.0};
 constexpr float LEVELS[] = {-0.25F * AMPLITUDE, 0.0F, 0.25F * AMPLITUDE};
+constexpr double SAMPLE_RATES[] = {16000.0, 32000.0, 44100.0, 48000.0, 96000.0};
+constexpr std::size_t WIDTHS[] = {500, 1000, 2000};
+/// Delay of B in the cases that show both spectra, in samples.
+constexpr std::size_t DELAY = 7;
 
-std::string where(double fs, const view_case& v, double f, float level,
-                  slope edge) {
-  char text[112];
-  std::snprintf(text, sizeof text, "%s, Fs %.0f, %.0f Hz, nivel %.3f, %s",
-                v.name, fs, f, static_cast<double>(level),
-                edge == slope::rising ? "subida" : "bajada");
-  return text;
+/// One case of the grid of NFR-13.
+struct phase_case {
+  double fs;
+  view_case view;
+  double high;
+  double f;
+  std::size_t index;  ///< Position in the grid; varies the other settings.
+
+  [[nodiscard]] float level() const {
+    return LEVELS[index % 3];
+  }
+  [[nodiscard]] slope edge() const {
+    return (index / 3) % 2 == 0 ? slope::rising : slope::falling;
+  }
+  [[nodiscard]] std::size_t width() const {
+    return WIDTHS[(index / 2) % 3];
+  }
+  [[nodiscard]] bool both() const {
+    return index % 2 == 1;
+  }
+
+  [[nodiscard]] std::string where() const {
+    char text[160];
+    std::snprintf(
+        text, sizeof text, "%s P=%zu, Fs %.0f, %.0f Hz, nivel %.3f, %s%s",
+        view.name, width(), fs, f, static_cast<double>(level()),
+        edge() == slope::rising ? "subida" : "bajada", both() ? ", ambos" : "");
+    return text;
+  }
+};
+
+/// Adds to @p summary the phase error of X, and of Y when both are shown.
+void measure(const phase_case& c, summary& nfr13) {
+  const auto s = triggered(
+      c.view.low, c.high, c.view.axis, c.level(), c.edge(),
+      c.both() ? spectrum_quantity::both : spectrum_quantity::input, c.width());
+  auto analyzer = make(c.fs, s);
+  const auto frame = first_frame(
+      *analyzer, c.fs, c.f, 0.4 + (0.7 * static_cast<double>(c.index)), DELAY);
+  ASSERT_TRUE(frame.has_value()) << c.where();
+  ASSERT_TRUE(frame->phase_valid);
+  const double expected = crossing_phase(c.level(), c.edge());
+  const double error_x = std::abs(dsp::wrap_degrees(
+      static_cast<double>(strongest(frame->points).phase) - expected));
+  nfr13.add(error_x <= 5.0, error_x, c.where());
+  if (c.both()) {
+    // B is A delayed DELAY samples: at the trigger it lags by w DELAY.
+    const double lag = 360.0 * c.f * static_cast<double>(DELAY) / c.fs;
+    const double error_y = std::abs(dsp::wrap_degrees(
+        static_cast<double>(strongest(frame->output_points).phase) -
+        (expected - lag)));
+    nfr13.add(error_y <= 5.0, error_y, c.where() + " (Y)");
+  }
 }
 
-// NFR-13 over the grid of cases.  As in the evaluation harness, 90 % of
-// the cases must pass, not all: 20 Hz in the 0 to F_s/2 views leaves about
-// 1.3 cycles in the window, and the image at -f_0 biases the phase (5 to
-// 9 degrees measured; see the limitation in dsp/trigger_phase.h).
+// NFR-13 over the grid of cases: five F_s, three views, P of 500 to 2000,
+// both slopes and three levels, X alone or both spectra.  As in the
+// evaluation harness, 90 % of the cases must pass, not all: 20 Hz in the 0
+// to F_s/2 views leaves about 1.3 cycles in the window, and the image at
+// -f_0 biases the phase (see the limitation in dsp/trigger_phase.h).
 TEST(SpectrumPhase, PhaseAtTheTriggerInstant) {
   summary nfr13;
-  std::size_t c = 0;
-  for (const double fs : {44100.0, 48000.0, 96000.0}) {
+  std::size_t index = 0;
+  for (const double fs : SAMPLE_RATES) {
     for (const view_case& v : VIEWS) {
       const double high = v.high < 0.0 ? fs / 2.0 : v.high;
       for (const double f : FREQUENCIES) {
-        if (f > high) {
+        if (f > high || f > 0.45 * fs) {
           continue;
         }
-        const float level = LEVELS[c % 3];
-        const slope edge = (c / 3) % 2 == 0 ? slope::rising : slope::falling;
-        const auto s = triggered(v.low, high, v.axis, level, edge,
-                                 spectrum_quantity::input);
-        auto analyzer = make(fs, s);
-        const auto frame =
-            first_frame(*analyzer, fs, f, 0.4 + (0.7 * static_cast<double>(c)));
-        ++c;
-        ASSERT_TRUE(frame.has_value()) << where(fs, v, f, level, edge);
-        ASSERT_TRUE(frame->phase_valid);
-        const double error = std::abs(dsp::wrap_degrees(
-            static_cast<double>(strongest(frame->points).phase) -
-            crossing_phase(level, edge)));
-        nfr13.add(error <= 5.0, error, where(fs, v, f, level, edge));
+        measure({fs, v, high, f, index++}, nfr13);
       }
     }
   }

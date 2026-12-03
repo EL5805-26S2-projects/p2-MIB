@@ -8,6 +8,13 @@
  * Razón guía: #33 (M3-03, FR-11, NFR-14): plan de pruebas acordado antes
  * de implementar; como el arnés, acepta el 90 % de los casos y resume el
  * peor.
+ *
+ * Modificación: malla ampliada de NFR-14 y H en modo único.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #36 (M3-06): el arnés no anuncia F_s, P ni el modo de
+ * disparo; se agregan 16 y 32 kHz, P de 500 a 2000, un FIR pasa bajos con
+ * banda de rechazo y los modos de disparo normal y único.
  */
 
 #include <gtest/gtest.h>
@@ -115,9 +122,49 @@ lti_system peaking_system() {
           }};
 }
 
-/// Settings of a view showing H with the trigger off.
-spectrum_settings response_view(double low, double high, frequency_axis axis) {
-  return spectrum_test::view(1000, low, high, axis,
+/// Low-pass FIR of 3 ms (Hamming-windowed sinc, cut-off 0.15 F_s): its
+/// stop band falls below -20 dB, where NFR-14 does not apply.
+lti_system lowpass_system() {
+  const auto taps = [](double fs) {
+    const auto length = static_cast<std::size_t>(std::lround(0.003 * fs)) | 1U;
+    std::vector<double> h(length);
+    const double middle = static_cast<double>(length - 1) / 2.0;
+    for (std::size_t n = 0; n < length; ++n) {
+      const double m = static_cast<double>(n) - middle;
+      const double sinc =
+          m == 0.0 ? 0.3 : std::sin(2.0 * PI * 0.15 * m) / (PI * m);
+      h[n] = sinc * (0.54 - (0.46 * std::cos(2.0 * PI * static_cast<double>(n) /
+                                             static_cast<double>(length - 1))));
+    }
+    return h;
+  };
+  return {"FIR pasa bajos 3 ms",
+          [taps](const std::vector<float>& x, double fs) {
+            const auto h = taps(fs);
+            std::vector<float> y(x.size(), 0.0F);
+            for (std::size_t n = 0; n < x.size(); ++n) {
+              double v = 0.0;
+              for (std::size_t k = 0; k < h.size() && k <= n; ++k) {
+                v += h[k] * static_cast<double>(x[n - k]);
+              }
+              y[n] = static_cast<float>(v);
+            }
+            return y;
+          },
+          [taps](double w, double fs) {
+            const auto h = taps(fs);
+            cd sum = 0.0;
+            for (std::size_t k = 0; k < h.size(); ++k) {
+              sum += h[k] * std::polar(1.0, -w * static_cast<double>(k));
+            }
+            return sum;
+          }};
+}
+
+/// Settings of a view of @p width points showing H with the trigger off.
+spectrum_settings response_view(double low, double high, frequency_axis axis,
+                                std::size_t width = 1000) {
+  return spectrum_test::view(width, low, high, axis,
                              spectrum_quantity::response);
 }
 
@@ -190,31 +237,66 @@ std::pair<double, double> worst_errors(const spectrum_frame& frame,
   return {db, degrees};
 }
 
-std::string where(const lti_system& s, const view_case& v, double fs) {
-  char text[96];
-  std::snprintf(text, sizeof text, "%s, %s, Fs %.0f", s.name, v.name, fs);
-  return text;
+constexpr double SAMPLE_RATES[] = {16000.0, 32000.0, 44100.0, 48000.0, 96000.0};
+constexpr std::size_t WIDTHS[] = {500, 1000, 2000};
+constexpr spectrum_trigger_mode MODES[] = {spectrum_trigger_mode::off,
+                                           spectrum_trigger_mode::normal,
+                                           spectrum_trigger_mode::single};
+constexpr const char* MODE_NAMES[] = {"inactivo", "normal", "único"};
+
+/// One case of the grid of NFR-14.
+struct response_case {
+  double fs;
+  const lti_system* system;
+  view_case view;
+  std::size_t index;  ///< Position in the grid; varies P and the mode.
+
+  [[nodiscard]] std::size_t width() const {
+    return WIDTHS[index % 3];
+  }
+  [[nodiscard]] std::size_t mode() const {
+    return (index / 3) % 3;
+  }
+
+  [[nodiscard]] std::string where() const {
+    char text[128];
+    std::snprintf(text, sizeof text, "%s, %s P=%zu, Fs %.0f, disparo %s",
+                  system->name, view.name, width(), fs, MODE_NAMES[mode()]);
+    return text;
+  }
+};
+
+/// Adds the worst errors of one case to @p gain and @p phase.
+void measure(const response_case& c, const std::vector<float>& x,
+             const std::vector<float>& y, summary& gain, summary& phase) {
+  const double high = c.view.high < 0.0 ? c.fs / 2.0 : c.view.high;
+  auto s = response_view(c.view.low, high, c.view.axis, c.width());
+  s.trigger_mode = MODES[c.mode()];
+  auto analyzer = make(c.fs, s);
+  const auto frame = last_frame(*analyzer, x, y);
+  ASSERT_FALSE(frame.points.empty()) << c.where();
+  const auto [db, degrees] = worst_errors(frame, *c.system, c.fs);
+  gain.add(db <= 0.5, db, c.where());
+  phase.add(degrees <= 5.0, degrees, c.where());
 }
 
 // NFR-14: 5 s of white noise through systems whose impulse response is
-// shorter than 10 ms; the delay is the worst case for the alignment of the
-// windows of A and B (see spectrum_analyzer_policy::
-// MIN_RESPONSE_WINDOW_SECONDS).
+// shorter than 10 ms, over five F_s, three views, P of 500 to 2000 and the
+// three trigger modes.  The delay is the worst case for the alignment of
+// the windows of A and B (see spectrum_analyzer_policy::
+// MIN_RESPONSE_WINDOW_SECONDS); the low-pass has a stop band below -20 dB.
 TEST(SpectrumResponse, KnownSystemsWithinTolerance) {
   summary gain;
   summary phase;
-  for (const double fs : {44100.0, 48000.0, 96000.0}) {
+  const lti_system systems[] = {delay_system(), peaking_system(),
+                                lowpass_system()};
+  std::size_t index = 0;
+  for (const double fs : SAMPLE_RATES) {
     const auto x = white_noise(static_cast<std::size_t>(5.0 * fs), 7);
-    for (const lti_system& system : {delay_system(), peaking_system()}) {
+    for (const lti_system& system : systems) {
       const auto y = system.apply(x, fs);
       for (const view_case& v : VIEWS) {
-        const double high = v.high < 0.0 ? fs / 2.0 : v.high;
-        auto analyzer = make(fs, response_view(v.low, high, v.axis));
-        const auto frame = last_frame(*analyzer, x, y);
-        ASSERT_FALSE(frame.points.empty()) << where(system, v, fs);
-        const auto [db, degrees] = worst_errors(frame, system, fs);
-        gain.add(db <= 0.5, db, where(system, v, fs));
-        phase.add(degrees <= 5.0, degrees, where(system, v, fs));
+        measure({fs, &system, v, index++}, x, y, gain, phase);
       }
     }
   }
@@ -224,6 +306,35 @@ TEST(SpectrumResponse, KnownSystemsWithinTolerance) {
             0.9 * static_cast<double>(gain.cases));
   EXPECT_GE(static_cast<double>(phase.passed),
             0.9 * static_cast<double>(phase.cases));
+}
+
+// FR-15 for H: in single mode the frame comes once the average after the
+// trigger has settled, and stays until rearm().
+TEST(SpectrumResponse, SingleModeHoldsTheResponseUntilRearm) {
+  const double fs = 48000.0;
+  auto s = response_view(0.0, fs / 2.0, frequency_axis::linear);
+  s.trigger_mode = spectrum_trigger_mode::single;
+  auto analyzer = make(fs, s);
+  const auto x = white_noise(static_cast<std::size_t>(8.0 * fs), 5);
+  const auto y = delay_system().apply(x, fs);
+  std::size_t frames = 0;
+  spectrum_frame frame;
+  const auto push = [&](std::size_t from, std::size_t to) {
+    for (std::size_t i = from; i < to; i += BLOCK) {
+      const std::size_t count = std::min(BLOCK, to - i);
+      analyzer->push(std::span<const float>(x).subspan(i, count),
+                     std::span<const float>(y).subspan(i, count));
+      while (analyzer->render(frame)) {
+        ++frames;
+        EXPECT_TRUE(frame.triggered);
+      }
+    }
+  };
+  push(0, x.size() / 2);
+  EXPECT_EQ(frames, 1U) << "one frame, once settled, then held";
+  analyzer->rearm();
+  push(x.size() / 2, x.size());
+  EXPECT_EQ(frames, 2U) << "rearm() gives exactly one more";
 }
 
 // NFR-16 for H: with the trigger off, a new frame every 100 ms of signal or
