@@ -108,6 +108,15 @@ después del encabezado de licencia original, que no se altera.
     diseño y el plan de pruebas antes de la implementación, y validé el
     resultado compilando y corriendo las pruebas con ASan y UBSan.
 
+  Fase referida al disparo (Claude Opus 5.5, Anthropic)
+    La IA midió con un prototipo tres formas de referir la fase al
+    instante de disparo (desde el inicio de la ventana, desde un disparo
+    cercano al centro, y desde el centro con la frecuencia refinada) y
+    presentó el error de cada una. Elegí la tercera (peor error medido 2°
+    frente a 22°) y acordé el plan de pruebas antes de la implementación;
+    validé el resultado con NFR-13 en 66 casos y las pruebas con ASan y
+    UBSan.
+
 --------------------------------------------------------------------------------
 4. CÓDIGO REUTILIZADO DE TRABAJOS ANTERIORES
 --------------------------------------------------------------------------------
@@ -250,6 +259,14 @@ después del encabezado de licencia original, que no se altera.
     tests/test_spectrum_trigger_analysis.cpp,
     include/instruments/mib_spectrum_analyzer.h,
     src/instruments/mib_spectrum_analyzer.cpp, meson.build
+    Fase de X y Y referida al disparo (Claude Opus 5.5; guiado por Isaac
+    Vanderlucht):
+    include/dsp/trigger_phase.h, src/dsp/trigger_phase.cpp,
+    tests/test_trigger_phase.cpp, tests/test_spectrum_phase.cpp
+    Modificaciones: include/dsp/cell_peaks.h, src/dsp/cell_peaks.cpp,
+    tests/test_cell_peaks.cpp, include/instruments/mib_spectrum_analyzer.h,
+    src/instruments/mib_spectrum_analyzer.cpp, tests/spectrum_test_support.h,
+    tests/test_spectrum_analyzer.cpp, meson.build
 
   M4 a M6: <se agrega al cerrar cada milestone.>
 

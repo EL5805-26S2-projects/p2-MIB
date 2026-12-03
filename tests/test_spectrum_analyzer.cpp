@@ -10,6 +10,12 @@
  * para el documento y las definiciones de scripts/analizador/
  * evaluar_nfr.py: decisiones 1 a 4 de #29, elegidas por Isaac a partir de
  * alternativas presentadas.
+ *
+ * Modificación: summary se movió a spectrum_test_support.h.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #32: las pruebas de la fase (test_spectrum_phase.cpp) usan el
+ * mismo resumen de casos (DRY).
  */
 
 #include <gtest/gtest.h>
@@ -38,6 +44,7 @@ using spectrum_test::db;
 using spectrum_test::local_resolution;
 using spectrum_test::make;
 using spectrum_test::sinusoid;
+using spectrum_test::summary;
 using spectrum_test::timing_of;
 using spectrum_test::tones;
 using spectrum_test::view;
@@ -138,31 +145,6 @@ std::size_t argmax(const std::vector<float>& m, std::ptrdiff_t first,
   return static_cast<std::size_t>(
       std::max_element(m.begin() + first, m.begin() + last + 1) - m.begin());
 }
-
-/// @brief Worst value of a requirement over its cases, for the summary.
-struct summary {
-  std::size_t cases = 0;
-  std::size_t passed = 0;
-  double worst = 0.0;
-  std::string worst_case;
-
-  void add(bool ok, double value, const std::string& where,
-           bool larger_is_worse = true) {
-    ++cases;
-    passed += ok ? 1 : 0;
-    if (cases == 1 || (larger_is_worse ? value > worst : value < worst)) {
-      worst = value;
-      worst_case = where;
-    }
-  }
-
-  void print(const char* requirement, const char* what,
-             const char* unit) const {
-    std::printf("[ RESUMEN  ] %s: %zu de %zu casos cumplen; %s %.3f %s (%s)\n",
-                requirement, passed, cases, what, worst, unit,
-                worst_case.c_str());
-  }
-};
 
 std::string where(const view_case& c, double f) {
   char text[96];

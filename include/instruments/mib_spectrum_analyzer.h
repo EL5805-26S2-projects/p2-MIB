@@ -19,6 +19,13 @@
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #31 (FR-15): componer spectrum_frame_gate con el analizador
  * sin cambiar su ruta inactiva ni la interfaz de instruments.
+ *
+ * Modificación: fase de X y Y referida al instante de disparo.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #32 (M3-02, FR-14, NFR-13): los cuadros disparados llevan la
+ * fase de dsp::trigger_phases; sin disparo siguen sin fase.  El instante
+ * se refina con dsp::refine_crossing, como en el osciloscopio (NFR-6).
  */
 
 /**
@@ -38,6 +45,7 @@
 #include "dsp/frequency_grid.h"
 #include "dsp/sample_history.h"
 #include "dsp/spectrum_estimator.h"
+#include "dsp/windowed_sinc_interpolator.h"
 #include "instruments/spectrum_analyzer.h"
 #include "instruments/spectrum_analyzer_policy.h"
 #include "instruments/spectrum_frame_gate.h"
@@ -74,7 +82,9 @@ namespace instruments {
  * after a trigger event, rearm() waits for the next event in single mode,
  * and triggered frames say so; the response H still gives no frame.  The
  * events come from the oscilloscope's trigger (spectrum_frame_gate), and
- * normal mode shows the newest triggered window.
+ * normal mode shows the newest triggered window.  Issue #32 gives the
+ * triggered frames of X and Y their phase at the trigger instant
+ * (dsp::trigger_phases) and phase_valid = true.
  *
  * DESIGN LORE: Frames end at multiples of the hop, not at the newest
  * sample, so they do not depend on how the samples are split into push()
@@ -111,12 +121,18 @@ class mib_spectrum_analyzer final : public spectrum_analyzer {
   void rebuild();
 
   /// Fills @p points with the spectrum of @p channel for the window that
-  /// ends at sample @p end.
+  /// ends at sample @p end; with a @p trigger position, also the phases at
+  /// that instant (otherwise 0).
   void compute_channel(std::size_t channel, dsp::sample_history::index_type end,
-                       std::vector<spectrum_point>& points);
+                       std::vector<spectrum_point>& points,
+                       std::optional<double> trigger = std::nullopt);
 
   /// Fills @p frame from the next window of the trigger gate.
   bool render_triggered(spectrum_frame& frame);
+
+  /// Crossing of @p window refined on the band-limited source signal.
+  [[nodiscard]] double refined_trigger(
+      const spectrum_frame_gate::window& window) const noexcept;
 
   double sample_rate_ = 0.0;
   spectrum_settings settings_;
@@ -129,6 +145,8 @@ class mib_spectrum_analyzer final : public spectrum_analyzer {
   std::vector<float> window_;               ///< N samples of one channel.
   std::vector<std::complex<float>> fine_;   ///< Values on the fine grid.
   std::vector<std::complex<float>> cells_;  ///< One value per point.
+  std::vector<std::size_t> peaks_;  ///< Fine point chosen for each point.
+  std::vector<float> phases_;       ///< Phase of each point, in degrees.
 
   /// End index of the last frame handed over; none before the first.
   std::optional<dsp::sample_history::index_type> last_end_;
@@ -137,6 +155,8 @@ class mib_spectrum_analyzer final : public spectrum_analyzer {
 
   /// Trigger state machine and frame gating (FR-15).
   spectrum_frame_gate gate_;
+  /// Band-limited signal for the refinement of the trigger instant.
+  dsp::windowed_sinc_interpolator interpolator_;
   /// Position of the trigger of the last triggered frame.
   std::optional<double> last_trigger_position_;
 };
