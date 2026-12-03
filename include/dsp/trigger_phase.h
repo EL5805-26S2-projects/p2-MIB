@@ -8,6 +8,14 @@
  * distancia entre el punto fino y la frecuencia real; Isaac eligió, entre
  * las estrategias medidas, referir la fase al centro de la ventana y
  * trasladarla con la frecuencia refinada (peor error medido 2°).
+ *
+ * Modificación: frecuencia refinada desde el máximo local del lóbulo.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: en los flancos del lóbulo principal de un tono la parábola
+ * por tres puntos no estima la frecuencia del tono, y la fase de esos
+ * puntos salía entre -135° y +170° en vez de la del tono; Isaac eligió
+ * refinar desde el máximo local, donde todos dan la fase del tono.
  */
 
 /**
@@ -53,6 +61,16 @@ struct phase_reference {
     std::span<const std::complex<float>> values,
     std::span<const double> frequencies, std::size_t i);
 
+/**
+ * @brief Local maximum of |values| reached from fine point @p i by moving
+ *        to the larger neighbour while there is one.
+ *
+ * Within the main lobe of a tone this is the peak of the lobe, whose
+ * refined frequency is that of the tone.
+ */
+[[nodiscard]] std::size_t local_peak(
+    std::span<const std::complex<float>> values, std::size_t i) noexcept;
+
 /// @brief @p degrees wrapped to (-180, 180].
 [[nodiscard]] double wrap_degrees(double degrees);
 
@@ -70,6 +88,14 @@ struct phase_reference {
  * of up to 22.5 degrees; the refined frequency makes it negligible:
  *
  *     phase = arg(values[i]) + w_i t_c - w_hat (t_c - p),  w = 2 pi f / F_s.
+ *
+ * w_hat is refined at local_peak(i), not at i: on the flanks of the main
+ * lobe a parabola through three points no longer finds the tone, while at
+ * the peak of the lobe it does, so every point of the lobe gives the phase
+ * of the tone (measured: -90 degrees at every point down to -51 dB, where
+ * refining at each point gave -135 to +170).  The phase at the centre is
+ * still that of point i: within the main lobe the window referred to its
+ * centre has a real, positive transform.
  *
  * For x[n] = A cos(w_0 n + phi), the phase at the trigger is that of the
  * cosine, w_0 p + phi (FR-14).  Allocates nothing.

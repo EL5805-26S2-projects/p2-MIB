@@ -159,6 +159,14 @@ después del encabezado de licencia original, que no se altera.
     cada página. Revisé que cada cifra corresponda a una medición hecha y
     que los enlaces y el comando de reproducción funcionen.
 
+  Prueba manual de la fase con micrófono (Claude Opus 5.5, Anthropic)
+    Al probar con un tono de 500 Hz en el micrófono vi la gráfica de fase
+    llena de ruido. La IA reprodujo el caso con una captura simulada,
+    comprobó que la fase del tono era correcta (-93 a -87° para -90°) y
+    encontró dos causas de dibujo. Pedí que el rango bajo el pico fuera
+    elegible (20 a 80 dB, 40 por defecto) y acepté refinar la frecuencia
+    desde el máximo local del lóbulo.
+
 --------------------------------------------------------------------------------
 4. CÓDIGO REUTILIZADO DE TRABAJOS ANTERIORES
 --------------------------------------------------------------------------------
@@ -357,6 +365,14 @@ después del encabezado de licencia original, que no se altera.
     doc/fase-respuesta/README.md y doc/fase-respuesta/01 a 06 (*.md)
     Modificaciones: doc/analizador/README.md,
     doc/analizador/05-produccion-de-cuadros.md
+    Rango de la fase visible y fase de los flancos del lóbulo (Claude Opus
+    5.5; guiado por Isaac Vanderlucht):
+    Modificaciones: include/app/phase_display.h, src/app/phase_display.cpp,
+    tests/test_phase_display.cpp, include/ui/spectrum_magnitude_controls.h,
+    src/ui/spectrum_magnitude_controls.cpp, include/ui/spectrum_phase_view.h,
+    src/ui/spectrum_phase_view.cpp, src/ui/spectrum_panel.cpp,
+    include/dsp/trigger_phase.h, src/dsp/trigger_phase.cpp,
+    tests/test_trigger_phase.cpp, doc/fase-respuesta/02 y 05 (*.md)
 
   M4 a M6: <se agrega al cerrar cada milestone.>
 

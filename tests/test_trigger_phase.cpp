@@ -7,10 +7,17 @@
  * Razón guía: #32 (M3-02): plan de pruebas acordado antes de implementar,
  * incluido el caso que muestra por qué no basta corregir desde el inicio
  * de la ventana.
+ *
+ * Modificación: fase de los flancos del lóbulo principal y máximo local.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: los puntos del lóbulo principal de un tono deben dar la fase
+ * del tono, no solo su pico.
  */
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <complex>
 #include <cstddef>
@@ -190,6 +197,59 @@ TEST(TriggerPhase, WrapsToTheHalfOpenInterval) {
   EXPECT_DOUBLE_EQ(dsp::wrap_degrees(-190.0), 170.0);
   EXPECT_DOUBLE_EQ(dsp::wrap_degrees(359.0), -1.0);
   EXPECT_DOUBLE_EQ(dsp::wrap_degrees(0.0), 0.0);
+}
+
+TEST(TriggerPhase, LocalPeakClimbsToTheLobe) {
+  const std::vector<cf> values{{1, 0}, {2, 0}, {5, 0}, {3, 0}, {1, 0}, {4, 0}};
+  EXPECT_EQ(dsp::local_peak(values, 0), 2U);
+  EXPECT_EQ(dsp::local_peak(values, 3), 2U);
+  EXPECT_EQ(dsp::local_peak(values, 2), 2U);
+  EXPECT_EQ(dsp::local_peak(values, 5), 5U) << "the last point is a peak";
+}
+
+// With a wide view (cells of 24 Hz) the main lobe of a tone spans several
+// cells; all of them must give the phase of the tone at the trigger, not
+// only the peak (refining at each point gave -135 to +170 degrees for a
+// tone whose phase is -90).
+TEST(TriggerPhase, MainLobeGivesThePhaseOfTheTone) {
+  const double fs = 48000.0;
+  dsp::frequency_view v;
+  v.width = 1000;
+  v.high_frequency = fs / 2.0;
+  const dsp::frequency_grid grid{v, fs};
+  const std::size_t n =
+      instruments::spectrum_analyzer_policy::timing_for(grid).window_length;
+  dsp::spectrum_estimator estimator{grid, n};
+  const double offset = -0.5;  // trigger half a sample before the window
+  std::vector<float> x(n);
+  for (std::size_t k = 0; k < n; ++k) {
+    // sin(w (t - p)) is cos at -90 degrees at the trigger p.
+    x[k] = static_cast<float>(
+        0.1 *
+        std::sin(2.0 * PI * 500.0 * (static_cast<double>(k) - offset) / fs));
+  }
+  std::vector<cf> fine(estimator.plan().size());
+  std::vector<cf> cells(grid.size());
+  std::vector<std::size_t> peaks(grid.size());
+  std::vector<float> phases(grid.size());
+  estimator.compute(x, fine);
+  dsp::cell_peaks(fine, estimator.plan().cell_offsets(), cells, peaks);
+  dsp::trigger_phases(fine, estimator.plan().frequencies(), peaks,
+                      {fs, n, offset}, phases);
+  float top = 0.0F;
+  for (const cf c : cells) {
+    top = std::max(top, std::abs(c));
+  }
+  std::size_t checked = 0;
+  for (std::size_t k = 0; k < cells.size(); ++k) {
+    // The main lobe of the Blackman, above its -58 dB side lobes.
+    if (std::abs(cells[k]) < top * 0.002F) {  // -54 dB
+      continue;
+    }
+    ++checked;
+    EXPECT_LT(angle_error(phases[k], -90.0), 1.0) << grid.points()[k] << " Hz";
+  }
+  EXPECT_GE(checked, 4U) << "the lobe spans several cells";
 }
 
 }  // namespace
