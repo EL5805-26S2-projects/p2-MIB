@@ -3,6 +3,11 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #33 (M3-03), ver include/instruments/response_estimator.h.
+ *
+ * Modificación: ventanas posteriores a un instante y promedio asentado.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #36 (M3-06), ver include/instruments/response_estimator.h.
  */
 
 /**
@@ -60,8 +65,10 @@ void response_estimator::rebuild(const dsp::frequency_grid& grid) {
   y_.resize(fine);
   h_.resize(fine);
   nearest_fine_points(grid, estimator_->plan(), nearest_);
-  average_.resize(fine, spectrum_analyzer_policy::RESPONSE_MEMORY_SECONDS /
-                            timing_.hop_seconds);
+  const double memory =
+      spectrum_analyzer_policy::RESPONSE_MEMORY_SECONDS / timing_.hop_seconds;
+  average_.resize(fine, memory);
+  memory_windows_ = static_cast<std::size_t>(std::ceil(memory));
   last_end_.reset();
 }
 
@@ -80,14 +87,14 @@ void response_estimator::reset() noexcept {
  */
 std::size_t response_estimator::catch_up(const dsp::sample_history& a,
                                          const dsp::sample_history& b,
-                                         index_type end) {
+                                         index_type end, index_type first) {
   if (!estimator_) {
     return 0;
   }
   const auto n = static_cast<index_type>(timing_.window_length);
   const auto hop = static_cast<index_type>(timing_.hop_length);
   index_type next =
-      round_up(std::max(a.begin_index(), b.begin_index()) + n, hop);
+      round_up(std::max({a.begin_index(), b.begin_index(), first}) + n, hop);
   if (last_end_) {
     next = std::max(next, *last_end_ + hop);
   }

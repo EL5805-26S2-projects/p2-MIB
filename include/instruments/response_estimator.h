@@ -8,6 +8,13 @@
  * (una responsabilidad por clase); la ventana mínima de 0,5 s, el
  * promedio de unos 2 s y la puesta al día en render() los eligió Isaac a
  * partir de las mediciones presentadas.
+ *
+ * Modificación: ventanas posteriores a un instante y promedio asentado.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #36 (M3-06): con disparo, H promedia todas las ventanas que
+ * empiezan después del disparo, y el modo único espera a que el promedio
+ * se asiente; con una sola ventana el error llegaba a 19 dB.
  */
 
 /**
@@ -50,12 +57,14 @@ namespace instruments {
  * gives 205 degrees over 24 Hz), so the phase must be taken at the point
  * itself.
  *
- * Untriggered, catch_up() averages every window that ends at a multiple
- * of the hop, from the last one averaged up to the newest sample, skipping
- * those no longer in the history.  So H does not depend on how often
- * render() is called nor on how the samples were split into push() calls.
- * Triggered, the analyzer adds only the windows after a trigger event with
- * add_window() (FR-15).
+ * catch_up() averages every window that ends at a multiple of the hop,
+ * from the last one averaged up to the newest sample, skipping those no
+ * longer in the history.  So H does not depend on how often render() is
+ * called nor on how the samples were split into push() calls.  Triggered,
+ * the analyzer passes the first sample after the trigger event, and only
+ * windows that start there or later are averaged (FR-15).  settled() says
+ * when the average holds as many windows as its memory, which is when the
+ * single mode hands over its frame.
  *
  * The phase of H compares B with A, so it needs no trigger (FR-14).
  * rebuild() allocates; the other calls do not.  Not thread safe.
@@ -76,13 +85,16 @@ class response_estimator {
 
   /**
    * @brief Averages the pending windows ending at most at @p end.
-   * @param a    History of channel A.
-   * @param b    History of channel B, aligned with @p a.
-   * @param end  One past the newest sample to use.
+   * @param a      History of channel A.
+   * @param b      History of channel B, aligned with @p a.
+   * @param end    One past the newest sample to use.
+   * @param first  Earliest first sample of a window (e.g. the sample after
+   *               a trigger event); 0 for any.
    * @return Windows added.
    */
   std::size_t catch_up(const dsp::sample_history& a,
-                       const dsp::sample_history& b, index_type end);
+                       const dsp::sample_history& b, index_type end,
+                       index_type first = 0);
 
   /**
    * @brief Averages the window [end - N, end).
@@ -114,6 +126,12 @@ class response_estimator {
     return average_.count();
   }
 
+  /// @brief Whether the average holds as many windows as its memory
+  ///        (spectrum_analyzer_policy::RESPONSE_MEMORY_SECONDS).
+  [[nodiscard]] bool settled() const noexcept {
+    return count() >= memory_windows_;
+  }
+
  private:
   spectrum_analyzer_policy::timing timing_{};
   std::optional<dsp::spectrum_estimator> estimator_;
@@ -127,6 +145,8 @@ class response_estimator {
   dsp::cross_spectrum_average average_;
   /// End of the last window averaged by catch_up(); none after a reset.
   std::optional<index_type> last_end_;
+  /// Windows in the memory of the average.
+  std::size_t memory_windows_ = 1;
 };
 
 }  // namespace instruments

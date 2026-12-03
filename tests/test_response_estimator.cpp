@@ -5,6 +5,13 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #33 (M3-03): plan de pruebas acordado antes de implementar.
+ *
+ * Modificación: ventanas desde un instante y promedio asentado.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #36 (M3-06): H con disparo promedia solo las ventanas que
+ * empiezan después del disparo, y el modo único espera el promedio
+ * asentado.
  */
 
 #include <gtest/gtest.h>
@@ -141,6 +148,48 @@ TEST(ResponseEstimator, ResetStartsAgain) {
   EXPECT_EQ(h.count(), 0U);
   // The windows still in the history are averaged again.
   EXPECT_GT(h.catch_up(hist.a, hist.b, hist.a.end_index()), 0U);
+}
+
+TEST(ResponseEstimator, WindowsStartAtTheGivenSample) {
+  response_estimator from_start;
+  response_estimator later;
+  from_start.rebuild(grid(0.0, FS / 2.0));
+  later.rebuild(grid(0.0, FS / 2.0));
+  histories hist;
+  const auto x = noise(static_cast<std::size_t>(1.5 * FS), 6);
+  hist.push(x, x);
+  const auto all = from_start.catch_up(hist.a, hist.b, hist.a.end_index());
+  const auto start = static_cast<response_estimator::index_type>(0.5 * FS);
+  const auto after = later.catch_up(hist.a, hist.b, hist.a.end_index(), start);
+  // Windows end at multiples of the hop; those starting before start are
+  // left out.
+  const auto hop = static_cast<std::size_t>(later.hop_length());
+  EXPECT_LT(after, all);
+  EXPECT_NEAR(static_cast<double>(all - after),
+              static_cast<double>(start) / static_cast<double>(hop), 1.0);
+}
+
+TEST(ResponseEstimator, SettlesAfterItsMemory) {
+  response_estimator h;
+  h.rebuild(grid(0.0, FS / 2.0));
+  histories hist;
+  // One window per hop of RESPONSE_MEMORY_SECONDS: 2 s / 50 ms = 40.
+  const auto memory =
+      static_cast<std::size_t>(std::ceil(policy::RESPONSE_MEMORY_SECONDS * FS /
+                                         static_cast<double>(h.hop_length())));
+  const auto x = noise(static_cast<std::size_t>(4.0 * FS), 7);
+  for (std::size_t i = 0; i < x.size(); i += h.hop_length()) {
+    const auto block = std::span<const float>(x).subspan(
+        i, std::min(h.hop_length(), x.size() - i));
+    hist.push(block, block);
+    h.catch_up(hist.a, hist.b, hist.a.end_index());
+    ASSERT_EQ(h.settled(), h.count() >= memory) << h.count() << " windows";
+    if (h.settled()) {
+      EXPECT_EQ(h.count(), memory) << "settles at the first full memory";
+      return;
+    }
+  }
+  FAIL() << "never settled";
 }
 
 }  // namespace

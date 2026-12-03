@@ -144,6 +144,15 @@ después del encabezado de licencia original, que no se altera.
     La IA verificó el dibujo con capturas de la GUI renderizada sin
     pantalla; la prueba manual en la aplicación la hago antes de integrar.
 
+  Pruebas de aceptación de la fase y de H (Claude Opus 5.5, Anthropic)
+    La IA comparó lo que pide el M3-06 con las pruebas existentes y midió
+    H con el disparo activo, donde el modo único entregaba H de una sola
+    ventana (19 dB de error). Elegí corregirlo en el mismo PR, con H
+    promediando todas las ventanas posteriores al disparo, y ampliar las
+    mallas de NFR-13 y NFR-14 a cinco F_s, P de 500 a 2000, los modos de
+    disparo y un FIR con banda de rechazo. Validé los resúmenes (NFR-13
+    158 de 162, NFR-14 45 de 45) y las pruebas con ASan y UBSan.
+
 --------------------------------------------------------------------------------
 4. CÓDIGO REUTILIZADO DE TRABAJOS ANTERIORES
 --------------------------------------------------------------------------------
@@ -330,6 +339,14 @@ después del encabezado de licencia original, que no se altera.
     fuente, pendiente y nivel pasan a trigger_condition_form sin cambiar
     widgets, textos ni señales), doc/analizador/06-interfaz-grafica.md,
     meson.build
+    Pruebas de aceptación de la fase y de H, y corrección de H con disparo
+    (Claude Opus 5.5; guiado por Isaac Vanderlucht):
+    Modificaciones: include/instruments/response_estimator.h,
+    src/instruments/response_estimator.cpp,
+    include/instruments/mib_spectrum_analyzer.h,
+    src/instruments/mib_spectrum_analyzer.cpp,
+    tests/test_response_estimator.cpp, tests/test_spectrum_phase.cpp,
+    tests/test_spectrum_response.cpp, tests/test_spectrum_trigger_analysis.cpp
 
   M4 a M6: <se agrega al cerrar cada milestone.>
 
