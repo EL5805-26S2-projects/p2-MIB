@@ -63,17 +63,35 @@ teórica](04-respuesta-teorica.md)).
 
 ## Prueba manual en la aplicación
 
-Lista del PR #93, a registrar al hacerla:
+La primera prueba, con un tono de 500 Hz en el micrófono, mostró la fase
+del ruido tapando la del tono; de ahí salieron el rango de "Fase visible" y
+la frecuencia refinada en el máximo del lóbulo (PR #96). La prueba
+completa se repitió el 3 de diciembre de 2026 con `pds_spec --pipewire`,
+el micrófono y archivos de 10 minutos de un tono de 1 kHz (0,5 FS) y de
+ruido blanco:
 
-- [ ] X y Y sin disparo: la fase está oculta y aparece el aviso.
-- [ ] X con disparo normal y una senoidal: la fase en el pico es estable y
-  el título dice "Disparado".
-- [ ] Modo único: el cuadro se congela; "Rearmar" toma uno nuevo; el botón
-  está desactivado en los otros modos.
-- [ ] H con el ecualizador activo y no plano: magnitud en dB y en veces, y
-  fase, con y sin disparo.
-- [ ] Osciloscopio: fuente, pendiente y nivel del disparo funcionan igual
-  que antes.
+- [x] X y Y sin disparo: la fase está oculta y aparece el aviso.
+- [x] X con disparo normal y el tono: un solo trazo plano en −90° con nivel
+  0, y en −60° con nivel 0,25 FS (−arccos(0,25/0,5)); con el micrófono y un
+  tono de 500 Hz ya no aparece la fase del ruido.
+- [x] "Fase visible": con 20 dB solo queda la punta del tono; con 80 dB
+  aparecen trazos cerca de 1 kHz, los lóbulos laterales de la Blackman
+  (desde −58 dB). El ruido de cuantización del archivo de 16 bits queda
+  fuera incluso de 80 dB.
+- [x] Modo único: el cuadro se congela (0 cuadros/s), "Rearmar" toma uno
+  nuevo, y el botón está desactivado en los otros modos.
+- [x] H con la ruta plana y ruido blanco: plana en 0 dB y en 0°, con
+  unidades dB y ×; con el volumen en −24 dB queda plana en −24 dB en unos
+  10 s (ver la constante de tiempo en [Respuesta en
+  frecuencia](03-respuesta-en-frecuencia.md#cuántas-ventanas-se-promedian));
+  con disparo normal sigue entregando cuadros y en modo único se congela a
+  los 2 s.
+- [x] Osciloscopio: fuente, pendiente y nivel del disparo funcionan igual
+  que antes en los cuatro modos.
+
+H con el ecualizador no plano en la aplicación queda para cuando la ruta
+tenga controles en la GUI (M5-01); mientras tanto, la comparación con la
+respuesta teórica está en `test_equalizer_design.cpp`.
 
 ## Cómo reproducir
 

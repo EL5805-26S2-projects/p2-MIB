@@ -84,8 +84,20 @@ $$
 - Después es un **promedio exponencial** con memoria de unas M ventanas,
   para que H siga un cambio de la ruta (el usuario mueve el ecualizador).
 - M = 2 s / avance = **40 ventanas** de 0,5 s, que cubren 2,5 s de señal.
-  Converge mucho antes de los 5 s de NFR-14, y un cambio del ecualizador se
-  ve en unos 2 s.
+  Converge mucho antes de los 5 s de NFR-14.
+
+Los 2 s son una **constante de tiempo**, no el tiempo de asentamiento.
+Después de un cambio de la ruta de ganancia g₀ a g₁, lo que queda del valor
+viejo decae como e^{−t/2 s}:
+
+$$
+|H|(t) \approx g_1 + (g_0 - g_1)\,e^{-t/2\,\text{s}}
+$$
+
+Un cambio pequeño se ve enseguida, pero uno grande tarda varias constantes
+de tiempo en quedar dentro de 1 dB: unos 5 s para 6 dB y unos 10 s para
+24 dB. En la prueba manual, al bajar el volumen a −24 dB, |H| quedó plana
+en −24 dB en unos 10 s, como predice la fórmula.
 
 Un promedio acumulado (que solo se reinicia al reconfigurar) sería un poco
 más exacto con señales estacionarias, pero no reaccionaría a cambios de la
@@ -146,7 +158,11 @@ Un cambio de cantidad o de modo de disparo reinicia el promedio, y
   de 50 ms); las primeras forman un promedio simple y después es
   exponencial.
 - **¿Por qué exponencial y no acumulado?** Para que H siga los cambios de la
-  ruta en unos 2 s.
+  ruta; con una constante de tiempo de 2 s, un cambio de 24 dB se asienta
+  en unos 10 s.
+- **¿Por qué tarda 10 s en asentarse si la memoria es de 2 s?** Porque 2 s
+  es la constante de tiempo: lo viejo se reduce a un 37 % cada 2 s, y para
+  que un cambio de 24 dB quede dentro de 1 dB hacen falta casi 5 de ellas.
 - **¿Por qué H no usa el máximo de la celda?** Porque H es suave y su fase
   cambia rápido con un retardo; se toma el punto fino más cercano a cada
   frecuencia.
