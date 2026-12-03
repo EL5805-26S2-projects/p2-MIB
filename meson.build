@@ -215,6 +215,8 @@ instrument_sources = files(
   'src/instruments/scope_trace_builder.cpp',
   'src/instruments/scope_trigger.cpp',
   'src/instruments/scope_autoscaler.cpp',
+  'src/instruments/spectrum_trigger.cpp',
+  'src/instruments/spectrum_frame_gate.cpp',
 )
 
 # Application glue — no Qt either: the processing path and the instrument
@@ -307,6 +309,8 @@ if gtest.found()
     'tests/test_spectrum_analyzer_policy.cpp',
     'tests/test_spectrum_frames.cpp',
     'tests/test_spectrum_analyzer.cpp',
+    'tests/test_spectrum_trigger.cpp',
+    'tests/test_spectrum_trigger_analysis.cpp',
     'tests/test_instrument_link.cpp',
     'tests/test_magnitude_scale.cpp',
     'tests/test_frequency_navigation.cpp',

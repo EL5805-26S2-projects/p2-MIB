@@ -13,6 +13,12 @@
  * al reconfigurar, solo los canales que pide la cantidad y sin H ni
  * disparo hasta M3: decisiones 1 a 6 de #26, elegidas por Isaac a partir
  * de alternativas presentadas.
+ *
+ * Modificación: disparador en los modos normal y único.
+ * Generado por: Big Pickle (OpenCode)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #31 (FR-15): componer spectrum_frame_gate con el analizador
+ * sin cambiar su ruta inactiva ni la interfaz de instruments.
  */
 
 /**
@@ -34,6 +40,7 @@
 #include "dsp/spectrum_estimator.h"
 #include "instruments/spectrum_analyzer.h"
 #include "instruments/spectrum_analyzer_policy.h"
+#include "instruments/spectrum_frame_gate.h"
 
 namespace instruments {
 
@@ -62,6 +69,11 @@ namespace instruments {
  * normal and single behave as off, rearm() does nothing, and every frame
  * has phase 0, phase_valid = false and triggered = false.
  *
+ * The paragraph above describes M2.  Issue #31 implements the trigger part
+ * of M3: the modes normal and single produce frames only from a window
+ * after a trigger event, rearm() waits for the next event in single mode,
+ * and triggered frames say so; the response H still gives no frame.
+ *
  * DESIGN LORE: Frames end at multiples of the hop, not at the newest
  * sample, so they do not depend on how the samples are split into push()
  * calls: the evaluation harness and the application see the same frames,
@@ -80,6 +92,13 @@ class mib_spectrum_analyzer final : public spectrum_analyzer {
   bool render(spectrum_frame& frame) override;
   void rearm() override;
 
+  /// @brief Position of the trigger of the last frame handed over, in
+  ///        samples (index + fraction), or no value when that frame was not
+  ///        triggered.
+  [[nodiscard]] std::optional<double> trigger_position() const noexcept {
+    return last_trigger_position_;
+  }
+
  private:
   /// Index into history_ of each channel.
   static constexpr std::size_t CHANNEL_A = 0;
@@ -93,6 +112,9 @@ class mib_spectrum_analyzer final : public spectrum_analyzer {
   /// ends at sample @p end.
   void compute_channel(std::size_t channel, dsp::sample_history::index_type end,
                        std::vector<spectrum_point>& points);
+
+  /// Fills @p frame from the next window of the trigger gate.
+  bool render_triggered(spectrum_frame& frame);
 
   double sample_rate_ = 0.0;
   spectrum_settings settings_;
@@ -110,6 +132,11 @@ class mib_spectrum_analyzer final : public spectrum_analyzer {
   std::optional<dsp::sample_history::index_type> last_end_;
   /// True when the settings changed since the last frame handed over.
   bool dirty_ = true;
+
+  /// Trigger state machine and frame gating (FR-15).
+  spectrum_frame_gate gate_;
+  /// Position of the trigger of the last triggered frame.
+  std::optional<double> last_trigger_position_;
 };
 
 }  // namespace instruments
