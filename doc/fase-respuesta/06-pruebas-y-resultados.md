@@ -63,17 +63,27 @@ teórica](04-respuesta-teorica.md)).
 
 ## Prueba manual en la aplicación
 
-Lista del PR #93, a registrar al hacerla:
+La primera prueba, con un tono de 500 Hz en el micrófono, mostró la fase
+del ruido tapando la del tono; de ahí salieron el rango de "Fase visible" y
+la frecuencia refinada en el máximo del lóbulo. Lista, a registrar al
+repetirla:
 
 - [ ] X y Y sin disparo: la fase está oculta y aparece el aviso.
-- [ ] X con disparo normal y una senoidal: la fase en el pico es estable y
-  el título dice "Disparado".
+- [ ] X con disparo normal y un tono: un solo trazo plano en el tono, cerca
+  de −90° con nivel 0; con nivel 0,25 FS y un tono de 0,5 FS, cerca de
+  −60°.
+- [ ] "Fase visible": con 80 dB reaparece la fase del ruido; con 20 dB solo
+  queda la punta del tono.
 - [ ] Modo único: el cuadro se congela; "Rearmar" toma uno nuevo; el botón
   está desactivado en los otros modos.
-- [ ] H con el ecualizador activo y no plano: magnitud en dB y en veces, y
-  fase, con y sin disparo.
+- [ ] H con la ruta plana y ruido blanco: magnitud en la ganancia del
+  volumen, en dB y en veces, y fase cerca de 0°, con y sin disparo.
 - [ ] Osciloscopio: fuente, pendiente y nivel del disparo funcionan igual
   que antes.
+
+H con el ecualizador no plano en la aplicación queda para cuando la ruta
+tenga controles en la GUI (M5-01); mientras tanto, la comparación con la
+respuesta teórica está en `test_equalizer_design.cpp`.
 
 ## Cómo reproducir
 
