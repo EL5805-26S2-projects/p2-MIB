@@ -34,6 +34,11 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #32 (M3-02), ver include/instruments/mib_spectrum_analyzer.h.
+ *
+ * Modificación: respuesta en frecuencia H de la ruta.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #33 (M3-03), ver include/instruments/mib_spectrum_analyzer.h.
  */
 
 /**
@@ -84,7 +89,14 @@ void mib_spectrum_analyzer::prepare(double sample_rate) {
 
 void mib_spectrum_analyzer::configure(const spectrum_settings& settings) {
   const bool new_view = view_of(settings) != view_of(settings_);
+  // A triggered H must average only windows after trigger events (FR-15),
+  // and a new quantity starts a new measurement.
+  const bool new_measurement = settings.quantity != settings_.quantity ||
+                               settings.trigger_mode != settings_.trigger_mode;
   settings_ = settings;
+  if (new_measurement) {
+    response_.reset();
+  }
   if (sample_rate_ > 0.0 && (new_view || !estimator_)) {
     rebuild();
   }
@@ -107,14 +119,16 @@ void mib_spectrum_analyzer::push(std::span<const float> a,
 }
 
 bool mib_spectrum_analyzer::render(spectrum_frame& frame) {
-  // H needs milestone M3 (FR-11); until then it gives no frame.
-  if (!estimator_ || settings_.quantity == spectrum_quantity::response) {
+  if (!estimator_) {
     return false;
   }
   // Trigger modes normal and single (FR-15): frames only from a window
   // that starts after a trigger event.  The off path below is untouched.
   if (settings_.trigger_mode != spectrum_trigger_mode::off) {
     return render_triggered(frame);
+  }
+  if (settings_.quantity == spectrum_quantity::response) {
+    return render_response(frame);
   }
   // Newest multiple of the hop: frames do not depend on how the samples
   // were split into push() calls.
@@ -169,9 +183,10 @@ void mib_spectrum_analyzer::rearm() {
  * @return True if a triggered window was complete and computed.
  */
 bool mib_spectrum_analyzer::render_triggered(spectrum_frame& frame) {
-  const auto window =
-      gate_.next(history_[CHANNEL_A].begin_index(),
-                 history_[CHANNEL_A].end_index(), timing_.window_length);
+  const bool response = settings_.quantity == spectrum_quantity::response;
+  const auto window = gate_.next(
+      history_[CHANNEL_A].begin_index(), history_[CHANNEL_A].end_index(),
+      response ? response_.window_length() : timing_.window_length);
   if (!window) {
     return false;
   }
@@ -190,13 +205,43 @@ bool mib_spectrum_analyzer::render_triggered(spectrum_frame& frame) {
       compute_channel(CHANNEL_B, window->end, frame.output_points, trigger);
       break;
     case spectrum_quantity::response:
-      return false;  // H is still pending in a later milestone
+      response_.add_window(history_[CHANNEL_A], history_[CHANNEL_B],
+                           window->end);
+      fill_response(frame);
+      break;
   }
   // Both channels refer their phase to the same trigger instant (FR-14).
   frame.phase_valid = true;
   frame.triggered = true;
   last_trigger_position_ = trigger;
   return true;
+}
+
+/**
+ * @brief Averages the pending windows of H and hands over a frame when
+ *        new ones came in or the settings changed.
+ *
+ * @param frame  Filled when the function returns true.
+ * @return True if a frame was handed over.
+ */
+bool mib_spectrum_analyzer::render_response(spectrum_frame& frame) {
+  const std::size_t added =
+      response_.catch_up(history_[CHANNEL_A], history_[CHANNEL_B],
+                         history_[CHANNEL_A].end_index());
+  if (response_.count() == 0 || (added == 0 && !dirty_)) {
+    return false;
+  }
+  fill_response(frame);
+  frame.triggered = false;
+  dirty_ = false;
+  return true;
+}
+
+/// @brief H on the points of the view; its phase needs no trigger (FR-14).
+void mib_spectrum_analyzer::fill_response(spectrum_frame& frame) {
+  response_.fill(grid_->points(), frame.points);
+  frame.output_points.clear();
+  frame.phase_valid = true;
 }
 
 /**
@@ -236,6 +281,7 @@ void mib_spectrum_analyzer::rebuild() {
   cells_.resize(grid_->size());
   peaks_.resize(grid_->size());
   phases_.assign(grid_->size(), 0.0F);
+  response_.rebuild(*grid_);
 }
 
 void mib_spectrum_analyzer::compute_channel(std::size_t channel, index_type end,

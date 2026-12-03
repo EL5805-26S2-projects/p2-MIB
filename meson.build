@@ -184,6 +184,7 @@ dsp_sources = files(
   'src/dsp/cell_peaks.cpp',
   'src/dsp/spectrum_estimator.cpp',
   'src/dsp/trigger_phase.cpp',
+  'src/dsp/cross_spectrum_average.cpp',
   # Capture of channels A and B for the instrument thread.
   'src/acquisition/frame_queue.cpp', 
   'src/acquisition/capture_taps.cpp',     
@@ -217,6 +218,7 @@ instrument_sources = files(
   'src/instruments/scope_trigger.cpp',
   'src/instruments/scope_autoscaler.cpp',
   'src/instruments/spectrum_frame_gate.cpp',
+  'src/instruments/response_estimator.cpp',
 )
 
 # Application glue — no Qt either: the processing path and the instrument
@@ -307,12 +309,15 @@ if gtest.found()
     'tests/test_cell_peaks.cpp',
     'tests/test_spectrum_estimator.cpp',
     'tests/test_trigger_phase.cpp',
+    'tests/test_cross_spectrum_average.cpp',
     'tests/test_spectrum_analyzer_policy.cpp',
     'tests/test_spectrum_frames.cpp',
     'tests/test_spectrum_analyzer.cpp',
     'tests/test_spectrum_frame_gate.cpp',
     'tests/test_spectrum_trigger_analysis.cpp',
     'tests/test_spectrum_phase.cpp',
+    'tests/test_response_estimator.cpp',
+    'tests/test_spectrum_response.cpp',
     'tests/test_instrument_link.cpp',
     'tests/test_magnitude_scale.cpp',
     'tests/test_frequency_navigation.cpp',
