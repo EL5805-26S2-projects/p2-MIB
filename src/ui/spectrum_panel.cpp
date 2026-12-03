@@ -13,6 +13,12 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #34 (M3-04), ver include/ui/spectrum_panel.h.
+ *
+ * Modificación: rango de la fase visible bajo el pico.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: el panel lleva el rango elegido en los controles de magnitud
+ * a la gráfica de fase.
  */
 
 /**
@@ -100,6 +106,8 @@ spectrum_panel::spectrum_panel(std::shared_ptr<app::spectrum_link> link,
             view_->set_magnitude_scale(scale_);
             phase_->set_magnitude_scale(scale_);
           });
+  connect(magnitude_, &spectrum_magnitude_controls::phase_range_changed, phase_,
+          [this](double range_db) { phase_->set_phase_range(range_db); });
   connect(trigger_, &spectrum_trigger_controls::trigger_changed, this,
           [this](instruments::spectrum_trigger_mode mode,
                  const instruments::trigger_condition& condition) {

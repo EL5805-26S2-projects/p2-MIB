@@ -7,6 +7,12 @@
  * Razón guía: #34 (M3-04, FR-14). Una clase propia para la fase, con las
  * reglas sin Qt en app::phase_display; comparte el eje de frecuencia y el
  * cuadro con gui::spectrum_view.
+ *
+ * Modificación: rango de la fase visible bajo el pico.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: la gráfica dibuja la fase dentro del rango elegido bajo el pico
+ * de cada curva, ver app::phase_display.
  */
 
 /**
@@ -49,8 +55,8 @@ class spectrum_view;
  *   active); otherwise the curves are hidden and a notice says that the
  *   phase needs the trigger.
  * - Each curve in its channel's colour, cut where the phase wraps and
- *   blanked where the magnitude is below the magnitude graph
- *   (app::phase_runs()).
+ *   blanked where the magnitude is below the magnitude graph or more than
+ *   the chosen range below the peak of its curve (app::phase_runs()).
  */
 class spectrum_phase_view final : public QWidget {
  public:
@@ -66,6 +72,9 @@ class spectrum_phase_view final : public QWidget {
 
   /// @brief Magnitude scale, whose bottom edge blanks the phase.
   void set_magnitude_scale(const app::magnitude_scale& scale);
+
+  /// @brief Range below the peak of each curve whose phase is drawn, in dB.
+  void set_phase_range(double range_db);
 
  protected:
   void paintEvent(QPaintEvent* event) override;
@@ -85,6 +94,7 @@ class spectrum_phase_view final : public QWidget {
   const spectrum_view& magnitude_;
   instruments::spectrum_settings settings_;
   app::magnitude_scale scale_;
+  double range_db_ = app::DEFAULT_PHASE_RANGE_DB;
   /// Runs of the curve and its vertices, reused between paints.
   std::vector<app::phase_run> runs_;
   QPolygonF polyline_;

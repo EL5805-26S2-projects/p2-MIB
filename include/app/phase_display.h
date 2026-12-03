@@ -8,6 +8,14 @@
  * Razón guía: #34 (M3-04, FR-13, FR-14). Separar de la GUI lo que se puede
  * probar sin Qt, como en M2 (app::magnitude_scale); el blanqueo de la fase
  * bajo el borde inferior de la magnitud lo eligió Isaac.
+ *
+ * Modificación: blanqueo relativo al pico de cada curva, con rango
+ * elegible.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: Con un micrófono el ruido queda sobre el borde inferior de la
+ * escala y su fase aleatoria tapaba la del tono; Isaac pidió que el rango
+ * bajo el pico se elija entre 20, 40, 60 y 80 dB, con 40 dB por defecto.
  */
 
 /**
@@ -18,6 +26,7 @@
 #ifndef APP_PHASE_DISPLAY_H
 #define APP_PHASE_DISPLAY_H
 
+#include <array>
 #include <cstddef>
 #include <span>
 #include <string_view>
@@ -32,6 +41,13 @@ namespace app {
 inline constexpr int PHASE_DIVISIONS = 8;
 /// @brief Degrees per division of the phase graph.
 inline constexpr double DEGREES_PER_DIVISION = 45.0;
+/// @brief Ranges below the peak of a curve in which its phase is drawn,
+///        in dB, as offered by the GUI.
+inline constexpr std::array<double, 4> PHASE_RANGES_DB{20.0, 40.0, 60.0, 80.0};
+/// @brief Default range: a tone with microphone noise about 60 dB below
+///        shows its phase alone, and H through the equalizer (gains of
+///        -12 to +12 dB) shows all of it.
+inline constexpr double DEFAULT_PHASE_RANGE_DB = 40.0;
 
 /// @brief Height of @p degrees on the phase graph, from 0 (-180) to 1
 ///        (180); linear angular axis (FR-14).
@@ -57,18 +73,24 @@ struct phase_run {
  * @brief Splits a spectrum into the runs of its phase curve.
  *
  * @details
- * A point is left out when its magnitude is zero or below the bottom edge
- * of the magnitude graph: there the phase is that of noise.  A run also
+ * A point is left out (blanked) when its magnitude is zero, below the
+ * bottom edge of the magnitude graph, or more than @p range_db below the
+ * largest magnitude of @p points: there the phase is that of noise or
+ * leakage, random from frame to frame, and it would bury the phase of the
+ * components that matter.  The range is relative to each curve, so H
+ * (around 0 dB) and X of a quiet signal are treated alike.  A run also
  * ends where two consecutive phases differ by more than 180 degrees,
  * which is a wrap from -180 to 180 and not a real change, so no line
  * crosses the whole graph.
  *
- * @param points  The spectrum.
- * @param scale   Magnitude scale on screen (its bottom edge blanks).
- * @param runs    Receives the runs, in order.
+ * @param points    The spectrum.
+ * @param scale     Magnitude scale on screen (its bottom edge blanks).
+ * @param range_db  Range below the peak that is drawn, in dB.
+ * @param runs      Receives the runs, in order.
  */
 void phase_runs(std::span<const instruments::spectrum_point> points,
-                const magnitude_scale& scale, std::vector<phase_run>& runs);
+                const magnitude_scale& scale, double range_db,
+                std::vector<phase_run>& runs);
 
 /**
  * @brief Unit of the magnitude axis: dBFS or FS for X and Y, dB or a gain

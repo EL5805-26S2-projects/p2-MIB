@@ -8,6 +8,12 @@
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #34 (M3-04, FR-13): con la cantidad H la referencia y el
  * borde superior se rotulan como ganancia (dB y veces).
+ *
+ * Modificación: rango de la fase visible bajo el pico.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: el usuario elige entre 20, 40, 60 y 80 dB bajo el pico cuánto
+ * de la fase se dibuja (40 dB por defecto), ver app::phase_display.
  */
 
 /**
@@ -75,6 +81,16 @@ spectrum_magnitude_controls::spectrum_magnitude_controls(QWidget* parent)
   autoscale_ = new QPushButton(tr("Autoescala"), this);
   form->addRow(autoscale_);
 
+  phase_range_ = new QComboBox(this);
+  for (const double range : app::PHASE_RANGES_DB) {
+    phase_range_->addItem(tr("%1 dB bajo el pico").arg(range), range);
+  }
+  phase_range_->setCurrentIndex(
+      phase_range_->findData(app::DEFAULT_PHASE_RANGE_DB));
+  phase_range_->setToolTip(
+      tr("La fase de los puntos más débiles es ruido y no se dibuja"));
+  form->addRow(tr("Fase visible"), phase_range_);
+
   connect(units_, &QComboBox::currentIndexChanged, this, [this] { notify(); });
   connect(reference_, &QDoubleSpinBox::valueChanged, this,
           [this] { notify(); });
@@ -84,6 +100,9 @@ spectrum_magnitude_controls::spectrum_magnitude_controls(QWidget* parent)
           [this] { notify(); });
   connect(autoscale_, &QPushButton::clicked, this,
           &spectrum_magnitude_controls::autoscale_requested);
+  connect(phase_range_, &QComboBox::currentIndexChanged, this, [this] {
+    emit phase_range_changed(phase_range_->currentData().toDouble());
+  });
 
   set_scale(app::magnitude_scale{});
 }
