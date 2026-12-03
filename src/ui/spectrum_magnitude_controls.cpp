@@ -2,7 +2,12 @@
  *
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
- * Razón guía: #27 (M2-06), ver include/ui/spectrum_magnitude_controls.h.
+ * Razón guía: #27 (M2-06), ver include/ui/spectrum_magnitude_controls.h. *
+ * Modificación: unidades de H.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #34 (M3-04, FR-13): con la cantidad H la referencia y el
+ * borde superior se rotulan como ganancia (dB y veces).
  */
 
 /**
@@ -18,7 +23,9 @@
 #include <QFormLayout>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <string_view>
 
+#include "app/phase_display.h"
 #include "ui/scale_selector.h"
 
 namespace gui {
@@ -79,6 +86,18 @@ spectrum_magnitude_controls::spectrum_magnitude_controls(QWidget* parent)
           &spectrum_magnitude_controls::autoscale_requested);
 
   set_scale(app::magnitude_scale{});
+}
+
+/// @details The suffixes come from app::magnitude_unit(), as the display's.
+void spectrum_magnitude_controls::set_quantity(
+    instruments::spectrum_quantity quantity) {
+  const auto suffix = [quantity](bool decibels) {
+    const std::string_view unit = app::magnitude_unit(decibels, quantity);
+    return QLatin1Char(' ') +
+           QString::fromUtf8(unit.data(), static_cast<qsizetype>(unit.size()));
+  };
+  reference_->setSuffix(suffix(true));
+  linear_top_->setSuffix(suffix(false));
 }
 
 void spectrum_magnitude_controls::set_scale(const app::magnitude_scale& scale) {

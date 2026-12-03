@@ -8,6 +8,11 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #28 (M2-07), ver include/ui/spectrum_panel.h.
+ *
+ * Modificación: gráfica de fase y controles de disparo.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #34 (M3-04), ver include/ui/spectrum_panel.h.
  */
 
 /**
@@ -25,6 +30,8 @@
 #include "dsp/frequency_grid.h"
 #include "ui/spectrum_frequency_controls.h"
 #include "ui/spectrum_magnitude_controls.h"
+#include "ui/spectrum_phase_view.h"
+#include "ui/spectrum_trigger_controls.h"
 #include "ui/spectrum_view.h"
 
 namespace gui {
@@ -47,17 +54,21 @@ spectrum_panel::spectrum_panel(std::shared_ptr<app::spectrum_link> link,
                                double sample_rate, QWidget* parent)
     : QWidget(parent), link_(std::move(link)), sample_rate_(sample_rate) {
   view_ = new spectrum_view(link_, this);
+  phase_ = new spectrum_phase_view(*view_, this);
   magnitude_ = new spectrum_magnitude_controls(this);
   frequency_ = new spectrum_frequency_controls(sample_rate_, this);
+  trigger_ = new spectrum_trigger_controls(this);
 
   auto* controls = new QHBoxLayout;
   controls->setContentsMargins(4, 4, 4, 4);
   controls->addWidget(frequency_);
   controls->addWidget(magnitude_);
+  controls->addWidget(trigger_);
   controls->addStretch(1);
   auto* layout = new QVBoxLayout(this);
   layout->setContentsMargins(0, 0, 0, 0);
-  layout->addWidget(view_, 1);
+  layout->addWidget(view_, 3);
+  layout->addWidget(phase_, 2);
   layout->addLayout(controls);
 
   connect(view_, &spectrum_view::width_changed, this, [this](int width) {
@@ -87,7 +98,23 @@ spectrum_panel::spectrum_panel(std::shared_ptr<app::spectrum_link> link,
           [this](const app::magnitude_scale& scale) {
             scale_ = scale;
             view_->set_magnitude_scale(scale_);
+            phase_->set_magnitude_scale(scale_);
           });
+  connect(trigger_, &spectrum_trigger_controls::trigger_changed, this,
+          [this](instruments::spectrum_trigger_mode mode,
+                 const instruments::trigger_condition& condition) {
+            instruments::spectrum_settings s = settings_;
+            s.trigger_mode = mode;
+            s.trigger = condition;
+            apply(s);
+          });
+  connect(trigger_, &spectrum_trigger_controls::rearm_requested, this, [this] {
+    if (link_) {
+      link_->request_rearm();
+    }
+  });
+  connect(view_, &spectrum_view::frame_changed, phase_,
+          [this] { phase_->update(); });
   connect(magnitude_, &spectrum_magnitude_controls::autoscale_requested, this,
           [this] {
             if (const auto* frame = view_->frame()) {
@@ -111,7 +138,10 @@ void spectrum_panel::apply(instruments::spectrum_settings settings) {
   settings_ =
       with_view(settings, dsp::sanitize(dsp::view_of(settings), sample_rate_));
   view_->set_display_settings(settings_);
+  phase_->set_display_settings(settings_);
   frequency_->set_settings(settings_);
+  trigger_->set_settings(settings_);
+  magnitude_->set_quantity(settings_.quantity);
   if (link_) {
     link_->request_settings(settings_);
   }
@@ -120,6 +150,7 @@ void spectrum_panel::apply(instruments::spectrum_settings settings) {
 void spectrum_panel::set_scale(const app::magnitude_scale& scale) {
   scale_ = scale;
   view_->set_magnitude_scale(scale_);
+  phase_->set_magnitude_scale(scale_);
   magnitude_->set_scale(scale_);
 }
 

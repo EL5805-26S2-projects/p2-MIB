@@ -6,6 +6,13 @@
  * Razón guía: #27 (M2-06, FR-11, FR-13, NFR-3). Sigue la estructura de
  * gui::scope_view del osciloscopio (M1): temporizador de refresco, ancho
  * de la pantalla como P, y mapeo de la escala sin Qt en app::.
+ *
+ * Modificación: unidades de H, estado del disparo y aviso de cuadro nuevo.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #34 (M3-04, FR-13, FR-15): H se rotula como ganancia en dB o
+ * en veces, el título indica si el cuadro fue disparado, y la gráfica de
+ * fase comparte márgenes y se repinta con cada cuadro nuevo.
  */
 
 /**
@@ -59,6 +66,10 @@ class spectrum_view final : public QWidget {
  public:
   /// Period of the refresh timer (about 30 frames per second).
   static constexpr std::chrono::milliseconds REFRESH_PERIOD{33};
+  /// Space left and right of the screen for labels, in pixels; the phase
+  /// graph uses the same, so both share the frequency axis.
+  static constexpr int MARGIN_LEFT = 64;
+  static constexpr int MARGIN_RIGHT = 28;
 
   /**
    * @param link    Link with the instrument thread; frames come from it.
@@ -79,6 +90,8 @@ class spectrum_view final : public QWidget {
  signals:
   /// @brief The screen area changed width; @p width is the new P.
   void width_changed(int width);
+  /// @brief A new frame arrived from the link (the phase graph redraws).
+  void frame_changed();
 
  protected:
   void paintEvent(QPaintEvent* event) override;

@@ -2,7 +2,11 @@
  *
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
- * Razón guía: #28 (M2-07), ver include/ui/spectrum_frequency_controls.h.
+ * Razón guía: #28 (M2-07), ver include/ui/spectrum_frequency_controls.h. *
+ * Modificación: H habilitada.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #34 (M3-04): el analizador ya estima H (#33).
  */
 
 /**
@@ -18,7 +22,6 @@
 #include <QHBoxLayout>
 #include <QPushButton>
 #include <QSignalBlocker>
-#include <QStandardItemModel>
 
 #include "app/frequency_navigation.h"
 
@@ -64,12 +67,7 @@ spectrum_frequency_controls::spectrum_frequency_controls(double sample_rate,
   quantity_->addItem(tr("X(ω), canal A"));
   quantity_->addItem(tr("Y(ω), canal B"));
   quantity_->addItem(tr("X(ω) y Y(ω)"));
-  quantity_->addItem(tr("H(ω) = Y/X (con M3)"));
-  // H needs milestone M3 (FR-11): offered, but disabled until then.
-  if (auto* model = qobject_cast<QStandardItemModel*>(quantity_->model())) {
-    model->item(quantity_index(instruments::spectrum_quantity::response))
-        ->setEnabled(false);
-  }
+  quantity_->addItem(tr("H(ω) = Y/X"));
   form->addRow(tr("Cantidad"), quantity_);
 
   low_ = frequency_box(sample_rate, this);

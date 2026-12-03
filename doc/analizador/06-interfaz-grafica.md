@@ -76,8 +76,9 @@ Ampliar y reducir multiplican el ancho por 1/2 o por 2 alrededor del centro,
 y las flechas desplazan una división (un décimo del ancho), siempre en la
 escala del eje: en logarítmico se amplía por décadas, no por hertz. El
 desplazamiento se detiene en el borde sin achicar la vista, y todo pasa por
-`dsp::sanitize()`, así que la vista nunca sale de los límites. H aparece
-deshabilitada hasta M3.
+`dsp::sanitize()`, así que la vista nunca sale de los límites. H se
+habilitó en M3 (#34), junto con la gráfica de fase y los controles de
+disparo.
 
 ## Preguntas para la defensa
 

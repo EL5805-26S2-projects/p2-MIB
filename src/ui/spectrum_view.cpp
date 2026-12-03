@@ -2,7 +2,13 @@
  *
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
- * Razón guía: #27 (M2-06), ver include/ui/spectrum_view.h.
+ * Razón guía: #27 (M2-06), ver include/ui/spectrum_view.h. *
+ * Modificación: unidades de H, estado del disparo y aviso de cuadro nuevo.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #34 (M3-04, FR-13, FR-15): H se rotula como ganancia en dB o
+ * en veces, el título indica si el cuadro fue disparado, y la gráfica de
+ * fase comparte márgenes y se repinta con cada cuadro nuevo.
  */
 
 /**
@@ -17,9 +23,11 @@
 #include <QPointF>
 #include <QResizeEvent>
 #include <cmath>
+#include <string_view>
 #include <utility>
 
 #include "app/frequency_navigation.h"
+#include "app/phase_display.h"
 #include "dsp/frequency_grid.h"
 #include "ui/channel_colors.h"
 #include "ui/graticule.h"
@@ -29,9 +37,8 @@ namespace gui {
 
 namespace {
 
-/// Space around the screen for labels, in pixels.
-constexpr int MARGIN_LEFT = 64;
-constexpr int MARGIN_RIGHT = 28;
+/// Space above and below the screen for labels, in pixels (left and right
+/// are spectrum_view::MARGIN_LEFT and MARGIN_RIGHT).
 constexpr int MARGIN_TOP = 24;
 constexpr int MARGIN_BOTTOM = 64;
 /// Smallest useful size of the widget, in pixels.
@@ -50,17 +57,25 @@ QString quantity_name(instruments::spectrum_quantity q) {
     case instruments::spectrum_quantity::both:
       return QObject::tr("X(ω) y Y(ω)");
     case instruments::spectrum_quantity::response:
-      return QObject::tr("H(ω)");
+      return QObject::tr("H(ω) = Y/X");
   }
   return {};
 }
 
-/// A magnitude as text in the units of @p scale (dBFS or FS).
-QString magnitude_text(double value_db_or_fs, const app::magnitude_scale& s) {
-  if (s.decibels) {
-    return QString::number(value_db_or_fs, 'g', 4) + QStringLiteral(" dBFS");
+/// Unit of the magnitude of @p q in @p s, as text (FR-13).
+QString unit_text(const app::magnitude_scale& s,
+                  instruments::spectrum_quantity q) {
+  const std::string_view unit = app::magnitude_unit(s.decibels, q);
+  return QString::fromUtf8(unit.data(), static_cast<qsizetype>(unit.size()));
+}
+
+/// A magnitude as text: dBFS or FS for X and Y, dB or a gain for H.
+QString magnitude_text(double value, const app::magnitude_scale& s,
+                       instruments::spectrum_quantity q) {
+  if (!s.decibels && q != instruments::spectrum_quantity::response) {
+    return format_full_scale(value);
   }
-  return format_full_scale(value_db_or_fs);
+  return QString::number(value, 'g', 4) + QLatin1Char(' ') + unit_text(s, q);
 }
 
 }  // namespace
@@ -102,6 +117,7 @@ void spectrum_view::poll_frame() {
     has_frame_ = true;
     ++frames_this_second_;
     update();
+    emit frame_changed();
   }
   const auto now = std::chrono::steady_clock::now();
   if (now - second_start_ >= std::chrono::seconds(1)) {
@@ -190,6 +206,10 @@ void spectrum_view::draw_labels(QPainter& painter, const QRect& area) const {
       tr("Analizador de espectro  |  ") + quantity_name(settings_.quantity);
   if (!frame()) {
     title += tr("  |  Esperando señal");
+  } else if (settings_.trigger_mode !=
+             instruments::spectrum_trigger_mode::off) {
+    title += frame()->triggered ? tr("  |  Disparado")
+                                : tr("  |  Esperando disparo");
   }
   painter.drawText(top, Qt::AlignLeft | Qt::AlignVCenter, title);
   painter.drawText(top, Qt::AlignRight | Qt::AlignVCenter,
@@ -204,10 +224,10 @@ void spectrum_view::draw_labels(QPainter& painter, const QRect& area) const {
                       : 0.0;
   const QRect left_top(0, area.top() - 8, MARGIN_LEFT - 4, 16);
   painter.drawText(left_top, Qt::AlignRight | Qt::AlignVCenter,
-                   magnitude_text(top_value, scale_));
+                   magnitude_text(top_value, scale_, settings_.quantity));
   painter.drawText(left_top.translated(0, area.height()),
                    Qt::AlignRight | Qt::AlignVCenter,
-                   magnitude_text(bottom_value, scale_));
+                   magnitude_text(bottom_value, scale_, settings_.quantity));
 
   // Frequencies under every other vertical line (FR-12).
   const dsp::frequency_view view = dsp::view_of(settings_);
@@ -223,11 +243,13 @@ void spectrum_view::draw_labels(QPainter& painter, const QRect& area) const {
   // Scale and axis, then the legend.
   const QRect line(area.left(), area.bottom() + 24, area.width(), 18);
   const QString scale =
-      scale_.decibels
-          ? tr("Ref %1 dBFS, %2 dB/div")
-                .arg(scale_.reference_db, 0, 'g', 4)
-                .arg(scale_.db_per_division, 0, 'g', 3)
-          : tr("Tope %1, lineal").arg(format_full_scale(scale_.linear_top));
+      scale_.decibels ? tr("Ref %1, %2 dB/div")
+                            .arg(magnitude_text(scale_.reference_db, scale_,
+                                                settings_.quantity))
+                            .arg(scale_.db_per_division, 0, 'g', 3)
+                      : tr("Tope %1, lineal")
+                            .arg(magnitude_text(scale_.linear_top, scale_,
+                                                settings_.quantity));
   const QString axis =
       settings_.axis == instruments::frequency_axis::logarithmic
           ? tr("eje logarítmico")
