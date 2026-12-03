@@ -45,10 +45,15 @@ frecuencia queda en la misma x en ambas gráficas.
   - La curva se **corta donde la fase salta más de 180°** entre puntos
     vecinos: es el paso de −180° a 180°, no un cambio real, y sin el corte
     se dibujaría una raya vertical de lado a lado.
-  - **Blanqueo:** los puntos cuya magnitud queda bajo el borde inferior de
-    la gráfica de magnitud no se dibujan. Ahí la fase es la del ruido y
-    llenaría la gráfica de garabatos; el usuario controla cuánto se ve con
-    la escala de magnitud.
+  - **Blanqueo:** no se dibuja la fase de los puntos cuya magnitud queda
+    bajo el borde inferior de la gráfica de magnitud, ni de los que están
+    más abajo del pico de su curva que el rango elegido en **"Fase
+    visible"** (20, 40, 60 u 80 dB; 40 por defecto). Ahí la fase es la del
+    ruido o del derrame, aleatoria de un cuadro a otro, y tapa la de las
+    componentes que importan. El rango es relativo a cada curva: con un
+    micrófono, el ruido queda unos 60 dB bajo un tono y por encima del
+    borde de la escala, así que solo el rango lo blanquea; H con ruido
+    blanco o con el ecualizador (±12 dB) se ve completa con 40 dB.
 
 ## H como ganancia
 
@@ -87,7 +92,11 @@ resultados](06-pruebas-y-resultados.md).
   envuelve en (−180°, 180°]: un salto de más de 180° entre vecinos es el
   paso de un extremo al otro, no un cambio real.
 - **¿Qué es el blanqueo?** No dibujar la fase donde la magnitud está bajo
-  el borde inferior de su gráfica, porque ahí la fase es la del ruido.
+  el borde de su gráfica o más abajo del pico que el rango elegido, porque
+  ahí la fase es la del ruido.
+- **¿Por qué el rango es relativo al pico y no al borde de la escala?**
+  Porque el ruido de un micrófono queda sobre el borde por defecto
+  (−100 dBFS) y su fase aleatoria tapaba la del tono.
 - **¿Por qué H se rotula en dB y no en dBFS?** Porque H es una ganancia, un
   cociente entre dos señales, no una amplitud referida a la escala
   completa.

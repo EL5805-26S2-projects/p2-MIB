@@ -78,11 +78,16 @@ real (Fs de 44,1, 48 y 96 kHz, cuatro vistas, 60 senoidales por vista entre
    **aunque fᵢ ≠ f₀**.
 
 2. **Frecuencia refinada.** Para trasladar φ_c al disparo hace falta ω₀, no
-   ωᵢ. Se estima con el vértice de la parábola que pasa por log|X| en los
-   puntos finos i−1, i, i+1 (interpolación espectral; en general con
-   espaciado desigual, por eso se usa la forma de Newton). Para la Blackman
-   con relleno ×4 el error de esa estimación es una fracción pequeña del
-   paso fino.
+   ωᵢ. Se estima con el vértice de la parábola que pasa por log|X| en tres
+   puntos finos vecinos (interpolación espectral; en general con espaciado
+   desigual, por eso se usa la forma de Newton). Para la Blackman con
+   relleno ×4 el error de esa estimación es una fracción pequeña del paso
+   fino. La parábola se toma **en el máximo local del lóbulo**
+   (`local_peak()`), no en el punto i: en los flancos del lóbulo principal
+   la parábola ya no encuentra el tono. Con una vista ancha el lóbulo de un
+   tono ocupa varias celdas, y refinando en cada punto sus fases salían
+   entre −135° y +170° para un tono de −90°; refinando en el máximo, todas
+   dan −90° hasta −51 dB.
 
 3. **Traslado al disparo:**
 

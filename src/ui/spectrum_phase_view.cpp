@@ -3,6 +3,11 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #34 (M3-04), ver include/ui/spectrum_phase_view.h.
+ *
+ * Modificación: rango de la fase visible bajo el pico.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: ver include/ui/spectrum_phase_view.h.
  */
 
 /**
@@ -53,6 +58,11 @@ void spectrum_phase_view::set_magnitude_scale(
   update();
 }
 
+void spectrum_phase_view::set_phase_range(double range_db) {
+  range_db_ = range_db;
+  update();
+}
+
 QRect spectrum_phase_view::screen_area() const noexcept {
   return rect().adjusted(spectrum_view::MARGIN_LEFT, MARGIN_TOP,
                          -spectrum_view::MARGIN_RIGHT, -MARGIN_BOTTOM);
@@ -93,7 +103,7 @@ void spectrum_phase_view::paintEvent(QPaintEvent* /*event*/) {
 void spectrum_phase_view::draw_phase(
     QPainter& painter, const std::vector<instruments::spectrum_point>& points,
     instruments::channel c, const QRect& area) {
-  app::phase_runs(points, scale_, runs_);
+  app::phase_runs(points, scale_, range_db_, runs_);
   const dsp::frequency_view view = dsp::view_of(settings_);
   QPen pen(channel_color(c));
   pen.setWidthF(1.5);
@@ -121,7 +131,9 @@ void spectrum_phase_view::draw_labels(QPainter& painter, const QRect& area,
   painter.setPen(text_color());
   const QRect top(area.left(), 0, area.width(), MARGIN_TOP - 2);
   painter.drawText(top, Qt::AlignLeft | Qt::AlignVCenter,
-                   tr("Fase, %1°/div").arg(app::DEGREES_PER_DIVISION));
+                   tr("Fase, %1°/div, hasta %2 dB bajo el pico")
+                       .arg(app::DEGREES_PER_DIVISION)
+                       .arg(range_db_));
   const QRect left_top(0, area.top() - 8, spectrum_view::MARGIN_LEFT - 4, 16);
   painter.drawText(left_top, Qt::AlignRight | Qt::AlignVCenter,
                    QStringLiteral("180°"));

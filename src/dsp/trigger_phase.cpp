@@ -3,6 +3,11 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #32 (M3-02), ver include/dsp/trigger_phase.h.
+ *
+ * Modificación: frecuencia refinada desde el máximo local del lóbulo.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: ver include/dsp/trigger_phase.h.
  */
 
 /**
@@ -46,6 +51,25 @@ double refined_frequency(std::span<const std::complex<float>> values,
   return std::clamp((0.5 * (x0 + x1)) - (d0 / (2.0 * a)), x0, x2);
 }
 
+std::size_t local_peak(std::span<const std::complex<float>> values,
+                       std::size_t i) noexcept {
+  assert(i < values.size());
+  for (;;) {
+    std::size_t best = i;
+    if (i > 0 && std::norm(values[i - 1]) > std::norm(values[best])) {
+      best = i - 1;
+    }
+    if (i + 1 < values.size() &&
+        std::norm(values[i + 1]) > std::norm(values[best])) {
+      best = i + 1;
+    }
+    if (best == i) {
+      return i;
+    }
+    i = best;
+  }
+}
+
 double wrap_degrees(double degrees) {
   double wrapped = std::remainder(degrees, 360.0);  // in [-180, 180]
   if (wrapped <= -180.0) {
@@ -68,7 +92,8 @@ void trigger_phases(std::span<const std::complex<float>> values,
     assert(i < values.size());
     const double at_centre = std::arg(std::complex<double>(values[i])) +
                              (to_omega * frequencies[i] * centre);
-    const double omega = to_omega * refined_frequency(values, frequencies, i);
+    const double omega = to_omega * refined_frequency(values, frequencies,
+                                                      local_peak(values, i));
     const double radians = at_centre - (omega * centre_to_trigger);
     phases[k] =
         static_cast<float>(wrap_degrees(radians * 180.0 / std::numbers::pi));

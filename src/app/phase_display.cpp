@@ -3,6 +3,11 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #34 (M3-04), ver include/app/phase_display.h.
+ *
+ * Modificación: blanqueo relativo al pico de cada curva.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: ver include/app/phase_display.h.
  */
 
 /**
@@ -22,9 +27,19 @@ namespace {
 /// Largest jump between consecutive phases that is still a real change.
 constexpr double MAX_PHASE_STEP_DEGREES = 180.0;
 
-/// Whether the phase of a point of magnitude @p m is worth drawing.
-bool visible(double m, const magnitude_scale& scale) {
-  return m > 0.0 && magnitude_fraction(m, scale) >= 0.0;
+/// Whether the phase of a point of magnitude @p m is worth drawing, with
+/// @p floor the smallest magnitude inside the range below the peak.
+bool visible(double m, const magnitude_scale& scale, double floor) {
+  return m > 0.0 && m >= floor && magnitude_fraction(m, scale) >= 0.0;
+}
+
+/// Largest magnitude of @p points (0 if empty).
+double peak_of(std::span<const instruments::spectrum_point> points) {
+  double peak = 0.0;
+  for (const auto& p : points) {
+    peak = std::max(peak, static_cast<double>(p.magnitude));
+  }
+  return peak;
 }
 
 }  // namespace
@@ -43,11 +58,13 @@ bool phase_shown(const instruments::spectrum_frame* frame,
 }
 
 void phase_runs(std::span<const instruments::spectrum_point> points,
-                const magnitude_scale& scale, std::vector<phase_run>& runs) {
+                const magnitude_scale& scale, double range_db,
+                std::vector<phase_run>& runs) {
   runs.clear();
+  const double floor = peak_of(points) * std::pow(10.0, -range_db / 20.0);
   bool open = false;
   for (std::size_t k = 0; k < points.size(); ++k) {
-    if (!visible(points[k].magnitude, scale)) {
+    if (!visible(points[k].magnitude, scale, floor)) {
       open = false;
       continue;
     }

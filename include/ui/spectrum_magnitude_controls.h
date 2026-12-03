@@ -11,6 +11,12 @@
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #34 (M3-04, FR-13): con la cantidad H la referencia y el
  * borde superior se rotulan como ganancia (dB y veces).
+ *
+ * Modificación: rango de la fase visible bajo el pico.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: el usuario elige entre 20, 40, 60 y 80 dB bajo el pico cuánto
+ * de la fase se dibuja (40 dB por defecto), ver app::phase_display.
  */
 
 /**
@@ -66,6 +72,8 @@ class spectrum_magnitude_controls final : public QGroupBox {
   void scale_changed(const app::magnitude_scale& scale);
   /// @brief The user pressed "Autoescala".
   void autoscale_requested();
+  /// @brief The user chose how far below the peak the phase is drawn.
+  void phase_range_changed(double range_db);
 
  private:
   /// Emits scale_changed() with the widgets' scale.
@@ -78,6 +86,7 @@ class spectrum_magnitude_controls final : public QGroupBox {
   scale_selector* db_per_division_ = nullptr;
   QDoubleSpinBox* linear_top_ = nullptr;
   QPushButton* autoscale_ = nullptr;
+  QComboBox* phase_range_ = nullptr;
 };
 
 }  // namespace gui
