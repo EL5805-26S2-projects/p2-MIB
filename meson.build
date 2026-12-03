@@ -169,6 +169,7 @@ dsp_sources = files(
   'src/dsp/cascade.cpp',
   'src/dsp/filter_bank.cpp',
   'src/dsp/equalizer.cpp',
+  'src/dsp/equalizer_design.cpp',
   'src/dsp/delay_line.cpp',
   'src/dsp/hum_filter.cpp',
   # FFTW wrappers of Homework 3, used by the instruments.
@@ -290,6 +291,7 @@ if gtest.found()
     'tests/test_cascade_q15.cpp',
     'tests/test_filter_bank.cpp',
     'tests/test_equalizer.cpp',
+    'tests/test_equalizer_design.cpp',
     'tests/test_delay_line.cpp',
     'tests/test_hum_filter.cpp',
     # Homework 3 FFTW wrappers
