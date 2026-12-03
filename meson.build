@@ -136,6 +136,7 @@ qt_sources = qt6.preprocess(
     'include/ui/spectrum_view.h',
     'include/ui/spectrum_magnitude_controls.h',
     'include/ui/spectrum_frequency_controls.h',
+    'include/ui/spectrum_trigger_controls.h',
   ],
   ui_files : [
     'src/ui/mainwindow.ui',
@@ -169,6 +170,7 @@ dsp_sources = files(
   'src/dsp/cascade.cpp',
   'src/dsp/filter_bank.cpp',
   'src/dsp/equalizer.cpp',
+  'src/dsp/equalizer_design.cpp',
   'src/dsp/delay_line.cpp',
   'src/dsp/hum_filter.cpp',
   # FFTW wrappers of Homework 3, used by the instruments.
@@ -183,6 +185,8 @@ dsp_sources = files(
   'src/dsp/evaluation_plan.cpp',
   'src/dsp/cell_peaks.cpp',
   'src/dsp/spectrum_estimator.cpp',
+  'src/dsp/trigger_phase.cpp',
+  'src/dsp/cross_spectrum_average.cpp',
   # Capture of channels A and B for the instrument thread.
   'src/acquisition/frame_queue.cpp', 
   'src/acquisition/capture_taps.cpp',     
@@ -215,6 +219,8 @@ instrument_sources = files(
   'src/instruments/scope_trace_builder.cpp',
   'src/instruments/scope_trigger.cpp',
   'src/instruments/scope_autoscaler.cpp',
+  'src/instruments/spectrum_frame_gate.cpp',
+  'src/instruments/response_estimator.cpp',
 )
 
 # Application glue — no Qt either: the processing path and the instrument
@@ -225,6 +231,7 @@ app_sources = files(
   'src/app/scope_link.cpp',
   'src/app/magnitude_scale.cpp',
   'src/app/frequency_navigation.cpp',
+  'src/app/phase_display.cpp',
 )
 
 # UI sources — pull in Qt headers; must NOT be linked into test_pds or bm_dsp.
@@ -236,10 +243,13 @@ ui_sources = files(
   'src/ui/scope_panel.cpp',
   'src/ui/scale_selector.cpp',
   'src/ui/scope_controls.cpp',
+  'src/ui/trigger_condition_form.cpp',
   'src/ui/spectrum_view.cpp',
   'src/ui/spectrum_magnitude_controls.cpp',
   'src/ui/spectrum_frequency_controls.cpp',
   'src/ui/spectrum_panel.cpp',
+  'src/ui/spectrum_phase_view.cpp',
+  'src/ui/spectrum_trigger_controls.cpp',
 )
 
 # ---------------------------------------------------------------------------
@@ -286,6 +296,7 @@ if gtest.found()
     'tests/test_cascade_q15.cpp',
     'tests/test_filter_bank.cpp',
     'tests/test_equalizer.cpp',
+    'tests/test_equalizer_design.cpp',
     'tests/test_delay_line.cpp',
     'tests/test_hum_filter.cpp',
     # Homework 3 FFTW wrappers
@@ -304,12 +315,20 @@ if gtest.found()
     'tests/test_evaluation_plan.cpp',
     'tests/test_cell_peaks.cpp',
     'tests/test_spectrum_estimator.cpp',
+    'tests/test_trigger_phase.cpp',
+    'tests/test_cross_spectrum_average.cpp',
     'tests/test_spectrum_analyzer_policy.cpp',
     'tests/test_spectrum_frames.cpp',
     'tests/test_spectrum_analyzer.cpp',
+    'tests/test_spectrum_frame_gate.cpp',
+    'tests/test_spectrum_trigger_analysis.cpp',
+    'tests/test_spectrum_phase.cpp',
+    'tests/test_response_estimator.cpp',
+    'tests/test_spectrum_response.cpp',
     'tests/test_instrument_link.cpp',
     'tests/test_magnitude_scale.cpp',
     'tests/test_frequency_navigation.cpp',
+    'tests/test_phase_display.cpp',
     'tests/test_sample_history.cpp',
     'tests/test_oscilloscope.cpp',
     'tests/test_trigger_detector.cpp',

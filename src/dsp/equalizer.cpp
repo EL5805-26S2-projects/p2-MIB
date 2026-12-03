@@ -56,6 +56,13 @@
  * Guiado por: José Barquero
  * Razón guía: Evitar la banda degenerada en w0 = pi o con alias cuando la
  * frecuencia de muestreo es baja (CON-6), para el Proyecto 2. 
+ *
+ * Modificación: el diseño de las bandas pasa a dsp::equalizer_design.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #35 (M3-05): el filtro y su respuesta teórica salen del mismo
+ * código (SSOT); band_sos(), band_fits() y branch_weight() se trasladaron
+ * sin cambiar sus fórmulas.
  */
 
 #include "dsp/equalizer.h"
@@ -66,20 +73,14 @@
 #include <cstring>
 #include <type_traits>
 
+#include "dsp/equalizer_design.h"
+
 namespace dsp {
 
 namespace {
 
-/// 2*pi, used to turn a centre frequency into a digital angular frequency.
-constexpr double kTwoPi = 6.28318530717958647692;
-
 /// Coefficients per second-order section, in filter_bank's SOS order.
 constexpr std::size_t kSosSize = 6;
-
-/// Decibels to linear gain: A = 10^(dB/20).  The exponent is 20, not 10,
-/// because a slider expresses amplitude, not power.
-constexpr float kDecibelBase = 10.0f;
-constexpr float kDecibelExponent = 20.0f;
 
 /// Milliseconds to seconds, for turning EQ_FADE_MS into a sample count.
 constexpr double kMillisecondsPerSecond = 1000.0;
@@ -104,8 +105,8 @@ void equalizer<SampleType>::on_prepare(std::size_t sample_rate,
   bank_.set_branch_gain(0, FILTER_BANK_GAIN_UNITY);
   for (std::size_t band = 0; band < EQ_NUM_BANDS; ++band) {
     bank_.set_branch_gain(
-        band + 1,
-        branch_weight(band_gains_db_[band].load(std::memory_order_relaxed)));
+        band + 1, equalizer_design::branch_weight(
+                      band_gains_db_[band].load(std::memory_order_relaxed)));
   }
   // The bank is always ready; this stage owns the bypass and expresses it by
   // zeroing the cross-fade, which leaves the dry branch as the only signal.
@@ -135,58 +136,26 @@ void equalizer<SampleType>::load_branch_filters(std::size_t sample_rate) {
   sos[5] = to_sample(0.0);
   bank_.set_branch_sos(0, std::span<const SampleType>(sos));
 
-  // Branches 1..10 — one constant-Q band-pass extractor per band.
-  //
-  //   alpha = sin(w0) / (2Q),   w0 = 2*pi*f0/Fs
-  //   b = [ alpha, 0, -alpha ] / (1 + alpha)
-  //   a = [ 1, -2*cos(w0), 1 - alpha ] / (1 + alpha)
-  //
-  // This is the RBJ band-pass normalised to a monic denominator.  Writing
-  // B(z) for the raw numerator and A(z) for the raw denominator and
-  // evaluating both at z = e^{j*w0} gives |A| = |B| = 2*alpha*sin(w0), so the
-  // transfer function evaluated at the centre frequency is
-  //   |H(f0)| = alpha / (1 + alpha) * |B| / |A| = 1,
-  // i.e. every extractor peaks at exactly unity — the property the slider
-  // calibration below relies on.  Q only sets the −3 dB bandwidth
-  // (f0/Q), so it is a fixed design constant rather than something
-  // recomputed per slider move.
-  const double fs = static_cast<double>(sample_rate);
+  // Branches 1..10 — one constant-Q band-pass extractor per band, designed
+  // by dsp::equalizer_design (RBJ band-pass with unit peak at the centre),
+  // the same code that computes the theoretical response.  A band above
+  // EQ_MAX_BAND_RATIO * F_s gets a null section, so its branch outputs zero
+  // whatever weight its slider sets.
+  const auto fs = static_cast<double>(sample_rate);
   for (std::size_t band = 0; band < EQ_NUM_BANDS; ++band) {
-    if (!band_fits(band, sample_rate)) {
-      // A null section (b = 0, a = [1, 0, 0]) makes the branch output zero,
-      // so whatever weight its slider sets, the band contributes nothing.
-      sos.fill(to_sample(0.0));
-      sos[3] = to_sample(1.0);
-      bank_.set_branch_sos(band + 1, std::span<const SampleType>(sos));
-      continue;
+    const equalizer_design::sos_row design =
+        equalizer_design::band_sos(band, fs);
+    for (std::size_t i = 0; i < kSosSize; ++i) {
+      sos[i] = to_sample(design[i]);
     }
-    const double w0 =
-        kTwoPi * static_cast<double>(EQ_BAND_FREQUENCY_HZ[band]) / fs;
-    const double alpha = std::sin(w0) / (2.0 * static_cast<double>(EQ_BAND_Q));
-    const double norm = 1.0 + alpha;
-
-    sos[0] = to_sample(alpha / norm);
-    sos[1] = to_sample(0.0);
-    sos[2] = to_sample(-alpha / norm);
-    sos[3] = to_sample(1.0);
-    sos[4] = to_sample(-2.0 * std::cos(w0) / norm);
-    sos[5] = to_sample((1.0 - alpha) / norm);
     bank_.set_branch_sos(band + 1, std::span<const SampleType>(sos));
   }
 }
 
 template <SampleConcept SampleType>
-bool equalizer<SampleType>::band_fits(std::size_t band,
-                                      std::size_t sample_rate) noexcept {
-  return band < EQ_NUM_BANDS && sample_rate > 0 &&
-         static_cast<double>(EQ_BAND_FREQUENCY_HZ[band]) <=
-             static_cast<double>(EQ_MAX_BAND_RATIO) *
-                 static_cast<double>(sample_rate);
-}
-
-template <SampleConcept SampleType>
 bool equalizer<SampleType>::is_band_active(std::size_t band) const noexcept {
-  return band_fits(band, this->sample_rate());
+  return equalizer_design::band_fits(band,
+                                     static_cast<double>(this->sample_rate()));
 }
 
 template <SampleConcept SampleType>
@@ -200,13 +169,6 @@ SampleType equalizer<SampleType>::to_sample(double value) noexcept {
     // see equalizer.md §7.
     return fixed_point::to_q15(static_cast<float>(value));
   }
-}
-
-template <SampleConcept SampleType>
-float equalizer<SampleType>::branch_weight(float gain_db) noexcept {
-  // A - 1: the deviation of the requested gain from unity, which is what the
-  // extractor branch has to contribute on top of the dry signal.
-  return std::pow(kDecibelBase, gain_db / kDecibelExponent) - 1.0f;
 }
 
 // ---------------------------------------------------------------------------
@@ -249,7 +211,7 @@ void equalizer<SampleType>::set_band_gain_db(std::size_t band, float gain_db) {
   }
   // filter_bank clamps to +/-FILTER_BANK_GAIN_MAX, which must exceed
   // 10^(EQ_GAIN_MAX_DB/20) - 1 = 9; the ±10 limit leaves room for that.
-  bank_.set_branch_gain(band + 1, branch_weight(clamped));
+  bank_.set_branch_gain(band + 1, equalizer_design::branch_weight(clamped));
 }
 
 template <SampleConcept SampleType>

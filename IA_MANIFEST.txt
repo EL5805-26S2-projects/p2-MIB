@@ -96,6 +96,77 @@ después del encabezado de licencia original, que no se altera.
     los resultados se generaron y verificaron en mi máquina con
     correr_todo.sh antes de integrarlos.
 
+  Disparo del analizador, primera versión (Big Pickle de OpenCode)
+    Generación de la compuerta de cuadros disparados del analizador y de
+    sus pruebas por la interfaz (#31, FR-15).
+
+  Revisión y corrección del disparo del analizador (Claude Opus 5.5,
+  Anthropic)
+    La IA revisó la primera versión del disparo (#31), midió dos fallas
+    (cuadros atrasados 2,7 s y disparos en la pendiente contraria con
+    ruido) y propuso reutilizar el disparo del osciloscopio. Acordé el
+    diseño y el plan de pruebas antes de la implementación, y validé el
+    resultado compilando y corriendo las pruebas con ASan y UBSan.
+
+  Fase referida al disparo (Claude Opus 5.5, Anthropic)
+    La IA midió con un prototipo tres formas de referir la fase al
+    instante de disparo (desde el inicio de la ventana, desde un disparo
+    cercano al centro, y desde el centro con la frecuencia refinada) y
+    presentó el error de cada una. Elegí la tercera (peor error medido 2°
+    frente a 22°) y acordé el plan de pruebas antes de la implementación;
+    validé el resultado con NFR-13 en 66 casos y las pruebas con ASan y
+    UBSan.
+
+  Respuesta en frecuencia H (Claude Opus 5.5, Anthropic)
+    La IA midió con un prototipo el sesgo de |H| por el retardo de la ruta
+    según la duración de la ventana, y luego, con las pruebas de NFR-14,
+    el efecto de la ventana mínima y de la memoria del promedio. Elegí una
+    ventana mínima de 0,5 s y una memoria de 2 s (fase dentro de 3,1° en
+    18 de 18 casos, frente a 5,1° con 0,25 s), y que H tome el punto fino
+    más cercano a cada frecuencia en lugar del máximo de la celda, después
+    de ver que con un retardo la fase giraba 205° dentro de una celda.
+
+  Respuesta teórica del ecualizador (Claude Opus 5.5, Anthropic)
+    La IA señaló que biquad y cascade no permiten leer sus coeficientes y
+    que copiar las fórmulas duplicaría el diseño. Elegí extraer el diseño
+    de las bandas a dsp::equalizer_design, que usan el ecualizador y la
+    respuesta teórica. Validé que el ecualizador real coincide con la
+    teoría (diferencias en graves por la aritmética en float, medidas y
+    documentadas) y que H medida por el analizador la sigue dentro de
+    0,19 dB y 0,98°.
+
+  Interfaz de fase, H y disparo del analizador (Claude Opus 5.5, Anthropic)
+    La IA propuso la gráfica de fase, las unidades de H y los controles de
+    disparo, con las reglas de despliegue sin Qt para probarlas con
+    GoogleTest. Elegí blanquear la fase bajo el borde inferior de la
+    magnitud y extraer las filas de fuente, pendiente y nivel del
+    osciloscopio a un formulario compartido (avisado a José Barquero).
+    La IA verificó el dibujo con capturas de la GUI renderizada sin
+    pantalla; la prueba manual en la aplicación la hago antes de integrar.
+
+  Pruebas de aceptación de la fase y de H (Claude Opus 5.5, Anthropic)
+    La IA comparó lo que pide el M3-06 con las pruebas existentes y midió
+    H con el disparo activo, donde el modo único entregaba H de una sola
+    ventana (19 dB de error). Elegí corregirlo en el mismo PR, con H
+    promediando todas las ventanas posteriores al disparo, y ampliar las
+    mallas de NFR-13 y NFR-14 a cinco F_s, P de 500 a 2000, los modos de
+    disparo y un FIR con banda de rechazo. Validé los resúmenes (NFR-13
+    158 de 162, NFR-14 45 de 45) y las pruebas con ASan y UBSan.
+
+  Documentación de M3 (Claude Opus 5.5, Anthropic)
+    La IA redactó doc/fase-respuesta/ a partir de las decisiones y
+    mediciones de los issues #31 a #36, con preguntas para la defensa en
+    cada página. Revisé que cada cifra corresponda a una medición hecha y
+    que los enlaces y el comando de reproducción funcionen.
+
+  Prueba manual de la fase con micrófono (Claude Opus 5.5, Anthropic)
+    Al probar con un tono de 500 Hz en el micrófono vi la gráfica de fase
+    llena de ruido. La IA reprodujo el caso con una captura simulada,
+    comprobó que la fase del tono era correcta (-93 a -87° para -90°) y
+    encontró dos causas de dibujo. Pedí que el rango bajo el pico fuera
+    elegible (20 a 80 dB, 40 por defecto) y acepté refinar la frecuencia
+    desde el máximo local del lóbulo.
+
 --------------------------------------------------------------------------------
 4. CÓDIGO REUTILIZADO DE TRABAJOS ANTERIORES
 --------------------------------------------------------------------------------
@@ -223,6 +294,86 @@ después del encabezado de licencia original, que no se altera.
     Los archivos de scripts/analizador/resultados/ son salidas de esos
     scripts generadas en la máquina del grupo, no texto generado por IA.
 
-  M3 a M6: <se agrega al cerrar cada milestone.>
+  M3 · Fase y respuesta en frecuencia
+    Disparo del analizador, primera versión (Big Pickle de OpenCode;
+    guiado por Isaac Vanderlucht):
+    include/instruments/spectrum_frame_gate.h,
+    src/instruments/spectrum_frame_gate.cpp,
+    tests/test_spectrum_trigger_analysis.cpp
+    (spectrum_trigger.h/.cpp y tests/test_spectrum_trigger.cpp se
+    eliminaron en la corrección)
+    Corrección del disparo (Claude Opus 5.5; guiado por Isaac Vanderlucht):
+    tests/test_spectrum_frame_gate.cpp
+    Modificaciones: include/instruments/spectrum_frame_gate.h,
+    src/instruments/spectrum_frame_gate.cpp,
+    tests/test_spectrum_trigger_analysis.cpp,
+    include/instruments/mib_spectrum_analyzer.h,
+    src/instruments/mib_spectrum_analyzer.cpp, meson.build
+    Fase de X y Y referida al disparo (Claude Opus 5.5; guiado por Isaac
+    Vanderlucht):
+    include/dsp/trigger_phase.h, src/dsp/trigger_phase.cpp,
+    tests/test_trigger_phase.cpp, tests/test_spectrum_phase.cpp
+    Modificaciones: include/dsp/cell_peaks.h, src/dsp/cell_peaks.cpp,
+    tests/test_cell_peaks.cpp, include/instruments/mib_spectrum_analyzer.h,
+    src/instruments/mib_spectrum_analyzer.cpp, tests/spectrum_test_support.h,
+    tests/test_spectrum_analyzer.cpp, meson.build
+    Respuesta en frecuencia H (Claude Opus 5.5; guiado por Isaac
+    Vanderlucht):
+    include/dsp/cross_spectrum_average.h, src/dsp/cross_spectrum_average.cpp,
+    include/instruments/response_estimator.h,
+    src/instruments/response_estimator.cpp,
+    tests/test_cross_spectrum_average.cpp, tests/test_response_estimator.cpp,
+    tests/test_spectrum_response.cpp
+    Modificaciones: include/instruments/spectrum_analyzer_policy.h,
+    src/instruments/spectrum_analyzer_policy.cpp,
+    include/instruments/mib_spectrum_analyzer.h,
+    src/instruments/mib_spectrum_analyzer.cpp, tests/test_spectrum_frames.cpp,
+    tests/test_spectrum_trigger_analysis.cpp, meson.build
+    Respuesta teórica del ecualizador (Claude Opus 5.5; guiado por Isaac
+    Vanderlucht):
+    include/dsp/equalizer_design.h, src/dsp/equalizer_design.cpp,
+    tests/test_equalizer_design.cpp
+    Modificaciones: include/dsp/equalizer.h, src/dsp/equalizer.cpp
+    (el diseño de las bandas se trasladó sin cambiar sus fórmulas),
+    meson.build
+    Interfaz de fase, H y disparo del analizador (Claude Opus 5.5; guiado
+    por Isaac Vanderlucht):
+    include/app/phase_display.h, src/app/phase_display.cpp,
+    tests/test_phase_display.cpp,
+    include/ui/spectrum_phase_view.h, src/ui/spectrum_phase_view.cpp,
+    include/ui/spectrum_trigger_controls.h,
+    src/ui/spectrum_trigger_controls.cpp,
+    include/ui/trigger_condition_form.h, src/ui/trigger_condition_form.cpp
+    Modificaciones: include/ui/spectrum_view.h, src/ui/spectrum_view.cpp,
+    include/ui/spectrum_panel.h, src/ui/spectrum_panel.cpp,
+    include/ui/spectrum_magnitude_controls.h,
+    src/ui/spectrum_magnitude_controls.cpp,
+    src/ui/spectrum_frequency_controls.cpp,
+    include/ui/scope_controls.h, src/ui/scope_controls.cpp (las filas de
+    fuente, pendiente y nivel pasan a trigger_condition_form sin cambiar
+    widgets, textos ni señales), doc/analizador/06-interfaz-grafica.md,
+    meson.build
+    Pruebas de aceptación de la fase y de H, y corrección de H con disparo
+    (Claude Opus 5.5; guiado por Isaac Vanderlucht):
+    Modificaciones: include/instruments/response_estimator.h,
+    src/instruments/response_estimator.cpp,
+    include/instruments/mib_spectrum_analyzer.h,
+    src/instruments/mib_spectrum_analyzer.cpp,
+    tests/test_response_estimator.cpp, tests/test_spectrum_phase.cpp,
+    tests/test_spectrum_response.cpp, tests/test_spectrum_trigger_analysis.cpp
+    Documentación (Claude Opus 5.5; guiado por Isaac Vanderlucht):
+    doc/fase-respuesta/README.md y doc/fase-respuesta/01 a 06 (*.md)
+    Modificaciones: doc/analizador/README.md,
+    doc/analizador/05-produccion-de-cuadros.md
+    Rango de la fase visible y fase de los flancos del lóbulo (Claude Opus
+    5.5; guiado por Isaac Vanderlucht):
+    Modificaciones: include/app/phase_display.h, src/app/phase_display.cpp,
+    tests/test_phase_display.cpp, include/ui/spectrum_magnitude_controls.h,
+    src/ui/spectrum_magnitude_controls.cpp, include/ui/spectrum_phase_view.h,
+    src/ui/spectrum_phase_view.cpp, src/ui/spectrum_panel.cpp,
+    include/dsp/trigger_phase.h, src/dsp/trigger_phase.cpp,
+    tests/test_trigger_phase.cpp, doc/fase-respuesta/02 y 05 (*.md)
+
+  M4 a M6: <se agrega al cerrar cada milestone.>
 
 ================================================================================

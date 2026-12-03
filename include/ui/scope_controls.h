@@ -5,6 +5,13 @@
  * Guiado por: José Barquero
  * Razón guía: Operar desde la GUI todas las funciones de FR-4 a FR-9 con
  * las escalas exactas de la secuencia 1-2-5 (M1-08).
+ *
+ * Modificación: fuente, pendiente y nivel del disparo con
+ * gui::trigger_condition_form.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #34 (M3-04): el analizador necesita las mismas tres filas
+ * (DRY).
  */
 
 /**
@@ -18,8 +25,10 @@
 #include <QWidget>
 #include <array>
 #include <cstddef>
+#include <memory>
 
 #include "instruments/oscilloscope.h"
+#include "ui/trigger_condition_form.h"
 
 class QCheckBox;
 class QComboBox;
@@ -93,9 +102,8 @@ class scope_controls final : public QWidget {
   QDoubleSpinBox* horizontal_position_ = nullptr;
   QPushButton* run_stop_ = nullptr;
   QComboBox* trigger_mode_ = nullptr;
-  QComboBox* trigger_source_ = nullptr;
-  QComboBox* trigger_slope_ = nullptr;
-  QDoubleSpinBox* trigger_level_ = nullptr;
+  /// Source, slope and level rows (shared with the analyzer).
+  std::unique_ptr<trigger_condition_form> trigger_condition_;
   QDoubleSpinBox* trigger_position_ = nullptr;
   QPushButton* rearm_ = nullptr;
   QPushButton* autoscale_ = nullptr;

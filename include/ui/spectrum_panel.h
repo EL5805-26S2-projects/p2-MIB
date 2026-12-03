@@ -11,7 +11,12 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #28 (M2-07): el panel aplica la cantidad, F1, F2, el eje, y
- * las ampliaciones y desplazamientos con app::zoom() y app::pan().
+ * las ampliaciones y desplazamientos con app::zoom() y app::pan(). *
+ * Modificación: gráfica de fase y controles de disparo.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #34 (M3-04, FR-13 a FR-15): el panel agrega la fase y el
+ * disparo, y envía el rearme por el enlace.
  */
 
 /**
@@ -32,8 +37,10 @@
 namespace gui {
 
 class spectrum_view;
+class spectrum_phase_view;
 class spectrum_magnitude_controls;
 class spectrum_frequency_controls;
+class spectrum_trigger_controls;
 
 /**
  * @class spectrum_panel
@@ -55,6 +62,9 @@ class spectrum_frequency_controls;
  *   spectrum_view --width_changed (P)-------> apply()     \-> link
  *   magnitude controls --scale_changed--> scale_ --> spectrum_view
  *   "Autoescala" --> app::autoscale(frame on screen) --> scale_, controls
+ *   trigger controls --trigger_changed--> apply()
+ *   "Rearmar" --> link request_rearm()
+ *   spectrum_view --frame_changed--> spectrum_phase_view (repaint)
  * @endverbatim
  */
 class spectrum_panel final : public QWidget {
@@ -79,8 +89,10 @@ class spectrum_panel final : public QWidget {
   instruments::spectrum_settings settings_;
   app::magnitude_scale scale_;
   spectrum_view* view_ = nullptr;                     ///< Owned by Qt.
+  spectrum_phase_view* phase_ = nullptr;              ///< Owned by Qt.
   spectrum_magnitude_controls* magnitude_ = nullptr;  ///< Owned by Qt.
   spectrum_frequency_controls* frequency_ = nullptr;  ///< Owned by Qt.
+  spectrum_trigger_controls* trigger_ = nullptr;      ///< Owned by Qt.
 };
 
 }  // namespace gui

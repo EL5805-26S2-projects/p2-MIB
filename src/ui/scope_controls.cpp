@@ -5,6 +5,13 @@
  * Guiado por: José Barquero
  * Razón guía: Operar desde la GUI todas las funciones de FR-4 a FR-9 con
  * las escalas exactas de la secuencia 1-2-5 (M1-08).
+ *
+ * Modificación: fuente, pendiente y nivel del disparo con
+ * gui::trigger_condition_form.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #34 (M3-04): el analizador necesita las mismas tres filas;
+ * se extrajeron sin cambiar widgets, textos, rangos ni señales (DRY).
  */
 
 /**
@@ -26,6 +33,7 @@
 
 #include "instruments/scope_scales.h"
 #include "ui/scale_selector.h"
+#include "ui/trigger_condition_form.h"
 #include "ui/unit_format.h"
 
 namespace gui {
@@ -187,19 +195,8 @@ QGroupBox* scope_controls::make_trigger_group() {
       {tr("Inactivo"), tr("Automático"), tr("Normal"), tr("Único")});
   form->addRow(tr("Modo"), trigger_mode_);
 
-  trigger_source_ = new QComboBox(group);
-  trigger_source_->addItems({tr("A"), tr("B")});
-  form->addRow(tr("Fuente"), trigger_source_);
-
-  trigger_slope_ = new QComboBox(group);
-  trigger_slope_->addItems({tr("Subida"), tr("Bajada")});
-  form->addRow(tr("Pendiente"), trigger_slope_);
-
-  trigger_level_ = new QDoubleSpinBox(group);
-  trigger_level_->setRange(-1.0, 1.0);
-  trigger_level_->setDecimals(4);
-  trigger_level_->setSuffix(tr(" FS"));
-  form->addRow(tr("Nivel"), trigger_level_);
+  trigger_condition_ = std::make_unique<trigger_condition_form>(
+      form, group, [this] { notify(); });
 
   trigger_position_ = new QDoubleSpinBox(group);
   trigger_position_->setRange(0.0, 100.0);
@@ -211,12 +208,10 @@ QGroupBox* scope_controls::make_trigger_group() {
   rearm_ = new QPushButton(tr("Rearmar"), group);
   form->addRow(rearm_);
 
-  for (QComboBox* box : {trigger_mode_, trigger_source_, trigger_slope_}) {
-    connect(box, &QComboBox::currentIndexChanged, this, [this] { notify(); });
-  }
-  for (QDoubleSpinBox* spin : {trigger_level_, trigger_position_}) {
-    connect(spin, &QDoubleSpinBox::valueChanged, this, [this] { notify(); });
-  }
+  connect(trigger_mode_, &QComboBox::currentIndexChanged, this,
+          [this] { notify(); });
+  connect(trigger_position_, &QDoubleSpinBox::valueChanged, this,
+          [this] { notify(); });
   connect(rearm_, &QPushButton::clicked, this,
           &scope_controls::rearm_requested);
   return group;
@@ -252,16 +247,9 @@ void scope_controls::set_settings(const instruments::scope_settings& settings) {
   }
   {
     const QSignalBlocker b1(trigger_mode_);
-    const QSignalBlocker b2(trigger_source_);
-    const QSignalBlocker b3(trigger_slope_);
-    const QSignalBlocker b4(trigger_level_);
-    const QSignalBlocker b5(trigger_position_);
+    const QSignalBlocker b2(trigger_position_);
     trigger_mode_->setCurrentIndex(mode_index(settings.trigger_mode));
-    trigger_source_->setCurrentIndex(
-        static_cast<int>(instruments::index(settings.trigger.source)));
-    trigger_slope_->setCurrentIndex(
-        settings.trigger.edge == instruments::slope::rising ? 0 : 1);
-    trigger_level_->setValue(settings.trigger.level);
+    trigger_condition_->set_condition(settings.trigger);
     trigger_position_->setValue(settings.trigger_position * 100.0);
   }
   refresh_dependent_widgets();
@@ -287,13 +275,7 @@ instruments::scope_settings scope_controls::current_settings() const {
   s.horizontal_position = horizontal_position_->value();
   s.running = !run_stop_->isChecked();
   s.trigger_mode = MODES[trigger_mode_->currentIndex()];
-  s.trigger.source = trigger_source_->currentIndex() == 0
-                         ? instruments::channel::a
-                         : instruments::channel::b;
-  s.trigger.edge = trigger_slope_->currentIndex() == 0
-                       ? instruments::slope::rising
-                       : instruments::slope::falling;
-  s.trigger.level = static_cast<float>(trigger_level_->value());
+  s.trigger = trigger_condition_->condition();
   s.trigger_position = trigger_position_->value() / 100.0;
   return s;
 }
@@ -318,7 +300,7 @@ void scope_controls::notify() {
  */
 void scope_controls::refresh_dependent_widgets() {
   horizontal_position_->setSingleStep(shown_.seconds_per_division / 10.0);
-  trigger_level_->setSingleStep(
+  trigger_condition_->set_level_step(
       shown_.fs_per_division[instruments::index(shown_.trigger.source)] / 10.0);
   run_stop_->setText(shown_.running ? tr("Detener") : tr("Continuar"));
   rearm_->setEnabled(shown_.trigger_mode ==

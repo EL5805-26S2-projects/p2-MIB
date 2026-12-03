@@ -14,6 +14,14 @@
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #26, decisión 1: que el analizador dimensione su historial
  * con las mismas reglas que la ventana y el avance (SSOT).
+ *
+ * Modificación: ventana y avance de la respuesta H.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #33 (M3-03, NFR-14): con la ventana de una vista ancha
+ * (62,5 ms) un retardo de 10 ms baja |H| 2 dB; Isaac eligió una ventana
+ * mínima de 0,5 s y un promedio de unos 2 s, a partir de las mediciones
+ * presentadas (con 0,25 s la fase de H quedaba al borde de los 5°).
  */
 
 /**
@@ -41,6 +49,17 @@ inline constexpr double MIN_WINDOW_SECONDS = 0.0625;
 inline constexpr double MAX_HOP_SECONDS = 0.05;
 /// @brief Fewest frames per window length (M2-01).
 inline constexpr double HOPS_PER_WINDOW = 4.0;
+/// @brief Shortest window of the response H, in s.  A delay of 10 ms in
+///        the path (NFR-14) misaligns the windows of A and B: |H| drops
+///        2 dB with a 62.5 ms window, 0.12 dB with 0.25 s and 0.03 dB
+///        with 0.5 s, and the part of B outside the window of A adds an
+///        error to the phase (worst 5.1 degrees with 0.25 s, 3.1 with
+///        0.5 s, over the cases of test_spectrum_response.cpp).
+inline constexpr double MIN_RESPONSE_WINDOW_SECONDS = 0.5;
+/// @brief Memory of the average of the response H, in s: it converges
+///        well before the 5 s of NFR-14 and follows a change of the path
+///        in about that time.
+inline constexpr double RESPONSE_MEMORY_SECONDS = 2.0;
 
 /**
  * @brief How the analyzer covers the signal in time for one view.
@@ -73,6 +92,16 @@ struct timing {
  * hop_seconds), whose results back NFR-9 to NFR-16.
  */
 [[nodiscard]] timing timing_for(const dsp::frequency_grid& grid);
+
+/**
+ * @brief The timing of the response H for the view of @p grid: the window
+ *        of timing_for(), at least MIN_RESPONSE_WINDOW_SECONDS long, and
+ *        its hop by the same rule.
+ *
+ * H needs no finer resolution than the view, but a longer window than a
+ * wide view uses, because the path delays B with respect to A.
+ */
+[[nodiscard]] timing response_timing_for(const dsp::frequency_grid& grid);
 
 /**
  * @brief Samples of each channel the analyzer must keep at @p sample_rate:

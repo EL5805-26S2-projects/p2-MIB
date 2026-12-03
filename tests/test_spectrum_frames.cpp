@@ -15,6 +15,12 @@
  * Razón guía: #29, decisión 4: las funciones auxiliares pasan a
  * spectrum_test_support.h, que comparten con las pruebas de aceptación
  * (DRY).
+ *
+ * Modificación: H da cuadros desde M3.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #33 (M3-03): la prueba que esperaba que H no diera cuadros
+ * hasta M3 pasa a verificar sus cuadros y su fase.
  */
 
 #include <gtest/gtest.h>
@@ -169,14 +175,17 @@ TEST(SpectrumFrames, InputOutputAndBoth) {
   }
 }
 
-TEST(SpectrumFrames, ResponseGivesNoFrameUntilM3) {
+TEST(SpectrumFrames, ResponseGivesFramesWithPhase) {
   const double fs = 48000.0;
   auto analyzer = make(fs, view(1001, 0.0, 20000.0, frequency_axis::linear,
                                 spectrum_quantity::response));
   const auto x = tone(0.5, 1000.0, fs, 0, 24000);
   analyzer->push(x, x);
   spectrum_frame frame;
-  EXPECT_FALSE(analyzer->render(frame));
+  ASSERT_TRUE(analyzer->render(frame));
+  EXPECT_EQ(frame.points.size(), 1001U);
+  EXPECT_TRUE(frame.output_points.empty());
+  EXPECT_TRUE(frame.phase_valid) << "the phase of H needs no trigger";
 }
 
 TEST(SpectrumFrames, NewSettingsGiveAFrameAtOnce) {
