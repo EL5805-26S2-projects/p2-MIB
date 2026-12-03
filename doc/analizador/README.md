@@ -23,7 +23,7 @@ las cifras de aceptación y de costo.
 4. [Resolución, ventana y tiempo de reacción](04-resolucion-y-reaccion.md):
    la relación entre ΔFr, T, el avance y NFR-9, NFR-15 y NFR-16.
 5. [Producción de cuadros](05-produccion-de-cuadros.md): historial, avance,
-   reconfiguración y qué queda para M3.
+   reconfiguración y lo que agregó M3.
 6. [Interfaz gráfica](06-interfaz-grafica.md): pantalla, controles, enlace
    con el hilo de los instrumentos, autoescala y navegación.
 7. [Pruebas y resultados](07-pruebas-y-resultados.md): cómo se verifica
