@@ -21,6 +21,14 @@
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #31 (FR-15): la ruta inactiva queda intacta y solo los modos
  * disparados consultan spectrum_frame_gate.
+ *
+ * Modificación: el disparador se alimenta en todos los modos y se dimensiona
+ * en segundos de historial.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: spectrum_frame_gate usa ahora scope_trigger, cuyo disparo
+ * adaptativo necesita una ventana de señal para asentarse; así ya está
+ * listo cuando el usuario sale del modo inactivo.
  */
 
 /**
@@ -58,7 +66,10 @@ void mib_spectrum_analyzer::prepare(double sample_rate) {
   rebuild();
   last_end_.reset();
   dirty_ = true;
-  gate_.prepare(spectrum_analyzer_policy::history_length(sample_rate));
+  gate_.prepare(sample_rate,
+                static_cast<double>(
+                    spectrum_analyzer_policy::history_length(sample_rate)) /
+                    sample_rate);
   gate_.configure(settings_.trigger_mode, settings_.trigger,
                   history_[CHANNEL_A].end_index());
   last_trigger_position_.reset();
@@ -83,11 +94,9 @@ void mib_spectrum_analyzer::push(std::span<const float> a,
                                  std::span<const float> b) {
   history_[CHANNEL_A].push(a);
   history_[CHANNEL_B].push(b);
-  if (settings_.trigger_mode != spectrum_trigger_mode::off) {
-    gate_.process(
-        a, b,
-        history_[CHANNEL_A].end_index() - static_cast<index_type>(a.size()));
-  }
+  gate_.process(
+      a, b,
+      history_[CHANNEL_A].end_index() - static_cast<index_type>(a.size()));
 }
 
 bool mib_spectrum_analyzer::render(spectrum_frame& frame) {

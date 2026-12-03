@@ -72,7 +72,9 @@ namespace instruments {
  * The paragraph above describes M2.  Issue #31 implements the trigger part
  * of M3: the modes normal and single produce frames only from a window
  * after a trigger event, rearm() waits for the next event in single mode,
- * and triggered frames say so; the response H still gives no frame.
+ * and triggered frames say so; the response H still gives no frame.  The
+ * events come from the oscilloscope's trigger (spectrum_frame_gate), and
+ * normal mode shows the newest triggered window.
  *
  * DESIGN LORE: Frames end at multiples of the hop, not at the newest
  * sample, so they do not depend on how the samples are split into push()

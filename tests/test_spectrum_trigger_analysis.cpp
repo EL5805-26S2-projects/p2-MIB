@@ -7,6 +7,15 @@
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #31 (FR-15): comprobar que el analizador entrega cuadros
  * disparados solo cuando hay un cruce y que la ruta inactiva no cambia.
+ *
+ * Modificación: calentamiento del disparo adaptativo, cuadro más reciente
+ * en modo normal, retraso acotado y robustez al ruido.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: Los eventos vienen ahora de scope_trigger, que no informa
+ * cruces durante su primera ventana; y dos pruebas nuevas cubren las
+ * fallas de la primera versión (cuadros atrasados hasta la longitud del
+ * historial y disparos en la pendiente contraria con ruido).
  */
 
 #include <gtest/gtest.h>
@@ -14,11 +23,14 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <numbers>
 #include <optional>
+#include <random>
 #include <span>
 #include <vector>
 
 #include "instruments/mib_spectrum_analyzer.h"
+#include "instruments/scope_trigger.h"
 #include "instruments/spectrum_analyzer.h"
 #include "spectrum_test_support.h"
 
@@ -54,6 +66,14 @@ void append(std::vector<float>& dst, std::size_t count, float value) {
   dst.insert(dst.end(), count, value);
 }
 
+/// Samples after a prepare() or a change of source during which the
+/// adaptive trigger reports no crossing (scope_trigger::WINDOW_SECONDS).
+std::size_t warm_up(double fs) {
+  return static_cast<std::size_t>(
+             std::ceil(instruments::scope_trigger::WINDOW_SECONDS * fs)) +
+         1;
+}
+
 /// Plateaus of @p low_value followed by one of @p high_value.  The returned
 /// indices are the first sample of each high plateau, i.e. the sample after
 /// a rising crossing through level 0.
@@ -62,9 +82,12 @@ struct pulse_train {
   std::vector<std::size_t> rises;
 };
 
-pulse_train make_pulses(std::size_t periods, std::size_t low, std::size_t high,
-                        float low_value = -0.5F, float high_value = 0.5F) {
+/// A warm-up of @p low_value comes first, so every rise is reported.
+pulse_train make_pulses(double fs, std::size_t periods, std::size_t low,
+                        std::size_t high, float low_value = -0.5F,
+                        float high_value = 0.5F) {
   pulse_train p;
+  append(p.samples, warm_up(fs), low_value);
   for (std::size_t k = 0; k < periods; ++k) {
     append(p.samples, low, low_value);
     p.rises.push_back(p.samples.size());
@@ -81,7 +104,7 @@ TEST(SpectrumTriggerAnalysis, OffModeKeepsTheUntriggeredFrames) {
   auto* mib = as_mib(*analyzer);
   ASSERT_NE(mib, nullptr);
 
-  const auto p = make_pulses(1, 200, n + 200);
+  const auto p = make_pulses(fs, 1, 200, n + 200);
   analyzer->push(p.samples, p.samples);
   spectrum_frame frame;
   std::size_t frames = 0;
@@ -134,7 +157,7 @@ TEST(SpectrumTriggerAnalysis, NormalModeWaitsForTheWholeWindow) {
   ASSERT_NE(mib, nullptr);
 
   std::vector<float> x;
-  append(x, 200, -0.5F);
+  append(x, warm_up(fs) + 200, -0.5F);
   const std::size_t rise = x.size();
   append(x, n - 1, 0.5F);
   analyzer->push(x, x);
@@ -151,7 +174,7 @@ TEST(SpectrumTriggerAnalysis, NormalModeWaitsForTheWholeWindow) {
   EXPECT_EQ(std::floor(*position) + 1.0, static_cast<double>(rise));
 }
 
-TEST(SpectrumTriggerAnalysis, NormalModeDeliversOneFramePerCrossing) {
+TEST(SpectrumTriggerAnalysis, NormalModeShowsEachNewCrossing) {
   const double fs = 48000.0;
   const auto s = triggered_view(spectrum_trigger_mode::normal);
   const std::size_t n = timing_of(s, fs).window_length;
@@ -159,16 +182,41 @@ TEST(SpectrumTriggerAnalysis, NormalModeDeliversOneFramePerCrossing) {
   auto* mib = as_mib(*analyzer);
   ASSERT_NE(mib, nullptr);
 
-  const auto p = make_pulses(3, 200, n + 200);
-  analyzer->push(p.samples, p.samples);
+  // Rendered after each pulse: one frame per crossing, never repeated.
+  const auto p = make_pulses(fs, 3, 200, n + 200);
+  const std::size_t period = 200 + n + 200;
   spectrum_frame frame;
+  std::size_t pushed = 0;
   for (std::size_t k = 0; k < p.rises.size(); ++k) {
+    const std::size_t count = (k == 0 ? warm_up(fs) : 0) + period;
+    analyzer->push(std::span<const float>(p.samples).subspan(pushed, count),
+                   std::span<const float>(p.samples).subspan(pushed, count));
+    pushed += count;
     ASSERT_TRUE(analyzer->render(frame)) << "crossing " << k;
     EXPECT_TRUE(frame.triggered);
     const auto position = mib->trigger_position();
     ASSERT_TRUE(position.has_value());
     EXPECT_EQ(std::floor(*position) + 1.0, static_cast<double>(p.rises[k]));
+    EXPECT_FALSE(analyzer->render(frame)) << "repeated crossing " << k;
   }
+}
+
+TEST(SpectrumTriggerAnalysis, NormalModeSkipsToTheNewestCrossing) {
+  const double fs = 48000.0;
+  const auto s = triggered_view(spectrum_trigger_mode::normal);
+  const std::size_t n = timing_of(s, fs).window_length;
+  auto analyzer = make(fs, s);
+  auto* mib = as_mib(*analyzer);
+  ASSERT_NE(mib, nullptr);
+
+  // Three crossings arrive before render(): only the newest is shown.
+  const auto p = make_pulses(fs, 3, 200, n + 200);
+  analyzer->push(p.samples, p.samples);
+  spectrum_frame frame;
+  ASSERT_TRUE(analyzer->render(frame));
+  const auto position = mib->trigger_position();
+  ASSERT_TRUE(position.has_value());
+  EXPECT_EQ(std::floor(*position) + 1.0, static_cast<double>(p.rises.back()));
   EXPECT_FALSE(analyzer->render(frame));
 }
 
@@ -183,7 +231,7 @@ TEST(SpectrumTriggerAnalysis, SingleModeHoldsTheFirstFrameUntilRearm) {
   std::size_t pushed = 0;
   const auto push_pulse = [&](std::size_t high_length) {
     std::vector<float> chunk;
-    append(chunk, 200, -0.5F);
+    append(chunk, pushed == 0 ? warm_up(fs) + 200 : 200, -0.5F);
     const std::size_t rise = pushed + chunk.size();
     append(chunk, high_length, 0.5F);
     analyzer->push(chunk, chunk);
@@ -224,20 +272,18 @@ TEST(SpectrumTriggerAnalysis, TriggerCanWatchChannelB) {
   auto* mib = as_mib(*analyzer);
   ASSERT_NE(mib, nullptr);
 
-  const auto p = make_pulses(2, 200, n + 200);
+  const auto p = make_pulses(fs, 2, 200, n + 200);
   // A stays above the level, so only B can trigger.
   const std::vector<float> a(p.samples.size(), 0.4F);
   analyzer->push(a, p.samples);
   spectrum_frame frame;
-  for (std::size_t k = 0; k < p.rises.size(); ++k) {
-    ASSERT_TRUE(analyzer->render(frame)) << "crossing " << k;
-    EXPECT_TRUE(frame.triggered);
-    EXPECT_EQ(frame.points.size(), s.width);
-    EXPECT_EQ(frame.output_points.size(), s.width);
-    const auto position = mib->trigger_position();
-    ASSERT_TRUE(position.has_value());
-    EXPECT_EQ(std::floor(*position) + 1.0, static_cast<double>(p.rises[k]));
-  }
+  ASSERT_TRUE(analyzer->render(frame));
+  EXPECT_TRUE(frame.triggered);
+  EXPECT_EQ(frame.points.size(), s.width);
+  EXPECT_EQ(frame.output_points.size(), s.width);
+  const auto position = mib->trigger_position();
+  ASSERT_TRUE(position.has_value());
+  EXPECT_EQ(std::floor(*position) + 1.0, static_cast<double>(p.rises.back()));
 }
 
 TEST(SpectrumTriggerAnalysis, FallingSlopeTriggers) {
@@ -250,7 +296,7 @@ TEST(SpectrumTriggerAnalysis, FallingSlopeTriggers) {
   ASSERT_NE(mib, nullptr);
 
   std::vector<float> x;
-  append(x, n + 200, 0.5F);
+  append(x, warm_up(fs) + n + 200, 0.5F);
   const std::size_t fall = x.size();
   append(x, n + 200, -0.5F);
   analyzer->push(x, x);
@@ -271,7 +317,7 @@ TEST(SpectrumTriggerAnalysis, ChangingTheSourceDiscardsPendingEvents) {
   ASSERT_NE(mib, nullptr);
 
   // A crossing in A, not handed over yet.
-  const auto p = make_pulses(1, 200, n + 200);
+  const auto p = make_pulses(fs, 1, 200, n + 200);
   analyzer->push(p.samples, p.samples);
 
   auto other = s;
@@ -281,8 +327,9 @@ TEST(SpectrumTriggerAnalysis, ChangingTheSourceDiscardsPendingEvents) {
   EXPECT_FALSE(analyzer->render(frame)) << "the old A event is discarded";
 
   const std::size_t pushed = p.samples.size();
+  // A new source restarts the trigger, which warms up again.
   std::vector<float> b;
-  append(b, 200, -0.5F);
+  append(b, warm_up(fs) + 200, -0.5F);
   const std::size_t rise = pushed + b.size();
   append(b, n + 200, 0.5F);
   const std::vector<float> a(b.size(), 0.4F);
@@ -299,7 +346,7 @@ TEST(SpectrumTriggerAnalysis, TriggerIsIndependentOfTheChunking) {
     SCOPED_TRACE(testing::Message() << "F_s = " << fs);
     const auto s = triggered_view(spectrum_trigger_mode::normal);
     const std::size_t n = timing_of(s, fs).window_length;
-    const auto p = make_pulses(1, 200, n + 200);
+    const auto p = make_pulses(fs, 1, 200, n + 200);
     std::optional<double> positions[2];
     for (int run = 0; run < 2; ++run) {
       auto analyzer = make(fs, s);
@@ -331,10 +378,98 @@ TEST(SpectrumTriggerAnalysis, ResponseStillGivesNoFrameWithTrigger) {
                                 slope::rising, spectrum_quantity::response);
   const std::size_t n = timing_of(s, fs).window_length;
   auto analyzer = make(fs, s);
-  const auto p = make_pulses(1, 200, n + 200);
+  const auto p = make_pulses(fs, 1, 200, n + 200);
   analyzer->push(p.samples, p.samples);
   spectrum_frame frame;
   EXPECT_FALSE(analyzer->render(frame));
+}
+
+/// Distance, in periods, from @p position to the nearest rising zero
+/// crossing of sin(2 pi f n / fs).
+double cycles_from_rising_zero(double position, double f, double fs) {
+  const double cycles = position * f / fs;
+  return std::abs(cycles - std::round(cycles));
+}
+
+/// sin(2 pi f n / fs) of amplitude 0.5, plus white Gaussian noise for the
+/// given SNR, from sample @p first on.
+std::vector<float> noisy_sine(double f, double fs, double snr_db,
+                              std::size_t first, std::size_t count,
+                              std::mt19937& rng) {
+  const double amplitude = 0.5;
+  const double sigma =
+      amplitude / std::sqrt(2.0) * std::pow(10.0, -snr_db / 20.0);
+  std::normal_distribution<double> noise(0.0, sigma);
+  std::vector<float> x(count);
+  for (std::size_t i = 0; i < count; ++i) {
+    const auto n = static_cast<double>(first + i);
+    x[i] = static_cast<float>(
+        amplitude * std::sin(2.0 * std::numbers::pi * f * n / fs) + noise(rng));
+  }
+  return x;
+}
+
+// The first version served the oldest pending crossing, so with a 1 kHz
+// tone the frames fell behind by the whole history (2.7 s at 48 kHz).
+TEST(SpectrumTriggerAnalysis, NormalModeFramesFollowTheSignal) {
+  const double fs = 48000.0;
+  const auto s = triggered_view(spectrum_trigger_mode::normal);
+  const std::size_t n = timing_of(s, fs).window_length;
+  const std::size_t block = 512;
+  auto analyzer = make(fs, s);
+  auto* mib = as_mib(*analyzer);
+  ASSERT_NE(mib, nullptr);
+
+  // The newest complete window ends within one block of the newest sample;
+  // the trigger stores events 5 ms apart at most.
+  const double bound = static_cast<double>(n + block) +
+                       instruments::scope_trigger::EVENT_SPACING_SECONDS * fs +
+                       1.0;
+  std::mt19937 rng(7);
+  spectrum_frame frame;
+  std::size_t pushed = 0;
+  std::size_t frames = 0;
+  while (pushed < static_cast<std::size_t>(10.0 * fs)) {
+    const auto x = noisy_sine(1000.0, fs, 60.0, pushed, block, rng);
+    analyzer->push(x, x);
+    pushed += block;
+    if (analyzer->render(frame)) {
+      ++frames;
+      const double lag = static_cast<double>(pushed) - *mib->trigger_position();
+      ASSERT_LE(lag, bound) << "at sample " << pushed;
+    }
+  }
+  EXPECT_GT(frames, 100U);
+}
+
+// NFR-7 for the analyzer's trigger: with SNR 20 dB, every frame is
+// triggered within 10 % of a period of a rising crossing of the clean
+// signal (the first version, without hysteresis, also fired on the falling
+// edge, i.e. half a period off).
+TEST(SpectrumTriggerAnalysis, NoiseDoesNotTriggerOnTheOppositeSlope) {
+  const double fs = 48000.0;
+  for (const double f : {100.0, 1000.0}) {
+    SCOPED_TRACE(testing::Message() << "f = " << f << " Hz");
+    const auto s = triggered_view(spectrum_trigger_mode::normal);
+    auto analyzer = make(fs, s);
+    auto* mib = as_mib(*analyzer);
+    ASSERT_NE(mib, nullptr);
+    std::mt19937 rng(11);
+    spectrum_frame frame;
+    std::size_t pushed = 0;
+    std::size_t frames = 0;
+    while (pushed < static_cast<std::size_t>(3.0 * fs)) {
+      const auto x = noisy_sine(f, fs, 20.0, pushed, 256, rng);
+      analyzer->push(x, x);
+      pushed += x.size();
+      while (analyzer->render(frame)) {
+        ++frames;
+        EXPECT_LT(cycles_from_rising_zero(*mib->trigger_position(), f, fs), 0.1)
+            << "trigger at " << *mib->trigger_position();
+      }
+    }
+    EXPECT_GT(frames, 50U);
+  }
 }
 
 }  // namespace

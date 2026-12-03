@@ -3,6 +3,12 @@
  * Generado por: Big Pickle (OpenCode)
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #31 (FR-15), ver include/instruments/spectrum_frame_gate.h.
+ *
+ * Modificación: eventos de scope_trigger y cuadro más reciente en modo
+ * normal.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: ver include/instruments/spectrum_frame_gate.h.
  */
 
 /**
@@ -13,19 +19,30 @@
 #include "instruments/spectrum_frame_gate.h"
 
 #include <cmath>
+#include <limits>
 
 namespace instruments {
 
-/// @brief Allocates the event ring and starts in the off mode.
-void spectrum_frame_gate::prepare(std::size_t max_events) {
-  trigger_.prepare(max_events);
+/// @brief Sizes the trigger and starts in the off mode.
+void spectrum_frame_gate::prepare(double sample_rate, double history_seconds) {
+  trigger_.prepare(sample_rate, history_seconds);
   mode_ = spectrum_trigger_mode::off;
   condition_ = trigger_condition{};
   has_settings_ = false;
   held_ = false;
+  last_used_.reset();
 }
 
-/// @brief Applies the mode and condition, restarting on a change.
+/**
+ * @brief Applies the mode and condition, restarting on a change.
+ *
+ * @details
+ * scope_trigger::configure() restarts its detector, so it is called only
+ * when the condition really changes: a view or quantity change repeats the
+ * same trigger settings and must not lose an edge in progress.  It forgets
+ * the learned signal only for a new source; for a new level or slope the
+ * old events were crossings of another condition, so arm() drops them.
+ */
 void spectrum_frame_gate::configure(spectrum_trigger_mode mode,
                                     const trigger_condition& condition,
                                     index_type arm_from) {
@@ -39,73 +56,89 @@ void spectrum_frame_gate::configure(spectrum_trigger_mode mode,
   if (same_mode && same_condition) {
     return;
   }
-  held_ = false;
   if (!same_condition) {
-    trigger_.configure(condition, arm_from);  // restarts the detector
-  } else {
-    trigger_.reset(arm_from);  // same condition, other mode
+    trigger_.configure(condition);
   }
+  arm(arm_from);
 }
 
-/// @brief Processes the source channel and drops events while retained.
+/// @brief Runs the trigger over the source channel.
 void spectrum_frame_gate::process(std::span<const float> a,
                                   std::span<const float> b,
                                   index_type first_index) noexcept {
-  if (mode_ == spectrum_trigger_mode::off) {
-    return;
-  }
-  trigger_.process(a, b, first_index);
-  if (mode_ == spectrum_trigger_mode::single && held_) {
-    trigger_.clear();
-  }
+  trigger_.process(trigger_.source() == channel::a ? a : b, first_index);
 }
 
 /**
- * @brief Returns the oldest event whose window is complete.
+ * @brief Returns the window of the event chosen by the mode.
  *
  * @details
  * The first sample after a crossing at position p is floor(p) + 1, so a
- * sample exactly on the crossing is never used.  If that sample is older
- * than the history, the window can no longer be completed and the event is
- * discarded; if the window extends beyond the newest sample, the event is
- * kept until more signal arrives.
- *
- * @param history_begin  Oldest sample still available.
- * @param history_end    One past the newest sample available.
- * @param window_length  Samples of the spectrum window (N).
- * @return The next window, or nothing.
+ * sample exactly on the crossing is never used.
  */
 std::optional<spectrum_frame_gate::window> spectrum_frame_gate::next(
     index_type history_begin, index_type history_end,
     std::size_t window_length) noexcept {
-  if (mode_ == spectrum_trigger_mode::off || window_length == 0 ||
-      (mode_ == spectrum_trigger_mode::single && held_)) {
+  if (mode_ == spectrum_trigger_mode::off || window_length == 0 || held_) {
     return std::nullopt;
   }
-  while (const auto position = trigger_.oldest()) {
-    const auto first = static_cast<index_type>(std::floor(*position)) + 1;
-    const auto end = first + static_cast<index_type>(window_length);
-    if (first < history_begin) {
-      trigger_.pop();  // its window is no longer in the history
-      continue;
-    }
-    if (end > history_end) {
-      return std::nullopt;  // wait for the rest of the window
-    }
-    trigger_.pop();
-    if (mode_ == spectrum_trigger_mode::single) {
-      held_ = true;
-      trigger_.clear();
-    }
-    return window{first, end, *position};
+  const auto position = choose(history_begin, history_end, window_length);
+  if (!position) {
+    return std::nullopt;
   }
-  return std::nullopt;
+  last_used_ = *position;
+  held_ = mode_ == spectrum_trigger_mode::single;
+  const auto first = static_cast<index_type>(std::floor(*position)) + 1;
+  return window{first, first + static_cast<index_type>(window_length),
+                *position};
 }
 
 /// @brief Forgets the retained frame and arms from @p arm_from.
 void spectrum_frame_gate::rearm(index_type arm_from) noexcept {
+  if (mode_ == spectrum_trigger_mode::single) {
+    arm(arm_from);
+  }
+}
+
+/**
+ * @brief Picks the event of the next window.
+ *
+ * @details
+ * The window [floor(p) + 1, floor(p) + 1 + N) lies in the history when
+ * floor(p) >= history_begin - 1, i.e. p >= history_begin - 1, and when
+ * floor(p) + 1 + N <= history_end, i.e. p < history_end - N.  The largest
+ * double below history_end - N turns the second bound into the inclusive
+ * limit that scope_trigger expects.
+ *
+ * Normal mode takes the newest such event, so it shows the latest triggered
+ * frame (as the oscilloscope does) and skips events that are already older.
+ * Single mode takes the oldest, which arm() made the first one after the
+ * arming.
+ *
+ * @return Its position, or nothing.
+ */
+std::optional<double> spectrum_frame_gate::choose(
+    index_type history_begin, index_type history_end,
+    std::size_t window_length) const noexcept {
+  const auto from = static_cast<double>(history_begin - 1);
+  const double limit = std::nextafter(
+      static_cast<double>(history_end - static_cast<index_type>(window_length)),
+      -std::numeric_limits<double>::infinity());
+  if (mode_ == spectrum_trigger_mode::single) {
+    return trigger_.first_between(from, limit);
+  }
+  const auto newest = trigger_.latest_until(limit);
+  if (!newest || *newest < from || (last_used_ && *newest <= *last_used_)) {
+    return std::nullopt;
+  }
+  return newest;
+}
+
+/// @brief Discards the pending events and counts those from @p arm_from on.
+void spectrum_frame_gate::arm(index_type arm_from) noexcept {
   held_ = false;
-  trigger_.arm_from(arm_from);
+  last_used_.reset();
+  trigger_.arm_from(static_cast<double>(arm_from));
 }
 
 }  // namespace instruments
