@@ -404,8 +404,7 @@ std::vector<float> noisy_sine(double f, double fs, double snr_db,
   for (std::size_t i = 0; i < count; ++i) {
     const auto n = static_cast<double>(first + i);
     x[i] = static_cast<float>(
-        amplitude * std::sin(2.0 * std::numbers::pi * f * n / fs) +
-        noise(rng));
+        amplitude * std::sin(2.0 * std::numbers::pi * f * n / fs) + noise(rng));
   }
   return x;
 }
