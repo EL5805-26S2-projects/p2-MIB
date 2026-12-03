@@ -96,6 +96,18 @@ después del encabezado de licencia original, que no se altera.
     los resultados se generaron y verificaron en mi máquina con
     correr_todo.sh antes de integrarlos.
 
+  Disparo del analizador, primera versión (Big Pickle de OpenCode)
+    Generación de la compuerta de cuadros disparados del analizador y de
+    sus pruebas por la interfaz (#31, FR-15).
+
+  Revisión y corrección del disparo del analizador (Claude Opus 5.5,
+  Anthropic)
+    La IA revisó la primera versión del disparo (#31), midió dos fallas
+    (cuadros atrasados 2,7 s y disparos en la pendiente contraria con
+    ruido) y propuso reutilizar el disparo del osciloscopio. Acordé el
+    diseño y el plan de pruebas antes de la implementación, y validé el
+    resultado compilando y corriendo las pruebas con ASan y UBSan.
+
 --------------------------------------------------------------------------------
 4. CÓDIGO REUTILIZADO DE TRABAJOS ANTERIORES
 --------------------------------------------------------------------------------
@@ -223,6 +235,22 @@ después del encabezado de licencia original, que no se altera.
     Los archivos de scripts/analizador/resultados/ son salidas de esos
     scripts generadas en la máquina del grupo, no texto generado por IA.
 
-  M3 a M6: <se agrega al cerrar cada milestone.>
+  M3 · Fase y respuesta en frecuencia
+    Disparo del analizador, primera versión (Big Pickle de OpenCode;
+    guiado por Isaac Vanderlucht):
+    include/instruments/spectrum_frame_gate.h,
+    src/instruments/spectrum_frame_gate.cpp,
+    tests/test_spectrum_trigger_analysis.cpp
+    (spectrum_trigger.h/.cpp y tests/test_spectrum_trigger.cpp se
+    eliminaron en la corrección)
+    Corrección del disparo (Claude Opus 5.5; guiado por Isaac Vanderlucht):
+    tests/test_spectrum_frame_gate.cpp
+    Modificaciones: include/instruments/spectrum_frame_gate.h,
+    src/instruments/spectrum_frame_gate.cpp,
+    tests/test_spectrum_trigger_analysis.cpp,
+    include/instruments/mib_spectrum_analyzer.h,
+    src/instruments/mib_spectrum_analyzer.cpp, meson.build
+
+  M4 a M6: <se agrega al cerrar cada milestone.>
 
 ================================================================================
