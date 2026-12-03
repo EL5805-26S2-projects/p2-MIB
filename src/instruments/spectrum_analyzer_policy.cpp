@@ -9,6 +9,11 @@
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #26, decisión 1: el historial se dimensiona con las mismas
  * reglas de redondeo que la ventana y el avance (SSOT).
+ *
+ * Modificación: ventana y avance de la respuesta H.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #33 (M3-03), ver include/instruments/spectrum_analyzer_policy.h.
  */
 
 /**
@@ -46,19 +51,32 @@ double window_seconds_for(double resolution) {
                   MIN_WINDOW_SECONDS);
 }
 
-}  // namespace
-
-timing timing_for(const dsp::frequency_grid& grid) {
-  const double fs = grid.sample_rate();
+/// Timing of a window of @p seconds at @p fs, with its hop.
+timing timing_of(double resolution, double seconds, double fs) {
   timing t{};
-  t.resolution =
-      std::max(SPACINGS_PER_RESOLUTION * grid.min_spacing(), MIN_RESOLUTION_HZ);
-  t.window_length = window_samples(window_seconds_for(t.resolution), fs);
+  t.resolution = resolution;
+  t.window_length = window_samples(seconds, fs);
   t.window_seconds = static_cast<double>(t.window_length) / fs;
   t.hop_length = hop_samples(
       std::min(MAX_HOP_SECONDS, t.window_seconds / HOPS_PER_WINDOW), fs);
   t.hop_seconds = static_cast<double>(t.hop_length) / fs;
   return t;
+}
+
+}  // namespace
+
+timing timing_for(const dsp::frequency_grid& grid) {
+  const double resolution =
+      std::max(SPACINGS_PER_RESOLUTION * grid.min_spacing(), MIN_RESOLUTION_HZ);
+  return timing_of(resolution, window_seconds_for(resolution),
+                   grid.sample_rate());
+}
+
+timing response_timing_for(const dsp::frequency_grid& grid) {
+  const timing view = timing_for(grid);
+  return timing_of(view.resolution,
+                   std::max(view.window_seconds, MIN_RESPONSE_WINDOW_SECONDS),
+                   grid.sample_rate());
 }
 
 std::size_t history_length(double sample_rate) {

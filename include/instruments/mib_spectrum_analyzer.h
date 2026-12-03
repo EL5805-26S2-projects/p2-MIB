@@ -26,6 +26,12 @@
  * Razón guía: #32 (M3-02, FR-14, NFR-13): los cuadros disparados llevan la
  * fase de dsp::trigger_phases; sin disparo siguen sin fase.  El instante
  * se refina con dsp::refine_crossing, como en el osciloscopio (NFR-6).
+ *
+ * Modificación: respuesta en frecuencia H de la ruta.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #33 (M3-03, FR-11, NFR-14): la cantidad H delega en
+ * response_estimator, con o sin disparo.
  */
 
 /**
@@ -46,6 +52,7 @@
 #include "dsp/sample_history.h"
 #include "dsp/spectrum_estimator.h"
 #include "dsp/windowed_sinc_interpolator.h"
+#include "instruments/response_estimator.h"
 #include "instruments/spectrum_analyzer.h"
 #include "instruments/spectrum_analyzer_policy.h"
 #include "instruments/spectrum_frame_gate.h"
@@ -84,7 +91,12 @@ namespace instruments {
  * events come from the oscilloscope's trigger (spectrum_frame_gate), and
  * normal mode shows the newest triggered window.  Issue #32 gives the
  * triggered frames of X and Y their phase at the trigger instant
- * (dsp::trigger_phases) and phase_valid = true.
+ * (dsp::trigger_phases) and phase_valid = true.  Issue #33 adds the
+ * response H (response_estimator): untriggered, every window of H up to
+ * the newest hop boundary is averaged and a frame is handed over when new
+ * windows came in; triggered, only the windows after a trigger event.  Its
+ * phase is always valid.  A change of quantity or trigger mode restarts
+ * the average.
  *
  * DESIGN LORE: Frames end at multiples of the hop, not at the newest
  * sample, so they do not depend on how the samples are split into push()
@@ -130,6 +142,12 @@ class mib_spectrum_analyzer final : public spectrum_analyzer {
   /// Fills @p frame from the next window of the trigger gate.
   bool render_triggered(spectrum_frame& frame);
 
+  /// Untriggered frame of the response H.
+  bool render_response(spectrum_frame& frame);
+
+  /// Fills @p frame with the current average of H.
+  void fill_response(spectrum_frame& frame);
+
   /// Crossing of @p window refined on the band-limited source signal.
   [[nodiscard]] double refined_trigger(
       const spectrum_frame_gate::window& window) const noexcept;
@@ -157,6 +175,8 @@ class mib_spectrum_analyzer final : public spectrum_analyzer {
   spectrum_frame_gate gate_;
   /// Band-limited signal for the refinement of the trigger instant.
   dsp::windowed_sinc_interpolator interpolator_;
+  /// Average of the response H (FR-11).
+  response_estimator response_;
   /// Position of the trigger of the last triggered frame.
   std::optional<double> last_trigger_position_;
 };

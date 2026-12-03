@@ -16,6 +16,12 @@
  * cruces durante su primera ventana; y dos pruebas nuevas cubren las
  * fallas de la primera versión (cuadros atrasados hasta la longitud del
  * historial y disparos en la pendiente contraria con ruido).
+ *
+ * Modificación: H también da cuadros disparados.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #33 (M3-03): la prueba que esperaba que H no diera cuadros
+ * pasa a verificar que su ventana empieza después del cruce.
  */
 
 #include <gtest/gtest.h>
@@ -32,6 +38,7 @@
 #include "instruments/mib_spectrum_analyzer.h"
 #include "instruments/scope_trigger.h"
 #include "instruments/spectrum_analyzer.h"
+#include "instruments/spectrum_analyzer_policy.h"
 #include "spectrum_test_support.h"
 
 namespace {
@@ -372,16 +379,28 @@ TEST(SpectrumTriggerAnalysis, TriggerIsIndependentOfTheChunking) {
   }
 }
 
-TEST(SpectrumTriggerAnalysis, ResponseStillGivesNoFrameWithTrigger) {
+// The response H also uses the trigger (FR-15): its frame comes from the
+// window of H after the crossing, which is longer than that of X and Y.
+TEST(SpectrumTriggerAnalysis, ResponseFramesStartAfterTheCrossing) {
   const double fs = 48000.0;
   const auto s = triggered_view(spectrum_trigger_mode::normal, channel::a, 0.0F,
                                 slope::rising, spectrum_quantity::response);
-  const std::size_t n = timing_of(s, fs).window_length;
+  const std::size_t n =
+      instruments::spectrum_analyzer_policy::response_timing_for(
+          spectrum_test::grid_of(s, fs))
+          .window_length;
   auto analyzer = make(fs, s);
+  auto* mib = as_mib(*analyzer);
+  ASSERT_NE(mib, nullptr);
   const auto p = make_pulses(fs, 1, 200, n + 200);
   analyzer->push(p.samples, p.samples);
   spectrum_frame frame;
-  EXPECT_FALSE(analyzer->render(frame));
+  ASSERT_TRUE(analyzer->render(frame));
+  EXPECT_TRUE(frame.triggered);
+  EXPECT_TRUE(frame.phase_valid);
+  const auto position = mib->trigger_position();
+  ASSERT_TRUE(position.has_value());
+  EXPECT_EQ(std::floor(*position) + 1.0, static_cast<double>(p.rises.front()));
 }
 
 /// Distance, in periods, from @p position to the nearest rising zero

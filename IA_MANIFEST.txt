@@ -117,6 +117,15 @@ después del encabezado de licencia original, que no se altera.
     validé el resultado con NFR-13 en 66 casos y las pruebas con ASan y
     UBSan.
 
+  Respuesta en frecuencia H (Claude Opus 5.5, Anthropic)
+    La IA midió con un prototipo el sesgo de |H| por el retardo de la ruta
+    según la duración de la ventana, y luego, con las pruebas de NFR-14,
+    el efecto de la ventana mínima y de la memoria del promedio. Elegí una
+    ventana mínima de 0,5 s y una memoria de 2 s (fase dentro de 3,1° en
+    18 de 18 casos, frente a 5,1° con 0,25 s), y que H tome el punto fino
+    más cercano a cada frecuencia en lugar del máximo de la celda, después
+    de ver que con un retardo la fase giraba 205° dentro de una celda.
+
 --------------------------------------------------------------------------------
 4. CÓDIGO REUTILIZADO DE TRABAJOS ANTERIORES
 --------------------------------------------------------------------------------
@@ -267,6 +276,18 @@ después del encabezado de licencia original, que no se altera.
     tests/test_cell_peaks.cpp, include/instruments/mib_spectrum_analyzer.h,
     src/instruments/mib_spectrum_analyzer.cpp, tests/spectrum_test_support.h,
     tests/test_spectrum_analyzer.cpp, meson.build
+    Respuesta en frecuencia H (Claude Opus 5.5; guiado por Isaac
+    Vanderlucht):
+    include/dsp/cross_spectrum_average.h, src/dsp/cross_spectrum_average.cpp,
+    include/instruments/response_estimator.h,
+    src/instruments/response_estimator.cpp,
+    tests/test_cross_spectrum_average.cpp, tests/test_response_estimator.cpp,
+    tests/test_spectrum_response.cpp
+    Modificaciones: include/instruments/spectrum_analyzer_policy.h,
+    src/instruments/spectrum_analyzer_policy.cpp,
+    include/instruments/mib_spectrum_analyzer.h,
+    src/instruments/mib_spectrum_analyzer.cpp, tests/test_spectrum_frames.cpp,
+    tests/test_spectrum_trigger_analysis.cpp, meson.build
 
   M4 a M6: <se agrega al cerrar cada milestone.>
 
