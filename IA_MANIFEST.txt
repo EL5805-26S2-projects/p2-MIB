@@ -126,6 +126,15 @@ después del encabezado de licencia original, que no se altera.
     más cercano a cada frecuencia en lugar del máximo de la celda, después
     de ver que con un retardo la fase giraba 205° dentro de una celda.
 
+  Respuesta teórica del ecualizador (Claude Opus 5.5, Anthropic)
+    La IA señaló que biquad y cascade no permiten leer sus coeficientes y
+    que copiar las fórmulas duplicaría el diseño. Elegí extraer el diseño
+    de las bandas a dsp::equalizer_design, que usan el ecualizador y la
+    respuesta teórica. Validé que el ecualizador real coincide con la
+    teoría (diferencias en graves por la aritmética en float, medidas y
+    documentadas) y que H medida por el analizador la sigue dentro de
+    0,19 dB y 0,98°.
+
 --------------------------------------------------------------------------------
 4. CÓDIGO REUTILIZADO DE TRABAJOS ANTERIORES
 --------------------------------------------------------------------------------
@@ -288,6 +297,13 @@ después del encabezado de licencia original, que no se altera.
     include/instruments/mib_spectrum_analyzer.h,
     src/instruments/mib_spectrum_analyzer.cpp, tests/test_spectrum_frames.cpp,
     tests/test_spectrum_trigger_analysis.cpp, meson.build
+    Respuesta teórica del ecualizador (Claude Opus 5.5; guiado por Isaac
+    Vanderlucht):
+    include/dsp/equalizer_design.h, src/dsp/equalizer_design.cpp,
+    tests/test_equalizer_design.cpp
+    Modificaciones: include/dsp/equalizer.h, src/dsp/equalizer.cpp
+    (el diseño de las bandas se trasladó sin cambiar sus fórmulas),
+    meson.build
 
   M4 a M6: <se agrega al cerrar cada milestone.>
 

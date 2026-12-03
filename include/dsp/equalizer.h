@@ -56,7 +56,13 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: José Barquero
  * Razón guía: Evitar la banda degenerada en w0 = pi o con alias cuando la
- * frecuencia de muestreo es baja (CON-6), para el Proyecto 2. 
+ * frecuencia de muestreo es baja (CON-6), para el Proyecto 2.
+ *
+ * Modificación: branch_weight() y band_fits() pasan a dsp::equalizer_design.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #35 (M3-05): el filtro y su respuesta teórica salen del mismo
+ * código (SSOT).
  */
 
 #ifndef EQUALIZER_H
@@ -303,15 +309,8 @@ class equalizer final : public audio_processor<SampleType> {
   /// @brief Returns the next cross-fade position and advances the ramp.
   [[nodiscard]] float next_fade_position() noexcept;
 
-  /// @brief Returns the linear branch weight @f$ A - 1 @f$ for @p gain_db.
-  [[nodiscard]] static float branch_weight(float gain_db) noexcept;
-
   /// @brief Converts one design coefficient into the sample storage type.
   [[nodiscard]] static SampleType to_sample(double value) noexcept;
-
-  /// @brief Whether band @p band fits below EQ_MAX_BAND_RATIO * @p sample_rate.
-  [[nodiscard]] static bool band_fits(std::size_t band,
-                                      std::size_t sample_rate) noexcept;
 
   /// The parallel bank: branch 0 is the dry path, branches 1..10 the bands.
   filter_bank<SampleType> bank_;
