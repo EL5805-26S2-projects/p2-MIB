@@ -8,6 +8,12 @@
  * test_spectrum_analyzer.cpp compartan estas funciones en lugar de
  * repetirlas (DRY), con las definiciones de scripts/analizador/
  * evaluar_nfr.py.
+ *
+ * Modificación: summary, traída de test_spectrum_analyzer.cpp.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #32: las pruebas de la fase (test_spectrum_phase.cpp) usan el
+ * mismo resumen de casos (DRY).
  */
 
 /**
@@ -21,8 +27,10 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdio>
 #include <memory>
 #include <numbers>
+#include <string>
 #include <vector>
 
 #include "dsp/frequency_grid.h"
@@ -142,6 +150,31 @@ inline std::unique_ptr<instruments::spectrum_analyzer> make(
   analyzer->configure(s);
   return analyzer;
 }
+
+/// @brief Worst value of a requirement over its cases, for the summary.
+struct summary {
+  std::size_t cases = 0;
+  std::size_t passed = 0;
+  double worst = 0.0;
+  std::string worst_case;
+
+  void add(bool ok, double value, const std::string& where,
+           bool larger_is_worse = true) {
+    ++cases;
+    passed += ok ? 1 : 0;
+    if (cases == 1 || (larger_is_worse ? value > worst : value < worst)) {
+      worst = value;
+      worst_case = where;
+    }
+  }
+
+  void print(const char* requirement, const char* what,
+             const char* unit) const {
+    std::printf("[ RESUMEN  ] %s: %zu de %zu casos cumplen; %s %.3f %s (%s)\n",
+                requirement, passed, cases, what, worst, unit,
+                worst_case.c_str());
+  }
+};
 
 }  // namespace spectrum_test
 

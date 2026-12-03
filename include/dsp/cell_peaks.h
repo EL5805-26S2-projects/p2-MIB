@@ -7,6 +7,12 @@
  * función libre que entrega el valor complejo, y no solo la magnitud, lo
  * eligió Isaac a partir de alternativas presentadas: M3 obtiene la fase y
  * la reduce igual sobre H = Y/X.
+ *
+ * Modificación: sobrecarga que entrega además el punto fino elegido.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #32 (M3-02): la fase referida al disparo necesita la
+ * frecuencia de ese punto fino y sus vecinos (dsp::trigger_phases).
  */
 
 /**
@@ -40,6 +46,21 @@ namespace dsp {
 void cell_peaks(std::span<const std::complex<float>> values,
                 std::span<const std::size_t> offsets,
                 std::span<std::complex<float>> out);
+
+/**
+ * @brief As above, and also writes in indices[k] the fine point chosen for
+ *        cell k (an index into @p values).
+ *
+ * @param values   Values on the fine grid.
+ * @param offsets  P + 1 non-decreasing offsets into @p values.
+ * @param out      P values.
+ * @param indices  P indices.
+ * @pre As above, and indices.size() == out.size().
+ */
+void cell_peaks(std::span<const std::complex<float>> values,
+                std::span<const std::size_t> offsets,
+                std::span<std::complex<float>> out,
+                std::span<std::size_t> indices);
 
 }  // namespace dsp
 

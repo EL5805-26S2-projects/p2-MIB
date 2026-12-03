@@ -29,6 +29,11 @@
  * Razón guía: spectrum_frame_gate usa ahora scope_trigger, cuyo disparo
  * adaptativo necesita una ventana de señal para asentarse; así ya está
  * listo cuando el usuario sale del modo inactivo.
+ *
+ * Modificación: fase de X y Y referida al instante de disparo.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #32 (M3-02), ver include/instruments/mib_spectrum_analyzer.h.
  */
 
 /**
@@ -44,6 +49,8 @@
 #include <stdexcept>
 
 #include "dsp/cell_peaks.h"
+#include "dsp/crossing_refiner.h"
+#include "dsp/trigger_phase.h"
 
 namespace instruments {
 
@@ -168,26 +175,56 @@ bool mib_spectrum_analyzer::render_triggered(spectrum_frame& frame) {
   if (!window) {
     return false;
   }
+  const double trigger = refined_trigger(*window);
   switch (settings_.quantity) {
     case spectrum_quantity::input:
-      compute_channel(CHANNEL_A, window->end, frame.points);
+      compute_channel(CHANNEL_A, window->end, frame.points, trigger);
       frame.output_points.clear();
       break;
     case spectrum_quantity::output:
-      compute_channel(CHANNEL_B, window->end, frame.points);
+      compute_channel(CHANNEL_B, window->end, frame.points, trigger);
       frame.output_points.clear();
       break;
     case spectrum_quantity::both:
-      compute_channel(CHANNEL_A, window->end, frame.points);
-      compute_channel(CHANNEL_B, window->end, frame.output_points);
+      compute_channel(CHANNEL_A, window->end, frame.points, trigger);
+      compute_channel(CHANNEL_B, window->end, frame.output_points, trigger);
       break;
     case spectrum_quantity::response:
       return false;  // H is still pending in a later milestone
   }
-  frame.phase_valid = false;
+  // Both channels refer their phase to the same trigger instant (FR-14).
+  frame.phase_valid = true;
   frame.triggered = true;
-  last_trigger_position_ = window->trigger_position;
+  last_trigger_position_ = trigger;
   return true;
+}
+
+/**
+ * @brief Moves the crossing to where the band-limited signal crosses the
+ *        level.
+ *
+ * @details
+ * The detector's position comes from a straight line between two samples;
+ * for 10 kHz at 44.1 kHz it misses the real crossing by about a
+ * microsecond, i.e. 5 degrees of phase.  dsp::refine_crossing() finds it
+ * on the band-limited signal, as the oscilloscope does (NFR-6).  The
+ * refined instant is used only if it still precedes the first sample of
+ * the window, so the frame keeps using samples after the trigger (FR-15).
+ *
+ * @param window  Window chosen by the gate.
+ * @return The trigger instant, in absolute samples.
+ */
+double mib_spectrum_analyzer::refined_trigger(
+    const spectrum_frame_gate::window& window) const noexcept {
+  const trigger_condition& t = settings_.trigger;
+  const auto& history =
+      history_[t.source == channel::a ? CHANNEL_A : CHANNEL_B];
+  const double refined = dsp::refine_crossing(
+      interpolator_, history, window.trigger_position, t.level,
+      t.edge == slope::rising ? dsp::trigger_slope::rising
+                              : dsp::trigger_slope::falling);
+  return refined < static_cast<double>(window.first) ? refined
+                                                     : window.trigger_position;
 }
 
 void mib_spectrum_analyzer::rebuild() {
@@ -197,10 +234,13 @@ void mib_spectrum_analyzer::rebuild() {
   window_.resize(timing_.window_length);
   fine_.resize(estimator_->plan().size());
   cells_.resize(grid_->size());
+  peaks_.resize(grid_->size());
+  phases_.assign(grid_->size(), 0.0F);
 }
 
-void mib_spectrum_analyzer::compute_channel(
-    std::size_t channel, index_type end, std::vector<spectrum_point>& points) {
+void mib_spectrum_analyzer::compute_channel(std::size_t channel, index_type end,
+                                            std::vector<spectrum_point>& points,
+                                            std::optional<double> trigger) {
   const dsp::sample_history& history = history_[channel];
   const auto n = static_cast<index_type>(window_.size());
   const index_type first = end - n;
@@ -214,12 +254,20 @@ void mib_spectrum_analyzer::compute_channel(
   assert(copied);
 
   estimator_->compute(window_, fine_);
-  dsp::cell_peaks(fine_, estimator_->plan().cell_offsets(), cells_);
+  const dsp::evaluation_plan& plan = estimator_->plan();
+  dsp::cell_peaks(fine_, plan.cell_offsets(), cells_, peaks_);
+  if (trigger) {
+    const dsp::phase_reference reference{sample_rate_, window_.size(),
+                                         *trigger - static_cast<double>(first)};
+    dsp::trigger_phases(fine_, plan.frequencies(), peaks_, reference, phases_);
+  } else {
+    std::ranges::fill(phases_, 0.0F);
+  }
 
   const auto frequencies = grid_->points();
   points.resize(cells_.size());
   for (std::size_t k = 0; k < cells_.size(); ++k) {
-    points[k] = {frequencies[k], std::abs(cells_[k]), 0.0F};
+    points[k] = {frequencies[k], std::abs(cells_[k]), phases_[k]};
   }
 }
 
