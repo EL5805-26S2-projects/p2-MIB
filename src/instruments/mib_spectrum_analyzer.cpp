@@ -39,6 +39,12 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #33 (M3-03), ver include/instruments/mib_spectrum_analyzer.h.
+ *
+ * Modificación: H con disparo promedia todas las ventanas posteriores al
+ * disparo.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #36 (M3-06), ver include/instruments/mib_spectrum_analyzer.h.
  */
 
 /**
@@ -95,7 +101,7 @@ void mib_spectrum_analyzer::configure(const spectrum_settings& settings) {
                                settings.trigger_mode != settings_.trigger_mode;
   settings_ = settings;
   if (new_measurement) {
-    response_.reset();
+    restart_response();
   }
   if (sample_rate_ > 0.0 && (new_view || !estimator_)) {
     rebuild();
@@ -167,6 +173,15 @@ bool mib_spectrum_analyzer::render(spectrum_frame& frame) {
 
 void mib_spectrum_analyzer::rearm() {
   gate_.rearm(history_[CHANNEL_A].end_index());
+  if (settings_.trigger_mode == spectrum_trigger_mode::single) {
+    restart_response();
+  }
+}
+
+void mib_spectrum_analyzer::restart_response() noexcept {
+  response_.reset();
+  response_start_.reset();
+  response_held_ = false;
 }
 
 /**
@@ -183,10 +198,12 @@ void mib_spectrum_analyzer::rearm() {
  * @return True if a triggered window was complete and computed.
  */
 bool mib_spectrum_analyzer::render_triggered(spectrum_frame& frame) {
-  const bool response = settings_.quantity == spectrum_quantity::response;
-  const auto window = gate_.next(
-      history_[CHANNEL_A].begin_index(), history_[CHANNEL_A].end_index(),
-      response ? response_.window_length() : timing_.window_length);
+  if (settings_.quantity == spectrum_quantity::response) {
+    return render_triggered_response(frame);
+  }
+  const auto window =
+      gate_.next(history_[CHANNEL_A].begin_index(),
+                 history_[CHANNEL_A].end_index(), timing_.window_length);
   if (!window) {
     return false;
   }
@@ -205,10 +222,7 @@ bool mib_spectrum_analyzer::render_triggered(spectrum_frame& frame) {
       compute_channel(CHANNEL_B, window->end, frame.output_points, trigger);
       break;
     case spectrum_quantity::response:
-      response_.add_window(history_[CHANNEL_A], history_[CHANNEL_B],
-                           window->end);
-      fill_response(frame);
-      break;
+      return false;  // handled above
   }
   // Both channels refer their phase to the same trigger instant (FR-14).
   frame.phase_valid = true;
@@ -234,6 +248,49 @@ bool mib_spectrum_analyzer::render_response(spectrum_frame& frame) {
   fill_response(frame);
   frame.triggered = false;
   dirty_ = false;
+  return true;
+}
+
+/**
+ * @brief Triggered frame of H.
+ *
+ * @details
+ * FR-15 asks that a frame use only samples after a trigger event.  Every
+ * window that starts after the first event since arming does, so after
+ * that event H averages all of them, as untriggered: one window alone
+ * gives an H dominated by noise (19 dB of error measured with white noise
+ * in single mode).  Normal mode hands over a frame per new window; single
+ * mode waits until the average holds its whole memory and keeps that
+ * frame until rearm().
+ *
+ * @param frame  Filled when the function returns true.
+ * @return True if a frame was handed over.
+ */
+bool mib_spectrum_analyzer::render_triggered_response(spectrum_frame& frame) {
+  const bool single = settings_.trigger_mode == spectrum_trigger_mode::single;
+  if (single && response_held_) {
+    return false;
+  }
+  const dsp::sample_history& a = history_[CHANNEL_A];
+  if (!response_start_) {
+    const auto window =
+        gate_.next(a.begin_index(), a.end_index(), response_.window_length());
+    if (!window) {
+      return false;
+    }
+    response_start_ = window->first;
+    last_trigger_position_ = refined_trigger(*window);
+  }
+  const std::size_t added = response_.catch_up(a, history_[CHANNEL_B],
+                                               a.end_index(), *response_start_);
+  if (response_.count() == 0 || (added == 0 && !dirty_) ||
+      (single && !response_.settled())) {
+    return false;
+  }
+  fill_response(frame);
+  frame.triggered = true;
+  dirty_ = false;
+  response_held_ = single;
   return true;
 }
 

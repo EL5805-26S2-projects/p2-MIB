@@ -22,6 +22,13 @@
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #33 (M3-03): la prueba que esperaba que H no diera cuadros
  * pasa a verificar que su ventana empieza después del cruce.
+ *
+ * Modificación: señal suficiente para una ventana de H en un múltiplo del
+ * avance.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #36 (M3-06): con disparo, H promedia las ventanas posteriores
+ * al cruce, que terminan en múltiplos del avance.
  */
 
 #include <gtest/gtest.h>
@@ -379,16 +386,17 @@ TEST(SpectrumTriggerAnalysis, TriggerIsIndependentOfTheChunking) {
   }
 }
 
-// The response H also uses the trigger (FR-15): its frame comes from the
-// window of H after the crossing, which is longer than that of X and Y.
+// The response H also uses the trigger (FR-15): its windows start after
+// the crossing.  They are longer than those of X and Y and end at multiples
+// of the hop, so the signal must last the window plus one hop after it.
 TEST(SpectrumTriggerAnalysis, ResponseFramesStartAfterTheCrossing) {
   const double fs = 48000.0;
   const auto s = triggered_view(spectrum_trigger_mode::normal, channel::a, 0.0F,
                                 slope::rising, spectrum_quantity::response);
-  const std::size_t n =
+  const auto timing =
       instruments::spectrum_analyzer_policy::response_timing_for(
-          spectrum_test::grid_of(s, fs))
-          .window_length;
+          spectrum_test::grid_of(s, fs));
+  const std::size_t n = timing.window_length + timing.hop_length;
   auto analyzer = make(fs, s);
   auto* mib = as_mib(*analyzer);
   ASSERT_NE(mib, nullptr);

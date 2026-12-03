@@ -31,7 +31,15 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #33 (M3-03, FR-11, NFR-14): la cantidad H delega en
- * response_estimator, con o sin disparo.
+ * response_estimator, con o sin disparo. *
+ * Modificación: H con disparo promedia todas las ventanas posteriores al
+ * disparo.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #36 (M3-06): con una ventana por render() el modo normal
+ * quedaba al borde de NFR-14 a 16 kHz y el único entregaba H de una sola
+ * ventana (19 dB de error); Isaac eligió promediar todas las ventanas que
+ * empiezan después del primer disparo desde el armado.
  */
 
 /**
@@ -96,7 +104,10 @@ namespace instruments {
  * the newest hop boundary is averaged and a frame is handed over when new
  * windows came in; triggered, only the windows after a trigger event.  Its
  * phase is always valid.  A change of quantity or trigger mode restarts
- * the average.
+ * the average.  Triggered (#36), H waits for the first trigger event
+ * after arming and then averages every window that starts after it: in
+ * normal mode a frame per hop, as untriggered; in single mode one frame,
+ * once the average holds its whole memory, kept until rearm().
  *
  * DESIGN LORE: Frames end at multiples of the hop, not at the newest
  * sample, so they do not depend on how the samples are split into push()
@@ -145,6 +156,12 @@ class mib_spectrum_analyzer final : public spectrum_analyzer {
   /// Untriggered frame of the response H.
   bool render_response(spectrum_frame& frame);
 
+  /// Frame of the response H with the trigger in normal or single mode.
+  bool render_triggered_response(spectrum_frame& frame);
+
+  /// Forgets the triggered measurement of H (new settings or rearm).
+  void restart_response() noexcept;
+
   /// Fills @p frame with the current average of H.
   void fill_response(spectrum_frame& frame);
 
@@ -177,6 +194,10 @@ class mib_spectrum_analyzer final : public spectrum_analyzer {
   dsp::windowed_sinc_interpolator interpolator_;
   /// Average of the response H (FR-11).
   response_estimator response_;
+  /// First sample after the trigger event that starts a triggered H.
+  std::optional<dsp::sample_history::index_type> response_start_;
+  /// Whether single mode already handed over its frame of H.
+  bool response_held_ = false;
   /// Position of the trigger of the last triggered frame.
   std::optional<double> last_trigger_position_;
 };
