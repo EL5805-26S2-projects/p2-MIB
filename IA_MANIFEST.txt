@@ -153,6 +153,12 @@ después del encabezado de licencia original, que no se altera.
     disparo y un FIR con banda de rechazo. Validé los resúmenes (NFR-13
     158 de 162, NFR-14 45 de 45) y las pruebas con ASan y UBSan.
 
+  Documentación de M3 (Claude Opus 5.5, Anthropic)
+    La IA redactó doc/fase-respuesta/ a partir de las decisiones y
+    mediciones de los issues #31 a #36, con preguntas para la defensa en
+    cada página. Revisé que cada cifra corresponda a una medición hecha y
+    que los enlaces y el comando de reproducción funcionen.
+
 --------------------------------------------------------------------------------
 4. CÓDIGO REUTILIZADO DE TRABAJOS ANTERIORES
 --------------------------------------------------------------------------------
@@ -347,6 +353,10 @@ después del encabezado de licencia original, que no se altera.
     src/instruments/mib_spectrum_analyzer.cpp,
     tests/test_response_estimator.cpp, tests/test_spectrum_phase.cpp,
     tests/test_spectrum_response.cpp, tests/test_spectrum_trigger_analysis.cpp
+    Documentación (Claude Opus 5.5; guiado por Isaac Vanderlucht):
+    doc/fase-respuesta/README.md y doc/fase-respuesta/01 a 06 (*.md)
+    Modificaciones: doc/analizador/README.md,
+    doc/analizador/05-produccion-de-cuadros.md
 
   M4 a M6: <se agrega al cerrar cada milestone.>
 

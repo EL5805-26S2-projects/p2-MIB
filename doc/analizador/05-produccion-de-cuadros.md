@@ -54,13 +54,14 @@ cuadro lleva, en cada punto de la vista, la frecuencia del punto y la
 magnitud lineal calibrada; con ambos, X va en `points` y Y en
 `output_points`, en los mismos puntos.
 
-## Lo que queda para M3
+## Lo que agregó M3
 
-Con la cantidad H el analizador no entrega cuadros; los modos de disparo
-normal y único se comportan como inactivo y `rearm()` no hace nada; la fase
-vale 0 con `phase_valid = false`. M3 agrega el disparo (fase referida al
-instante de disparo) y H = Y/X con promediado de espectros cruzados, sobre
-los valores complejos que el estimador ya entrega.
+Al cerrar M2, con la cantidad H el analizador no entregaba cuadros, los
+modos de disparo normal y único se comportaban como inactivo, `rearm()` no
+hacía nada y la fase valía 0 con `phase_valid = false`. M3 agregó el disparo,
+la fase referida al instante de disparo y H = Y/X con promediado de
+espectros cruzados, sobre los valores complejos que el estimador ya
+entregaba: ver [Fase y respuesta en frecuencia](../fase-respuesta/README.md).
 
 ## Preguntas para la defensa
 
