@@ -25,12 +25,20 @@
  * espectros en cuatro vistas del estudio de M2-01 (#29, decisión 5).
  */
 
+/* Modificación: costo por columna del espectrograma.
+ * Generado por: Codex
+ * Guiado por: Mariano Mora
+ * Razón guía: NFR-22 exige medir el costo de producir un cuadro del
+ * espectrograma en bm_dsp; cada iteración entrega un avance H.
+ */
+
 #include <benchmark/benchmark.h>
 
 #include <cmath>
 #include <cstdint>
 #include <memory>
 #include <numbers>
+#include <string>
 #include <vector>
 
 #include "dsp/volume.h"
@@ -226,6 +234,69 @@ static void BM_SpectrumAnalyzer_Frame(benchmark::State& state) {
 BENCHMARK(BM_SpectrumAnalyzer_Frame)
     ->ArgName("view")
     ->DenseRange(0, 3)
+    ->Unit(benchmark::kMicrosecond);
+
+// ---------------------------------------------------------------------------
+// Spectrogram: cost per column (NFR-22)
+// ---------------------------------------------------------------------------
+
+static void BM_Spectrogram_Column(benchmark::State& state) {
+  constexpr double fs = 48000.0;
+  constexpr double window_seconds = 0.04;
+  constexpr double overlap = 0.75;
+  constexpr double frequency_a = 1000.0;
+  constexpr double frequency_b = 3000.0;
+  const std::size_t width = static_cast<std::size_t>(state.range(0));
+  const std::size_t block = static_cast<std::size_t>(
+      std::lround((1.0 - overlap) * window_seconds * fs));
+  auto spectrogram = instruments::make_spectrogram();
+  spectrogram->prepare(fs);
+  instruments::spectrogram_settings settings;
+  settings.width = width;
+  settings.low_frequency = 0.0;
+  settings.high_frequency = fs / 2.0;
+  settings.visible = {true, true};
+  settings.window_seconds = window_seconds;
+  settings.overlap = overlap;
+  spectrogram->configure(settings);
+
+  std::vector<float> a(block);
+  std::vector<float> b(block);
+  std::vector<instruments::spectrogram_column> columns;
+  std::int64_t n = 0;
+  const auto fill = [&] {
+    for (std::size_t i = 0; i < block; ++i, ++n) {
+      const double time = static_cast<double>(n) / fs;
+      a[i] = static_cast<float>(
+          0.5 * std::cos(2.0 * std::numbers::pi * frequency_a * time));
+      b[i] = static_cast<float>(
+          0.25 * std::cos(2.0 * std::numbers::pi * frequency_b * time));
+    }
+  };
+  for (double time = 0.0; time < 0.5; time += block / fs) {
+    fill();
+    spectrogram->push(a, b);
+    spectrogram->render(columns);
+  }
+
+  for (auto _ : state) {
+    state.PauseTiming();
+    fill();
+    state.ResumeTiming();
+    spectrogram->push(a, b);
+    spectrogram->render(columns);
+    benchmark::DoNotOptimize(columns.data());
+    benchmark::ClobberMemory();
+  }
+  state.SetLabel("Fs=48 kHz, Tw=40 ms, o=75 %, H=10 ms, P=" +
+                 std::to_string(width));
+  state.SetItemsProcessed(state.iterations());
+}
+BENCHMARK(BM_Spectrogram_Column)
+    ->ArgNames({"P"})
+    ->Args({256})
+    ->Args({1000})
+    ->Args({2000})
     ->Unit(benchmark::kMicrosecond);
 
 BENCHMARK_MAIN();

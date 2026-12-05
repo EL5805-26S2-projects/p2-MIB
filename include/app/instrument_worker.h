@@ -18,6 +18,13 @@
  * Guiado por: Isaac Vanderlucht
  * Razón guía: Lo mismo para el analizador de espectro, con
  * app::instrument_link (#27, M2-06).
+ *
+ * Modificación: enlace opcional con la GUI para el espectrograma.
+ * Generado por: Big Pickle (OpenCode)
+ * Guiado por: Mariano Mora
+ * Razón guía: #40 (FR-16, FR-18, NFR-3, NFR-21): reducir las columnas al
+ * máximo de cada píxel de tiempo en este hilo y publicar la imagen ya
+ * reducida, sin copiar todas las columnas a la GUI.
  */
 
 /**
@@ -37,6 +44,8 @@
 
 #include "acquisition/frame_queue.h"
 #include "app/scope_link.h"
+#include "app/spectrogram_link.h"
+#include "app/spectrogram_reducer.h"
 #include "app/spectrum_link.h"
 #include "instruments/oscilloscope.h"
 #include "instruments/spectrogram.h"
@@ -70,7 +79,9 @@ struct instrument_set {
  * asked for the oscilloscope (settings, rearm, autoscale) and publishes
  * the oscilloscope's frames to it; see app::scope_link.  With a
  * spectrum_link, the same for the analyzer (settings and rearm, and its
- * frames); see app::instrument_link.
+ * frames); see app::instrument_link.  With a spectrogram_link, the worker
+ * reduces the completed columns to the maximum of each time pixel and
+ * publishes the reduced image, at most every PUBLISH_PERIOD.
  *
  * DESIGN LORE: The thread sleeps IDLE_PERIOD when the queue is empty.  At
  * 5 ms it renders far more often than NFR-3 and NFR-16 ask (one frame per
@@ -83,22 +94,29 @@ class instrument_worker {
   static constexpr std::size_t DEFAULT_CHUNK_FRAMES = 2048;
   /// Sleep of the thread when the queue is empty.
   static constexpr std::chrono::milliseconds IDLE_PERIOD{5};
+  /// Shortest time between two spectrogram images published to the GUI:
+  /// 40 per second, twice the 20 that FR-16 asks for.
+  static constexpr std::chrono::milliseconds PUBLISH_PERIOD{25};
 
   /**
-   * @param queue         Queue filled by acquisition::output_tap.
-   * @param instruments   The instruments to feed; none may be null.
-   * @param chunk_frames  Frames popped per step; at least 1.
-   * @param link          Link with the GUI for the oscilloscope; may be
-   *                      null (no GUI, as in the tests).
-   * @param analyzer_link Link with the GUI for the spectrum analyzer; may
-   *                      be null.
+   * @param queue             Queue filled by acquisition::output_tap.
+   * @param instruments       The instruments to feed; none may be null.
+   * @param chunk_frames      Frames popped per step; at least 1.
+   * @param link              Link with the GUI for the oscilloscope; may
+   *                          be null (no GUI, as in the tests).
+   * @param analyzer_link     Link with the GUI for the spectrum analyzer;
+   *                          may be null.
+   * @param spectrogram_link  Link with the GUI for the spectrogram; may be
+   *                          null.
    * @throws std::invalid_argument if a part is missing.
    */
-  instrument_worker(std::shared_ptr<acquisition::frame_queue> queue,
-                    instrument_set instruments,
-                    std::size_t chunk_frames = DEFAULT_CHUNK_FRAMES,
-                    std::shared_ptr<scope_link> link = nullptr,
-                    std::shared_ptr<spectrum_link> analyzer_link = nullptr);
+  instrument_worker(
+      std::shared_ptr<acquisition::frame_queue> queue,
+      instrument_set instruments,
+      std::size_t chunk_frames = DEFAULT_CHUNK_FRAMES,
+      std::shared_ptr<scope_link> link = nullptr,
+      std::shared_ptr<spectrum_link> analyzer_link = nullptr,
+      std::shared_ptr<spectrogram_link> spectrogram_link = nullptr);
 
   /// @brief Stops the thread.
   ~instrument_worker();
@@ -141,14 +159,31 @@ class instrument_worker {
   /// Applies the GUI's requests for the analyzer; true if any.
   bool apply_analyzer_requests();
 
+  /// Applies the GUI's requests for the spectrogram; true if any.
+  bool apply_spectrogram_requests();
+
+  /// Reduces the columns of the last render and, when due or forced,
+  /// publishes the image.
+  void publish_spectrogram(bool force);
+
   std::shared_ptr<acquisition::frame_queue> queue_;
   instrument_set instruments_;
   /// Link with the GUI for the oscilloscope; may be null.
   std::shared_ptr<scope_link> scope_link_;
   /// Link with the GUI for the analyzer; may be null.
   std::shared_ptr<spectrum_link> analyzer_link_;
+  /// Link with the GUI for the spectrogram; may be null.
+  std::shared_ptr<spectrogram_link> spectrogram_link_;
   /// Settings taken from analyzer_link_, reused between steps.
   instruments::spectrum_settings analyzer_settings_;
+  /// Settings taken from spectrogram_link_, reused between steps.
+  instruments::spectrogram_settings spectrogram_settings_;
+  /// Maximum per time pixel, computed here so the GUI only draws.
+  spectrogram_reducer spectrogram_reducer_;
+  /// When the last image was published; epoch means "at once".
+  std::chrono::steady_clock::time_point last_spectrogram_publish_{};
+  /// A settings change must be drawn even if no sample has arrived.
+  bool spectrogram_dirty_ = false;
   std::vector<float> chunk_a_;
   std::vector<float> chunk_b_;
   // Latest frames when there is no link; M5 hands the others to the GUI.
