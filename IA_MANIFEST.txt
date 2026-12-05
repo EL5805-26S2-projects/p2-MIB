@@ -392,6 +392,10 @@ después del encabezado de licencia original, que no se altera.
     Modificaciones: include/ui/spectrogram_view.h,
     src/ui/spectrogram_view.cpp, src/ui/mainwindow.cpp, meson.build
 
+  M4 · Espectrograma, issue #43 (Codex; guiado por Mariano Mora):
+    tests/test_spectrogram.cpp
+    Modificaciones: benchmarks/bm_dsp.cpp, meson.build
+
   M5 y M6: <se agrega al cerrar cada milestone.>
 
 ================================================================================

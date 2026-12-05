@@ -360,6 +360,7 @@ if gtest.found()
     'tests/test_spectrogram_segmenter.cpp',
     'tests/test_spectrogram_columns.cpp',
     'tests/test_spectrogram_reducer.cpp',
+    'tests/test_spectrogram.cpp',
     'tests/test_spectrogram_color_map.cpp',
     'src/ui/spectrogram_color_map.cpp',
     'tests/test_oscilloscope.cpp',
