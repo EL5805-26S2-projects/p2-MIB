@@ -396,6 +396,9 @@ después del encabezado de licencia original, que no se altera.
     tests/test_spectrogram.cpp
     Modificaciones: benchmarks/bm_dsp.cpp, meson.build
 
+  M4 · Espectrograma, issue #44 (Codex; guiado por Mariano Mora):
+    doc/espectrograma/espectrograma.md
+
   M5 y M6: <se agrega al cerrar cada milestone.>
 
 ================================================================================
