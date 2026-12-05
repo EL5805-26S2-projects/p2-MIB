@@ -383,6 +383,15 @@ después del encabezado de licencia original, que no se altera.
     Modificaciones: include/ui/spectrogram_view.h,
     src/ui/spectrogram_view.cpp, meson.build
 
+  M4 · Espectrograma, issue #42 (Codex; guiado por Mariano Mora):
+    include/ui/spectrogram_controls.h,
+    src/ui/spectrogram_controls.cpp,
+    include/ui/spectrogram_panel.h,
+    src/ui/spectrogram_panel.cpp,
+    tests/test_spectrogram_controls.cpp
+    Modificaciones: include/ui/spectrogram_view.h,
+    src/ui/spectrogram_view.cpp, src/ui/mainwindow.cpp, meson.build
+
   M5 y M6: <se agrega al cerrar cada milestone.>
 
 ================================================================================

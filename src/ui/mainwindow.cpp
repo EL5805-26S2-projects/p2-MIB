@@ -64,6 +64,12 @@
  * Guiado por: Mariano Mora
  * Razón guía: #40 (FR-16, FR-18, NFR-3): la ventana recibe el enlace del
  * espectrograma y pone su pantalla en lugar de la vista provisional.
+ *
+ * Modificación: pestaña del espectrograma con controles debajo de la vista.
+ * Generado por: Codex
+ * Guiado por: Mariano Mora
+ * Razón guía: #42 (FR-16 a FR-20): conectar el panel de controles con el
+ * enlace existente del espectrograma.
  */
 
 #include "ui/mainwindow.h"
@@ -82,7 +88,7 @@
 #include "instruments/oscilloscope.h"
 #include "ui/instrument_placeholder.h"
 #include "ui/scope_panel.h"
-#include "ui/spectrogram_view.h"
+#include "ui/spectrogram_panel.h"
 #include "ui/spectrum_panel.h"
 #include "ui_mainwindow.h"
 
@@ -376,7 +382,7 @@ void MainWindow::add_instrument_views(
   }
   if (spectrogram_link) {
     tabs->addTab(
-        new gui::spectrogram_view(std::move(spectrogram_link), sample_rate),
+        new gui::spectrogram_panel(std::move(spectrogram_link), sample_rate),
         tr("Espectrograma"));
   } else {
     tabs->addTab(

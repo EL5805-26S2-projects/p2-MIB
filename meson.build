@@ -135,6 +135,7 @@ qt_sources = qt6.preprocess(
     'include/ui/scope_controls.h',
     'include/ui/spectrum_view.h',
     'include/ui/spectrogram_view.h',
+    'include/ui/spectrogram_controls.h',
     'include/ui/spectrum_magnitude_controls.h',
     'include/ui/spectrum_frequency_controls.h',
     'include/ui/spectrum_trigger_controls.h',
@@ -254,6 +255,8 @@ ui_sources = files(
   'src/ui/spectrum_phase_view.cpp',
   'src/ui/spectrum_trigger_controls.cpp',
   'src/ui/spectrogram_view.cpp',
+  'src/ui/spectrogram_controls.cpp',
+  'src/ui/spectrogram_panel.cpp',
   'src/ui/spectrogram_color_map.cpp',
   'src/ui/spectrogram_scale_bar.cpp',
 )
@@ -283,6 +286,24 @@ executable('pds_spec',
 # ---------------------------------------------------------------------------
 
 if gtest.found()
+  spectrogram_controls_moc = qt6.preprocess(
+    moc_headers : ['include/ui/spectrogram_controls.h'],
+    include_directories : inc,
+  )
+  spectrogram_controls_test_exe = executable('test_spectrogram_controls',
+    sources : [
+      'tests/test_spectrogram_controls.cpp',
+      'src/ui/spectrogram_controls.cpp',
+      spectrogram_controls_moc,
+    ],
+    include_directories : inc,
+    dependencies : [gtest, qt6_dep],
+  )
+  test('spectrogram controls', spectrogram_controls_test_exe,
+    env : ['QT_QPA_PLATFORM=offscreen'],
+    timeout : 30,
+  )
+
   test_sources = files(
     'tests/test_infrastructure.cpp',
     'tests/test_instruments.cpp',

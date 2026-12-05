@@ -103,6 +103,9 @@ class spectrogram_view final : public QWidget {
   /// Sets the color scale; range is clamped to 20..120 dB.
   void set_color_scale(double upper_dbfs, double range_db);
 
+  /// Stops accepting new frames while preserving the current image.
+  void set_running(bool running);
+
   [[nodiscard]] double color_upper_dbfs() const noexcept {
     return color_upper_dbfs_;
   }
@@ -155,6 +158,7 @@ class spectrogram_view final : public QWidget {
   spectrogram_scale_bar scale_bar_;
   double color_upper_dbfs_ = 0.0;
   double color_range_db_ = 80.0;
+  bool running_ = true;
   /// Sampling rate, kept to sanitize the frequency axis of the labels.
   double sample_rate_ = 0.0;
   instruments::spectrogram_settings settings_;

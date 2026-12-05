@@ -79,6 +79,10 @@ void spectrogram_view::set_color_scale(double upper_dbfs, double range_db) {
   update();
 }
 
+void spectrogram_view::set_running(bool running) {
+  running_ = running;
+}
+
 void spectrogram_view::apply(const instruments::spectrogram_settings& settings,
                              const app::spectrogram_display& display) {
   settings_ = settings;
@@ -101,6 +105,9 @@ const app::spectrogram_frame* spectrogram_view::frame() const noexcept {
  * analyzer does with its frames.
  */
 void spectrogram_view::poll_frame() {
+  if (!running_) {
+    return;
+  }
   if (link_ && link_->update_frame()) {
     has_frame_ = true;
     images_dirty_ = true;
