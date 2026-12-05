@@ -2,7 +2,7 @@
  * espectrograma a través de su interfaz.
  *
  * Generado por: Big Pickle (OpenCode)
- * Guiado por: el grupo (EL5805)
+ * Guiado por: Mariano Mora
  * Razón guía: #38 (FR-17, NFR-19, NFR-20): verificar una columna por
  * avance H, sus instantes, la continuidad al reconfigurar y la ventana que
  * contiene una aparición.

@@ -2,7 +2,7 @@
  * cada avance H, con el instante en el centro de su ventana.
  *
  * Generado por: Big Pickle (OpenCode)
- * Guiado por: el grupo (EL5805)
+ * Guiado por: Mariano Mora
  * Razón guía: #38 (FR-17, NFR-19, NFR-20).
  */
 

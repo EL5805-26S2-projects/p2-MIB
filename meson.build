@@ -332,6 +332,7 @@ if gtest.found()
     'tests/test_phase_display.cpp',
     'tests/test_sample_history.cpp',
     'tests/test_spectrogram_segmenter.cpp',
+    'tests/test_spectrogram_columns.cpp',
     'tests/test_oscilloscope.cpp',
     'tests/test_trigger_detector.cpp',
     'tests/test_excursion_tracker.cpp',

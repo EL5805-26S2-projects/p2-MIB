@@ -2,7 +2,7 @@
  * cada avance H, con el instante en el centro de su ventana.
  *
  * Generado por: Big Pickle (OpenCode)
- * Guiado por: el grupo (EL5805)
+ * Guiado por: Mariano Mora
  * Razón guía: #38 (FR-17, NFR-19, NFR-20): separar la cadencia temporal del
  * cálculo espectral, acumulando la parte fraccionaria del avance para no
  * acumular error y reconfigurar sin duplicar ni saltar columnas.
