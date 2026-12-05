@@ -374,6 +374,15 @@ después del encabezado de licencia original, que no se altera.
     include/dsp/trigger_phase.h, src/dsp/trigger_phase.cpp,
     tests/test_trigger_phase.cpp, doc/fase-respuesta/02 y 05 (*.md)
 
-  M4 a M6: <se agrega al cerrar cada milestone.>
+  M4 · Espectrograma, issue #41 (Codex; guiado por Mariano Mora):
+    include/ui/spectrogram_color_map.h,
+    src/ui/spectrogram_color_map.cpp,
+    include/ui/spectrogram_scale_bar.h,
+    src/ui/spectrogram_scale_bar.cpp,
+    tests/test_spectrogram_color_map.cpp
+    Modificaciones: include/ui/spectrogram_view.h,
+    src/ui/spectrogram_view.cpp, meson.build
+
+  M5 y M6: <se agrega al cerrar cada milestone.>
 
 ================================================================================

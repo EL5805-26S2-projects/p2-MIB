@@ -53,10 +53,13 @@ dsp::frequency_view view_of(const instruments::spectrogram_settings& settings,
 
 }  // namespace
 
-spectrogram_view::spectrogram_view(std::shared_ptr<app::spectrogram_link> link,
-                                   double sample_rate, QWidget* parent)
+spectrogram_view::spectrogram_view(
+    std::shared_ptr<app::spectrogram_link> link, double sample_rate,
+    QWidget* parent, std::shared_ptr<const spectrogram_color_map> color_map)
     : QWidget(parent),
       link_(std::move(link)),
+      color_map_(color_map ? std::move(color_map)
+                           : std::make_shared<viridis_color_map>()),
       sample_rate_(sample_rate),
       second_start_(std::chrono::steady_clock::now()) {
   setMinimumSize(MIN_WIDTH, MIN_HEIGHT);
@@ -65,6 +68,15 @@ spectrogram_view::spectrogram_view(std::shared_ptr<app::spectrogram_link> link,
   settings_.visible = {true, true};
   connect(&timer_, &QTimer::timeout, this, &spectrogram_view::poll_frame);
   timer_.start(REFRESH_PERIOD);
+}
+
+void spectrogram_view::set_color_scale(double upper_dbfs, double range_db) {
+  color_upper_dbfs_ = std::isfinite(upper_dbfs) ? upper_dbfs : 0.0;
+  color_range_db_ = std::clamp(std::isfinite(range_db) ? range_db : 80.0,
+                               spectrogram_scale_bar::MIN_RANGE_DB,
+                               spectrogram_scale_bar::MAX_RANGE_DB);
+  images_dirty_ = true;
+  update();
 }
 
 void spectrogram_view::apply(const instruments::spectrogram_settings& settings,
@@ -163,6 +175,10 @@ void spectrogram_view::paintEvent(QPaintEvent* /*event*/) {
   draw_graticule(painter, top, TIME_DIVISIONS, app::FREQUENCY_DIVISIONS);
   draw_graticule(painter, bottom, TIME_DIVISIONS, app::FREQUENCY_DIVISIONS);
   draw_labels(painter);
+  scale_bar_.draw(painter,
+                  QRect(width() - MARGIN_RIGHT + 8, top.top(), 58,
+                        std::max(top.height(), bottom.height())),
+                  *color_map_, color_upper_dbfs_, color_range_db_);
 }
 
 /**
@@ -170,10 +186,8 @@ void spectrogram_view::paintEvent(QPaintEvent* /*event*/) {
  *
  * @details
  * Image row 0 is the highest frequency, as on a bench spectrogram, and
- * column i is time pixel i (oldest first).  The brightness is provisional
- * for #40: the square root of the linear magnitude, tinted with the
- * channel colour.  #41 replaces it with the perceptual colour map and its
- * scale bar.
+ * column i is time pixel i (oldest first). Magnitudes become dBFS and are
+ * mapped through the injected color map.
  */
 void spectrogram_view::rebuild_images() {
   for (QImage& image : images_) {
@@ -194,7 +208,6 @@ void spectrogram_view::rebuild_images() {
       continue;  // Hidden channel, or a frame still being filled.
     }
     QImage image(width, height, QImage::Format_RGB32);
-    const QColor color = channel_color(static_cast<instruments::channel>(ch));
     for (int y = 0; y < height; ++y) {
       const std::size_t frequency =
           static_cast<std::size_t>(height - 1 - y);  // high at the top
@@ -203,12 +216,10 @@ void spectrogram_view::rebuild_images() {
         const float value =
             values[static_cast<std::size_t>(x) * current->frequency_points +
                    frequency];
-        const float linear =
-            std::isfinite(value) ? std::clamp(value, 0.0f, 1.0f) : 0.0f;
-        const int level =
-            static_cast<int>(std::lround(std::sqrt(linear) * 255.0));
-        line[x] = qRgb(color.red() * level / 255, color.green() * level / 255,
-                       color.blue() * level / 255);
+        const double dbfs = magnitude_to_dbfs(value);
+        const rgb_color color = color_map_->color_at(
+            dbfs_position(dbfs, color_upper_dbfs_, color_range_db_));
+        line[x] = qRgb(color.red, color.green, color.blue);
       }
     }
     images_[ch] = std::move(image);

@@ -9,6 +9,13 @@
  */
 
 /**
+ * Modificación: #41, escala dBFS configurable y mapa de color inyectable.
+ * Generado por: Codex
+ * Guiado por: Mariano Mora
+ * Razón guía: FR-19 requiere rango de color configurable y barra dBFS.
+ */
+
+/**
  * @file spectrogram_view.h
  * @brief Display of the two-channel spectrogram.
  */
@@ -27,6 +34,8 @@
 #include "app/spectrogram_link.h"
 #include "instruments/instrument_types.h"
 #include "instruments/spectrogram.h"
+#include "ui/spectrogram_color_map.h"
+#include "ui/spectrogram_scale_bar.h"
 
 class QPainter;
 class QPaintEvent;
@@ -63,7 +72,7 @@ class spectrogram_view final : public QWidget {
   static constexpr std::chrono::milliseconds REFRESH_PERIOD{33};
   /// Space for the frequency labels and the time/frequency frame.
   static constexpr int MARGIN_LEFT = 64;
-  static constexpr int MARGIN_RIGHT = 28;
+  static constexpr int MARGIN_RIGHT = 68;
   static constexpr int MARGIN_TOP = 24;
   static constexpr int MARGIN_BOTTOM = 56;
   /// Vertical room between the A and B panels for the channel label.
@@ -76,8 +85,10 @@ class spectrogram_view final : public QWidget {
    *                     within [0, F_s/2].
    * @param parent       Qt parent.
    */
-  explicit spectrogram_view(std::shared_ptr<app::spectrogram_link> link,
-                            double sample_rate, QWidget* parent = nullptr);
+  explicit spectrogram_view(
+      std::shared_ptr<app::spectrogram_link> link, double sample_rate,
+      QWidget* parent = nullptr,
+      std::shared_ptr<const spectrogram_color_map> color_map = {});
 
   /**
    * @brief Stores the requested settings and sends them to the instrument
@@ -88,6 +99,16 @@ class spectrogram_view final : public QWidget {
    */
   void apply(const instruments::spectrogram_settings& settings,
              const app::spectrogram_display& display);
+
+  /// Sets the color scale; range is clamped to 20..120 dB.
+  void set_color_scale(double upper_dbfs, double range_db);
+
+  [[nodiscard]] double color_upper_dbfs() const noexcept {
+    return color_upper_dbfs_;
+  }
+  [[nodiscard]] double color_range_db() const noexcept {
+    return color_range_db_;
+  }
 
   /// @brief Settings last applied.
   [[nodiscard]] const instruments::spectrogram_settings& settings()
@@ -130,6 +151,10 @@ class spectrogram_view final : public QWidget {
   void draw_labels(QPainter& painter) const;
 
   std::shared_ptr<app::spectrogram_link> link_;
+  std::shared_ptr<const spectrogram_color_map> color_map_;
+  spectrogram_scale_bar scale_bar_;
+  double color_upper_dbfs_ = 0.0;
+  double color_range_db_ = 80.0;
   /// Sampling rate, kept to sanitize the frequency axis of the labels.
   double sample_rate_ = 0.0;
   instruments::spectrogram_settings settings_;

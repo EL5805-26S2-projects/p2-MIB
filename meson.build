@@ -254,6 +254,8 @@ ui_sources = files(
   'src/ui/spectrum_phase_view.cpp',
   'src/ui/spectrum_trigger_controls.cpp',
   'src/ui/spectrogram_view.cpp',
+  'src/ui/spectrogram_color_map.cpp',
+  'src/ui/spectrogram_scale_bar.cpp',
 )
 
 # ---------------------------------------------------------------------------
@@ -337,6 +339,8 @@ if gtest.found()
     'tests/test_spectrogram_segmenter.cpp',
     'tests/test_spectrogram_columns.cpp',
     'tests/test_spectrogram_reducer.cpp',
+    'tests/test_spectrogram_color_map.cpp',
+    'src/ui/spectrogram_color_map.cpp',
     'tests/test_oscilloscope.cpp',
     'tests/test_trigger_detector.cpp',
     'tests/test_excursion_tracker.cpp',
