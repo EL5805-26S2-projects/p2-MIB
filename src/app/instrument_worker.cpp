@@ -38,16 +38,28 @@ namespace {
 /// Steps of drain() between two renders, so a long backlog still renders.
 constexpr std::size_t MAX_CHUNKS_PER_RENDER = 8;
 
+/// @brief Whether two spectrogram settings ask the instrument for the same
+///        computation (the display parameters are compared separately).
+bool same_instrument_settings(const instruments::spectrogram_settings& a,
+                              const instruments::spectrogram_settings& b) {
+  return a.width == b.width && a.low_frequency == b.low_frequency &&
+         a.high_frequency == b.high_frequency && a.axis == b.axis &&
+         a.visible == b.visible && a.window_seconds == b.window_seconds &&
+         a.overlap == b.overlap;
+}
+
 }  // namespace
 
 instrument_worker::instrument_worker(
     std::shared_ptr<acquisition::frame_queue> queue, instrument_set instruments,
     std::size_t chunk_frames, std::shared_ptr<scope_link> link,
-    std::shared_ptr<spectrum_link> analyzer_link)
+    std::shared_ptr<spectrum_link> analyzer_link,
+    std::shared_ptr<spectrogram_link> spectrogram_link)
     : queue_(std::move(queue)),
       instruments_(std::move(instruments)),
       scope_link_(std::move(link)),
       analyzer_link_(std::move(analyzer_link)),
+      spectrogram_link_(std::move(spectrogram_link)),
       chunk_a_(chunk_frames),
       chunk_b_(chunk_frames) {
   if (!queue_ || !instruments_.oscilloscope || !instruments_.analyzer ||
@@ -75,6 +87,12 @@ void instrument_worker::start(double sample_rate) {
   instruments_.analyzer->configure(instruments::spectrum_settings{});
   instruments_.spectrogram->configure(instruments::spectrogram_settings{});
 
+  spectrogram_settings_ = instruments::spectrogram_settings{};
+  spectrogram_reducer_.configure(spectrogram_display{});
+  spectrogram_reducer_.set_visible(spectrogram_settings_.visible);
+  spectrogram_reducer_.reset();
+  spectrogram_dirty_ = false;
+
   processed_.store(0, std::memory_order_relaxed);
   stop_requested_.store(false, std::memory_order_relaxed);
   thread_ = std::thread(&instrument_worker::run, this);
@@ -99,10 +117,12 @@ void instrument_worker::stop() noexcept {
  */
 void instrument_worker::run() {
   while (!stop_requested_.load(std::memory_order_relaxed)) {
-    // Both run: || would skip the analyzer when the scope had requests.
+    // All run: || would skip one when another had requests.
     const bool scope_requested = apply_scope_requests();
     const bool analyzer_requested = apply_analyzer_requests();
-    const bool requested = scope_requested || analyzer_requested;
+    const bool spectrogram_requested = apply_spectrogram_requests();
+    const bool requested =
+        scope_requested || analyzer_requested || spectrogram_requested;
     if (drain() > 0 || requested) {
       render();
     } else {
@@ -154,7 +174,15 @@ void instrument_worker::render() {
   } else {
     instruments_.analyzer->render(spectrum_frame_);
   }
-  instruments_.spectrogram->render(columns_);
+  const std::size_t columns = instruments_.spectrogram->render(columns_);
+  if (spectrogram_link_) {
+    if (columns > 0) {
+      spectrogram_reducer_.append(
+          std::span<const instruments::spectrogram_column>(columns_.data(),
+                                                           columns));
+    }
+    publish_spectrogram(false);
+  }
 }
 
 /**
@@ -207,6 +235,67 @@ bool instrument_worker::apply_analyzer_requests() {
     requested = true;
   }
   return requested;
+}
+
+/**
+ * @brief Applies what the GUI asked for the spectrogram.
+ *
+ * @details
+ * The instrument is reconfigured, and its FFTW plans rebuilt, only when a
+ * field it computes with changed (frequency axis, window, overlap or
+ * visible channels); moving the time span or the number of time pixels
+ * only reconfigures the reducer.  A new frequency grid or a new set of
+ * visible channels invalidates the reduced bins, so they are forgotten.
+ *
+ * @return True, so the image is published at once even without new samples.
+ */
+bool instrument_worker::apply_spectrogram_requests() {
+  if (!spectrogram_link_) {
+    return false;
+  }
+  spectrogram_link_settings requested;
+  if (!spectrogram_link_->take_settings(requested)) {
+    return false;
+  }
+  const bool instrument_changed =
+      !same_instrument_settings(requested.instrument, spectrogram_settings_);
+  spectrogram_settings_ = requested.instrument;
+  if (instrument_changed) {
+    instruments_.spectrogram->configure(spectrogram_settings_);
+  }
+  spectrogram_reducer_.configure(requested.display);
+  spectrogram_reducer_.set_visible(spectrogram_settings_.visible);
+  if (instrument_changed) {
+    spectrogram_reducer_.reset();
+  }
+  spectrogram_dirty_ = true;
+  return true;
+}
+
+/**
+ * @brief Builds the reduced image and publishes it when it is due.
+ *
+ * @details
+ * The image is published at most every PUBLISH_PERIOD, which keeps the
+ * GUI well above the 20 images per second of FR-16 without reallocating
+ * the frame on every step.  A settings change (@p force or the dirty
+ * flag) is published immediately so the user sees it without waiting.
+ *
+ * @param force  Publish even if PUBLISH_PERIOD has not elapsed.
+ */
+void instrument_worker::publish_spectrogram(bool force) {
+  if (!spectrogram_link_) {
+    return;
+  }
+  const auto now = std::chrono::steady_clock::now();
+  if (!force && !spectrogram_dirty_ &&
+      now - last_spectrogram_publish_ < PUBLISH_PERIOD) {
+    return;
+  }
+  spectrogram_reducer_.build(spectrogram_link_->frame_slot());
+  spectrogram_link_->publish_frame();
+  last_spectrogram_publish_ = now;
+  spectrogram_dirty_ = false;
 }
 
 }  // namespace app

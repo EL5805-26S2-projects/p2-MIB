@@ -82,6 +82,7 @@ class scope_link;
 }
 // app::spectrum_link is an alias of a template: it cannot be declared
 // ahead, so its (light) header is included.
+#include "app/spectrogram_link.h"
 #include "app/spectrum_link.h"
 
 namespace Ui {
@@ -143,17 +144,21 @@ class MainWindow : public QMainWindow {
    *                  oscilloscope tab shows a placeholder (tests).
    * @param spectrum_link  Link with the analyzer's thread; when empty the
    *                  analyzer tab shows a placeholder.
+   * @param spectrogram_link  Link with the spectrogram's thread; when empty
+   *                  the spectrogram tab shows a placeholder.
    * @param parent    Optional Qt parent widget.
    */
-  explicit MainWindow(std::string_view backend_name, std::size_t sample_rate,
-                      std::size_t block_size,
-                      std::shared_ptr<dsp::routed_audio_source<float>> source,
-                      std::shared_ptr<dsp::volume<float>> volume,
-                      std::function<bool()> is_alive = {},
-                      std::function<capture_status()> read_capture_status = {},
-                      std::shared_ptr<app::scope_link> scope_link = {},
-                      std::shared_ptr<app::spectrum_link> spectrum_link = {},
-                      QWidget* parent = nullptr);
+  explicit MainWindow(
+      std::string_view backend_name, std::size_t sample_rate,
+      std::size_t block_size,
+      std::shared_ptr<dsp::routed_audio_source<float>> source,
+      std::shared_ptr<dsp::volume<float>> volume,
+      std::function<bool()> is_alive = {},
+      std::function<capture_status()> read_capture_status = {},
+      std::shared_ptr<app::scope_link> scope_link = {},
+      std::shared_ptr<app::spectrum_link> spectrum_link = {},
+      std::shared_ptr<app::spectrogram_link> spectrogram_link = {},
+      QWidget* parent = nullptr);
 
   ~MainWindow() override;
 
@@ -219,9 +224,11 @@ class MainWindow : public QMainWindow {
   void enqueue_current_path(enqueue_mode mode);
 
   /// Adds one tab per instrument below the source and volume controls.
-  void add_instrument_views(std::shared_ptr<app::scope_link> scope_link,
-                            std::shared_ptr<app::spectrum_link> spectrum_link,
-                            double sample_rate);
+  void add_instrument_views(
+      std::shared_ptr<app::scope_link> scope_link,
+      std::shared_ptr<app::spectrum_link> spectrum_link,
+      std::shared_ptr<app::spectrogram_link> spectrogram_link,
+      double sample_rate);
 
   std::unique_ptr<Ui::MainWindow> ui;
 

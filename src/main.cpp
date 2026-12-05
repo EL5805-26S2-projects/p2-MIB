@@ -75,6 +75,7 @@
 #include "app/instrument_worker.h"
 #include "app/processing_route.h"
 #include "app/scope_link.h"
+#include "app/spectrogram_link.h"
 #include "app/spectrum_link.h"
 #include "backends/backend_probe.h"
 #include "backends/backend_selection.h"
@@ -214,12 +215,14 @@ int main(int argc, char* argv[]) {
   // The GUI and the instruments talk through these links, never directly.
   auto scope_link = std::make_shared<app::scope_link>();
   auto spectrum_link = std::make_shared<app::spectrum_link>();
+  auto spectrogram_link = std::make_shared<app::spectrogram_link>();
   app::instrument_worker worker(
       capture_queue,
       app::instrument_set{instruments::make_oscilloscope(),
                           instruments::make_spectrum_analyzer(),
                           instruments::make_spectrogram()},
-      app::instrument_worker::DEFAULT_CHUNK_FRAMES, scope_link, spectrum_link);
+      app::instrument_worker::DEFAULT_CHUNK_FRAMES, scope_link, spectrum_link,
+      spectrogram_link);
   worker.start(static_cast<double>(engine->sample_rate()));
   source->start();
   engine->start();
@@ -239,7 +242,7 @@ int main(int argc, char* argv[]) {
         return MainWindow::capture_status{worker.processed_frames(),
                                           capture_queue->dropped_frames()};
       },
-      scope_link, spectrum_link);
+      scope_link, spectrum_link, spectrogram_link);
   if (!initial_file.empty()) {
     w.set_file_path(initial_file);
   }

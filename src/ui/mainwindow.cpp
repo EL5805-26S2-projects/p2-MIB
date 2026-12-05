@@ -58,6 +58,12 @@
  * Guiado por: Isaac Vanderlucht
  * Razón guía: La ventana recibe el enlace del analizador y pone su panel
  * en lugar de la vista provisional (#27, #28).
+ *
+ * Modificación: pestaña del espectrograma con su pantalla real.
+ * Generado por: Big Pickle (OpenCode)
+ * Guiado por: Mariano Mora
+ * Razón guía: #40 (FR-16, FR-18, NFR-3): la ventana recibe el enlace del
+ * espectrograma y pone su pantalla en lugar de la vista provisional.
  */
 
 #include "ui/mainwindow.h"
@@ -76,6 +82,7 @@
 #include "instruments/oscilloscope.h"
 #include "ui/instrument_placeholder.h"
 #include "ui/scope_panel.h"
+#include "ui/spectrogram_view.h"
 #include "ui/spectrum_panel.h"
 #include "ui_mainwindow.h"
 
@@ -98,6 +105,7 @@ MainWindow::MainWindow(std::string_view backend_name, std::size_t sample_rate,
                        std::function<capture_status()> read_capture_status,
                        std::shared_ptr<app::scope_link> scope_link,
                        std::shared_ptr<app::spectrum_link> spectrum_link,
+                       std::shared_ptr<app::spectrogram_link> spectrogram_link,
                        QWidget* parent)
     : QMainWindow(parent),
       ui(std::make_unique<Ui::MainWindow>()),
@@ -108,6 +116,7 @@ MainWindow::MainWindow(std::string_view backend_name, std::size_t sample_rate,
   ui->setupUi(this);
   resize(WINDOW_WIDTH, WINDOW_HEIGHT);
   add_instrument_views(std::move(scope_link), std::move(spectrum_link),
+                       std::move(spectrogram_link),
                        static_cast<double>(sample_rate));
 
   // Push the initial widget states into the DSP objects.
@@ -336,10 +345,15 @@ void MainWindow::update_capture_status() {
  * without an engine, as in tests).
  *
  * @param scope_link  Link with the oscilloscope's thread; may be empty.
+ * @param spectrum_link  Link with the analyzer's thread; may be empty.
+ * @param spectrogram_link  Link with the spectrogram's thread; may be empty.
+ * @param sample_rate  Sampling rate F_s of the signals on screen.
  */
 void MainWindow::add_instrument_views(
     std::shared_ptr<app::scope_link> scope_link,
-    std::shared_ptr<app::spectrum_link> spectrum_link, double sample_rate) {
+    std::shared_ptr<app::spectrum_link> spectrum_link,
+    std::shared_ptr<app::spectrogram_link> spectrogram_link,
+    double sample_rate) {
   auto* tabs = new QTabWidget(this);
   if (scope_link) {
     tabs->addTab(new gui::scope_panel(std::move(scope_link)),
@@ -360,9 +374,16 @@ void MainWindow::add_instrument_views(
                                         SPECTRUM_DIVISIONS, SPECTRUM_DIVISIONS),
         tr("Analizador de espectro"));
   }
-  tabs->addTab(new gui::instrument_placeholder(
-                   tr("Espectrograma"), SPECTRUM_DIVISIONS, SPECTRUM_DIVISIONS),
-               tr("Espectrograma"));
+  if (spectrogram_link) {
+    tabs->addTab(
+        new gui::spectrogram_view(std::move(spectrogram_link), sample_rate),
+        tr("Espectrograma"));
+  } else {
+    tabs->addTab(
+        new gui::instrument_placeholder(tr("Espectrograma"), SPECTRUM_DIVISIONS,
+                                        SPECTRUM_DIVISIONS),
+        tr("Espectrograma"));
+  }
   // Stretch 1: the displays take every pixel the controls leave free.
   ui->mainLayout->addWidget(tabs, 1);
 }

@@ -134,6 +134,7 @@ qt_sources = qt6.preprocess(
     'include/ui/scope_view.h',
     'include/ui/scope_controls.h',
     'include/ui/spectrum_view.h',
+    'include/ui/spectrogram_view.h',
     'include/ui/spectrum_magnitude_controls.h',
     'include/ui/spectrum_frequency_controls.h',
     'include/ui/spectrum_trigger_controls.h',
@@ -233,6 +234,7 @@ app_sources = files(
   'src/app/magnitude_scale.cpp',
   'src/app/frequency_navigation.cpp',
   'src/app/phase_display.cpp',
+  'src/app/spectrogram_reducer.cpp',
 )
 
 # UI sources — pull in Qt headers; must NOT be linked into test_pds or bm_dsp.
@@ -251,6 +253,7 @@ ui_sources = files(
   'src/ui/spectrum_panel.cpp',
   'src/ui/spectrum_phase_view.cpp',
   'src/ui/spectrum_trigger_controls.cpp',
+  'src/ui/spectrogram_view.cpp',
 )
 
 # ---------------------------------------------------------------------------
@@ -333,6 +336,7 @@ if gtest.found()
     'tests/test_sample_history.cpp',
     'tests/test_spectrogram_segmenter.cpp',
     'tests/test_spectrogram_columns.cpp',
+    'tests/test_spectrogram_reducer.cpp',
     'tests/test_oscilloscope.cpp',
     'tests/test_trigger_detector.cpp',
     'tests/test_excursion_tracker.cpp',
