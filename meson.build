@@ -192,6 +192,7 @@ dsp_sources = files(
   'src/acquisition/capture_taps.cpp',     
   # Building blocks of the instruments (Project 2).
   'src/dsp/sample_history.cpp',
+  'src/dsp/spectrogram_segmenter.cpp',
   'src/dsp/trigger_detector.cpp',
   'src/dsp/excursion_tracker.cpp',
   'src/dsp/moving_average.cpp',
@@ -330,6 +331,7 @@ if gtest.found()
     'tests/test_frequency_navigation.cpp',
     'tests/test_phase_display.cpp',
     'tests/test_sample_history.cpp',
+    'tests/test_spectrogram_segmenter.cpp',
     'tests/test_oscilloscope.cpp',
     'tests/test_trigger_detector.cpp',
     'tests/test_excursion_tracker.cpp',
