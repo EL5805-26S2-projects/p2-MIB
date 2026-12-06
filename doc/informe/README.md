@@ -3,35 +3,100 @@
 <!--
 Generado por: Claude Opus 5.5 (Anthropic)
 Guiado por: Isaac Vanderlucht
-Razón guía: #54 y #55, documentar cómo se generan y se usan las gráficas
-  1 a 3 del informe (sección 4.1 del enunciado).
+Razón guía: #54 y #55, documentar cómo se generan las gráficas del informe
+  (sección 4.1 del enunciado) y el patrón que sigue cada instrumento para
+  agregar las suyas.
 -->
 
-Datos y fragmentos LaTeX de las gráficas 1 a 3 del informe. El documento
-principal se edita en Prism; aquí quedan los archivos que ese documento
-incluye y la forma de regenerarlos.
+Datos y fragmentos LaTeX de las gráficas del informe. El documento
+principal se edita en Prism; esta carpeta refleja las dos carpetas que ese
+documento usa, `figuras/` y `datos/`, compartidas por todos los
+instrumentos. El nombre de cada archivo empieza con el instrumento
+(`analizador_`, `espectrograma_`, …).
 
 Como pide el enunciado, **las gráficas se construyen con cuadros de
-nuestros instrumentos**. `tools/informe_graficas.cpp` crea el analizador
-con `instruments::make_spectrum_analyzer()`, igual que el arnés de
-evaluación, le entrega señales sintéticas y guarda los cuadros que produce
-en CSV. Las definiciones de la caída (NFR-9), del error de amplitud
-(NFR-10) y de H (NFR-14) son las mismas de las pruebas de aceptación.
+nuestros instrumentos**: cada herramienta crea el instrumento con la
+factory, igual que el programa de evaluación, le entrega señales
+sintéticas y guarda en CSV los cuadros que produce.
 
-## Archivos
+## Uso en el documento
+
+El preámbulo del documento principal ya tiene lo necesario:
+
+```latex
+\usepackage{float}          % las figuras usan [H]
+\usepackage{pgfplots}
+\usepackage{pgfplotstable}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.18}
+\newcommand{\datosinforme}{datos}   % carpeta de los CSV
+```
+
+Cada gráfica se incluye en su subsección con `\input{figuras/<archivo>}`.
+En Prism hay que subir los `.tex` de `figuras/` y los CSV de `datos/` a
+carpetas con esos mismos nombres, junto al documento principal.
+
+## Cómo agregar las gráficas de un instrumento
+
+Se usa como ejemplo el espectrograma (`spectrogram` en el código y
+`espectrograma` en los archivos del informe).
+
+| Archivo nuevo | Contenido |
+|---|---|
+| `include/report/spectrogram_figures.h`, `src/report/spectrogram_figures.cpp` | Funciones que crean el instrumento con la factory, le entregan las señales y devuelven filas de datos. Sin E/S, para poder probarlas |
+| `tests/test_spectrogram_figures.cpp` | Pruebas de esas funciones: que las filas sean los cuadros del instrumento y que cumplan el requisito que ilustran |
+| `tools/informe_graficas_espectrograma.cpp` | `main` que llama a las funciones y escribe los CSV con `report::write_csv` |
+| `doc/informe/figuras/espectrograma_<gráfica>.tex` | Figura `pgfplots` que lee `\datosinforme/espectrograma_*.csv` |
+| `doc/informe/datos/espectrograma_*.csv` | Generados por la herramienta; se agregan al repositorio |
+
+En `meson.build`:
+
+1. Declarar `spectrogram_figure_sources = files('src/report/spectrogram_figures.cpp')`
+   junto a `spectrum_analyzer_figure_sources` y agregarla a
+   `report_figure_sources`, que entra en `test_pds`.
+2. Agregar el ejecutable `informe_graficas_espectrograma` copiando el de
+   `informe_graficas_analizador`, con `report_sources`, su
+   `*_figure_sources` y su herramienta.
+3. Agregar `tests/test_spectrogram_figures.cpp` a `test_sources`.
+
+Reglas comunes:
+
+- El instrumento se crea con las funciones de `src/instruments/factory.cpp`
+  y se usa solo por su interfaz pública, como lo hace la evaluación.
+- Los CSV se escriben con `report::write_csv` (punto decimal sin importar
+  el locale; primera fila con los nombres de las columnas).
+- Los datos deben ser deterministas, con semillas fijas, para que
+  regenerarlos no cambie los archivos si el código no cambió.
+- Cada `.tex` empieza con `\providecommand{\datosinforme}{datos}`, usa
+  `\begin{figure}[H]`, lleva un `\label{fig:espectrograma_<gráfica>}` y un
+  pie con las condiciones de la medición (F_s, vista, señal), sin marco
+  teórico.
+- Los archivos nuevos llevan la atribución de IA del repositorio y se
+  registran en `IA_MANIFEST.txt` en el mismo PR.
+
+Las herramientas de cada instrumento son independientes: agregar una no
+modifica las de los demás.
+
+## Gráficas del analizador de espectro (1 a 3)
+
+Código: `include/report/spectrum_analyzer_figures.h`,
+`src/report/spectrum_analyzer_figures.cpp` y
+`tools/informe_graficas_analizador.cpp`. Las definiciones de la caída
+(NFR-9), del error de amplitud (NFR-10) y de H (NFR-14) son las mismas de
+las pruebas de aceptación.
 
 | Archivo | Contenido |
 |---|---|
-| `figuras/grafica1.tex` | Gráfica 1: espectro en dB de dos senoidales separadas ΔFr, en tres vistas lineales (20 Hz, 2 kHz y 24 kHz) |
-| `figuras/grafica2.tex` | Gráfica 2: error de amplitud de una senoidal que recorre cinco intervalos del eje en la vista fija de 1–3 kHz |
-| `figuras/grafica3.tex` | Gráfica 3: magnitud y fase de H medidas con el ecualizador no plano, frente a la respuesta calculada |
-| `datos/grafica1_vista{1,2,3}.csv` | Cuadro completo de cada vista: `f_hz`, `magnitud_db` |
-| `datos/grafica1_tonos.csv` | Por vista: ancho, ΔFr, frecuencias de los tonos, caída y rango del acercamiento |
-| `datos/grafica2_error.csv` | `f_hz`, `error_db` de cada uno de los 101 tonos |
-| `datos/grafica2_puntos.csv` | Los seis puntos del eje que recorre el barrido |
-| `datos/grafica3_h.csv` | `f_hz`, H medida (`med_db`, `med_grados`) y calculada (`teo_db`, `teo_grados`) |
+| `figuras/analizador_resolucion.tex` | Gráfica 1: espectro en dB de dos senoidales separadas ΔFr, en tres vistas lineales (20 Hz, 2 kHz y 24 kHz); arriba la vista completa y abajo el acercamiento a los tonos |
+| `figuras/analizador_amplitud.tex` | Gráfica 2: error de amplitud de una senoidal que recorre cinco intervalos del eje en la vista fija de 1–3 kHz |
+| `figuras/analizador_respuesta_h.tex` | Gráfica 3: magnitud y fase de H medidas con el ecualizador no plano, frente a la respuesta calculada |
+| `datos/analizador_resolucion_vista{1,2,3}.csv` | Cuadro completo de cada vista: `f_hz`, `magnitud_db` |
+| `datos/analizador_resolucion_tonos.csv` | Por vista: ancho, ΔFr, frecuencias de los tonos, caída, rango del acercamiento y límites de la vista |
+| `datos/analizador_amplitud_error.csv` | `f_hz`, `error_db` de cada uno de los 101 tonos |
+| `datos/analizador_amplitud_puntos.csv` | Los seis puntos del eje que recorre el barrido |
+| `datos/analizador_respuesta_h.csv` | `f_hz`, H medida (`med_db`, `med_grados`) y calculada (`teo_db`, `teo_grados`) |
 
-## Condiciones
+Condiciones:
 
 | Gráfica | F_s | P | Señal |
 |---|---|---|---|
@@ -46,38 +111,10 @@ Resultados con los datos actuales:
 - Gráfica 3: desde 100 Hz, H medida y calculada difieren a lo sumo
   0,18 dB y 1,1°.
 
-## Uso en el documento
-
-En el preámbulo del documento principal:
-
-```latex
-\usepackage{pgfplots}
-\usepackage{pgfplotstable}
-\usepgfplotslibrary{groupplots}
-\pgfplotsset{compat=1.18}
-\newcommand{\datosinforme}{datos}   % carpeta de los CSV
-```
-
-En el cuerpo, donde va cada gráfica:
-
-```latex
-\input{figuras/grafica1}
-```
-
-En Prism hay que subir las carpetas `figuras/` y `datos/` junto al
-documento principal, con esos mismos nombres.
-
-## Regenerar los datos
-
-Desde la raíz del repositorio:
+Regenerar los datos, desde la raíz del repositorio:
 
 ```bash
-meson compile -C build informe_graficas
-./build/informe_graficas doc/informe/datos
+meson compile -C build informe_graficas_analizador
+./build/informe_graficas_analizador doc/informe/datos
+./build/test_pds --gtest_filter='SpectrumAnalyzerFigures*:ReportCsvWriter*'
 ```
-
-La herramienta imprime las caídas de la gráfica 1, el error máximo de la
-gráfica 2 y la lista de archivos escritos. Los datos son deterministas: la
-misma compilación genera siempre los mismos CSV. Las pruebas están en
-`tests/test_figure_data.cpp` y `tests/test_csv_writer.cpp`
-(`--gtest_filter='Report*'`).

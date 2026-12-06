@@ -1,12 +1,12 @@
 % Gráfica 3 del informe (NFR-14): H medida con el ecualizador no plano
 % frente a la calculada a partir de sus coeficientes.
-% Datos: tools/informe_graficas.cpp -> \datosinforme/grafica3_h.csv
+% Datos: tools/informe_graficas_analizador.cpp -> \datosinforme/analizador_respuesta_h.csv
 % Generado por: Claude Opus 5.5 (Anthropic)
 % Guiado por: Isaac Vanderlucht
 % Razón guía: #55, ítem 3 de la sección 4.1 del enunciado.
 \providecommand{\datosinforme}{datos}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \begin{tikzpicture}
     \begin{groupplot}[
@@ -23,14 +23,15 @@
         legend style={font=\scriptsize},
       ]
       \nextgroupplot[ylabel={$|H|$ (dB)}, ymin=-15, ymax=15,
-        legend pos=north east, legend columns=2]
+        legend columns=2,
+        legend style={at={(0.5,1.03)}, anchor=south}]
       \fill[gray!15] ({axis cs:20,0}|-{rel axis cs:0,0})
         rectangle ({axis cs:100,0}|-{rel axis cs:0,1});
       \addplot[blue, thick] table[x=f_hz, y=med_db, col sep=comma]
-        {\datosinforme/grafica3_h.csv};
+        {\datosinforme/analizador_respuesta_h.csv};
       \addlegendentry{Medida}
       \addplot[red, dashed, thick] table[x=f_hz, y=teo_db, col sep=comma]
-        {\datosinforme/grafica3_h.csv};
+        {\datosinforme/analizador_respuesta_h.csv};
       \addlegendentry{Calculada}
 
       \nextgroupplot[ylabel={$\angle H$ (grados)}, ymin=-60, ymax=60,
@@ -38,9 +39,9 @@
       \fill[gray!15] ({axis cs:20,0}|-{rel axis cs:0,0})
         rectangle ({axis cs:100,0}|-{rel axis cs:0,1});
       \addplot[blue, thick] table[x=f_hz, y=med_grados, col sep=comma]
-        {\datosinforme/grafica3_h.csv};
+        {\datosinforme/analizador_respuesta_h.csv};
       \addplot[red, dashed, thick] table[x=f_hz, y=teo_grados, col sep=comma]
-        {\datosinforme/grafica3_h.csv};
+        {\datosinforme/analizador_respuesta_h.csv};
     \end{groupplot}
   \end{tikzpicture}
   \caption{Magnitud y fase de $H(\omega)$ medidas por el analizador con
@@ -50,5 +51,5 @@
     $P = 1000$, eje logarítmico. Desde 100~Hz la diferencia es de a lo sumo
     0,18~dB y 1,1\textdegree. En la zona sombreada la banda de 31,5~Hz
     resuena unos 45~ms, más que los 10~ms que supone NFR-14.}
-  \label{fig:grafica3}
+  \label{fig:analizador_respuesta_h}
 \end{figure}

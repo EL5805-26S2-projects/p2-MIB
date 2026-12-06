@@ -21,7 +21,7 @@
 
 #include "dsp/equalizer_design.h"
 #include "dsp/trigger_phase.h"
-#include "report/figure_data.h"
+#include "report/spectrum_analyzer_figures.h"
 #include "spectrum_test_support.h"
 
 namespace {
@@ -50,7 +50,7 @@ figure_view response_view() {
 }
 
 /// The figures are computed once: H needs 5 s of noise per call.
-class ReportFigureData : public ::testing::Test {
+class SpectrumAnalyzerFigures : public ::testing::Test {
  protected:
   static void SetUpTestSuite() {
     for (const auto& [low, high] : VIEWS) {
@@ -69,7 +69,7 @@ class ReportFigureData : public ::testing::Test {
 };
 
 // 1. ΔFr = max(4 δ, 2 Hz) with δ = (F2 - F1) / (P - 1) on a linear axis.
-TEST_F(ReportFigureData, ResolutionIsFourSpacingsOrTwoHertz) {
+TEST_F(SpectrumAnalyzerFigures, ResolutionIsFourSpacingsOrTwoHertz) {
   for (std::size_t i = 0; i < VIEWS.size(); ++i) {
     const auto& [low, high] = VIEWS[i];
     const double spacing = (high - low) / static_cast<double>(P - 1);
@@ -110,7 +110,7 @@ void expect_rows_are_frame(const report::tone_pair_figure& f,
 }
 
 // 2. The rows are the frame that the analyzer of the factory renders.
-TEST_F(ReportFigureData, RowsAreTheFrameOfTheAnalyzer) {
+TEST_F(SpectrumAnalyzerFigures, RowsAreTheFrameOfTheAnalyzer) {
   for (std::size_t i = 0; i < VIEWS.size(); ++i) {
     const auto& [low, high] = VIEWS[i];
     expect_rows_are_frame(pairs_[i], frame_of_pair(low, high, pairs_[i]));
@@ -155,7 +155,7 @@ void expect_zoom_holds_tones(const report::tone_pair_figure& f, double low,
 
 // 3. Two maxima with a dip of at least 3 dB (NFR-9), as the rows show it,
 //    and a zoom inside the view that contains both tones.
-TEST_F(ReportFigureData, DipOfAtLeastThreeDecibels) {
+TEST_F(SpectrumAnalyzerFigures, DipOfAtLeastThreeDecibels) {
   for (std::size_t i = 0; i < VIEWS.size(); ++i) {
     const auto& [low, high] = VIEWS[i];
     const double spacing = (high - low) / static_cast<double>(P - 1);
@@ -174,7 +174,7 @@ void expect_uniform_steps(const std::vector<report::amplitude_row>& rows) {
 
 // 4. The sweep crosses five consecutive intervals of the axis in uniform
 //    steps, from one point to the fifth after it.
-TEST_F(ReportFigureData, SweepCoversFiveIntervalsOfTheAxis) {
+TEST_F(SpectrumAnalyzerFigures, SweepCoversFiveIntervalsOfTheAxis) {
   const auto grid =
       spectrum_test::grid_of(spectrum_test::view(P, 1000.0, 3000.0), FS);
   ASSERT_EQ(sweep_.axis_points.size(), 6U);
@@ -189,7 +189,7 @@ TEST_F(ReportFigureData, SweepCoversFiveIntervalsOfTheAxis) {
 
 // 5. Each tone is measured with a fresh analyzer: alone it gives the same
 //    error as inside the sweep.
-TEST_F(ReportFigureData, EachToneIsIndependentOfTheSweep) {
+TEST_F(SpectrumAnalyzerFigures, EachToneIsIndependentOfTheSweep) {
   for (const std::size_t i : {0U, 37U, 100U}) {
     EXPECT_EQ(report::amplitude_error_db(linear(1000.0, 3000.0),
                                          sweep_.rows[i].frequency,
@@ -200,14 +200,14 @@ TEST_F(ReportFigureData, EachToneIsIndependentOfTheSweep) {
 }
 
 // 6. NFR-10 over the whole sweep.
-TEST_F(ReportFigureData, SweepWithinHalfDecibel) {
+TEST_F(SpectrumAnalyzerFigures, SweepWithinHalfDecibel) {
   for (const auto& r : sweep_.rows) {
     EXPECT_LE(std::abs(r.error_db), 0.5) << r.frequency;
   }
 }
 
 // 7. The theoretical columns are equalizer_design::response() itself.
-TEST_F(ReportFigureData, TheoryIsTheEqualizerDesign) {
+TEST_F(SpectrumAnalyzerFigures, TheoryIsTheEqualizerDesign) {
   std::vector<double> f;
   f.reserve(non_flat_.size());
   for (const auto& r : non_flat_) {
@@ -225,7 +225,7 @@ TEST_F(ReportFigureData, TheoryIsTheEqualizerDesign) {
 
 // 8. With every band at 0 dB the measured H is 0 dB and 0 degrees within
 //    NFR-14, from 50 Hz to 0.45 F_s.
-TEST_F(ReportFigureData, FlatGainsMeasureUnity) {
+TEST_F(SpectrumAnalyzerFigures, FlatGainsMeasureUnity) {
   for (const auto& r : flat_) {
     if (r.frequency < 50.0 || r.frequency > 0.45 * FS) {
       continue;
@@ -237,7 +237,7 @@ TEST_F(ReportFigureData, FlatGainsMeasureUnity) {
 
 // 9. The non-flat H follows the theory within NFR-14 from 100 Hz (below,
 //    the 31.5 Hz band rings longer than the 10 ms NFR-14 assumes).
-TEST_F(ReportFigureData, NonFlatFollowsTheTheoryFrom100Hz) {
+TEST_F(SpectrumAnalyzerFigures, NonFlatFollowsTheTheoryFrom100Hz) {
   for (const auto& r : non_flat_) {
     if (r.frequency < 100.0 || r.frequency > 0.45 * FS || r.theory_db < -20.0) {
       continue;
@@ -250,7 +250,7 @@ TEST_F(ReportFigureData, NonFlatFollowsTheTheoryFrom100Hz) {
 }
 
 // 10. The same seed gives the same data.
-TEST_F(ReportFigureData, SameSeedSameRows) {
+TEST_F(SpectrumAnalyzerFigures, SameSeedSameRows) {
   const auto again =
       report::equalizer_response(response_view(), NON_FLAT, 5.0, SEED);
   ASSERT_EQ(again.size(), non_flat_.size());
@@ -260,7 +260,7 @@ TEST_F(ReportFigureData, SameSeedSameRows) {
   }
 }
 
-TEST(ReportFigureDataArguments, InvalidRequestsThrow) {
+TEST(SpectrumAnalyzerFiguresArguments, InvalidRequestsThrow) {
   EXPECT_THROW(static_cast<void>(report::tone_pair(
                    {FS, P, 100.0, 1000.0, frequency_axis::logarithmic})),
                std::invalid_argument);

@@ -7,16 +7,16 @@
  * deben construirse con cuadros de nuestros instrumentos; Isaac eligió
  * funciones puras, sin E/S, que crean el analizador con la factory como
  * el arnés de evaluación y miden igual que las pruebas de aceptación, para
- * poder probarlas y regenerar los datos con tools/informe_graficas.cpp.
+ * poder probarlas y regenerar los datos con tools/informe_graficas_analizador.cpp.
  */
 
 /**
- * @file figure_data.h
+ * @file spectrum_analyzer_figures.h
  * @brief Data of graphs 1 to 3 of the report, from analyzer frames.
  */
 
-#ifndef REPORT_FIGURE_DATA_H
-#define REPORT_FIGURE_DATA_H
+#ifndef REPORT_SPECTRUM_ANALYZER_FIGURES_H
+#define REPORT_SPECTRUM_ANALYZER_FIGURES_H
 
 #include <cstddef>
 #include <span>
@@ -126,4 +126,4 @@ inline constexpr float NOISE_DEVIATION = 0.05F;
 
 }  // namespace report
 
-#endif  // REPORT_FIGURE_DATA_H
+#endif  // REPORT_SPECTRUM_ANALYZER_FIGURES_H

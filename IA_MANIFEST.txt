@@ -476,13 +476,16 @@ después del encabezado de licencia original, que no se altera.
 
   M6 · Gráficas 1 a 3 del informe, issues #54 y #55 (Claude Opus 5.5;
   guiado por Isaac Vanderlucht):
-    include/report/figure_data.h, src/report/figure_data.cpp,
+    include/report/spectrum_analyzer_figures.h,
+    src/report/spectrum_analyzer_figures.cpp,
     include/report/csv_writer.h, src/report/csv_writer.cpp,
-    tools/informe_graficas.cpp, tests/test_figure_data.cpp,
-    tests/test_csv_writer.cpp, doc/informe/README.md,
-    doc/informe/figuras/grafica1.tex, doc/informe/figuras/grafica2.tex,
-    doc/informe/figuras/grafica3.tex, doc/informe/datos/*.csv (generados
-    por tools/informe_graficas.cpp)
+    tools/informe_graficas_analizador.cpp,
+    tests/test_spectrum_analyzer_figures.cpp, tests/test_csv_writer.cpp,
+    doc/informe/README.md, doc/informe/figuras/analizador_resolucion.tex,
+    doc/informe/figuras/analizador_amplitud.tex,
+    doc/informe/figuras/analizador_respuesta_h.tex,
+    doc/informe/datos/analizador_*.csv (generados por
+    tools/informe_graficas_analizador.cpp)
     Modificaciones: meson.build
 
   M5 y M6: <se agrega al cerrar cada milestone.>

@@ -7,7 +7,8 @@
  * construirse con cuadros de nuestros instrumentos; los fragmentos de
  * doc/informe/figuras/ dibujan estos CSV con pgfplots.
  *
- * Uso: informe_graficas [directorio]   (por omisión doc/informe/datos)
+ * Uso: informe_graficas_analizador [directorio]
+ *      (por omisión doc/informe/datos)
  */
 
 #include <algorithm>
@@ -22,7 +23,7 @@
 #include <vector>
 
 #include "report/csv_writer.h"
-#include "report/figure_data.h"
+#include "report/spectrum_analyzer_figures.h"
 
 namespace {
 
@@ -71,7 +72,8 @@ void save(const fs::path& path, const report::csv_table& table) {
 void tone_pairs(const fs::path& dir) {
   report::csv_table summary{
       .header = {"vista", "ancho_hz", "delta_fr_hz", "f1_hz", "f2_hz",
-                 "caida_db", "zoom_min_hz", "zoom_max_hz"},
+                 "caida_db", "zoom_min_hz", "zoom_max_hz", "vista_min_hz",
+                 "vista_max_hz"},
       .rows = {}};
   for (std::size_t i = 0; i < TONE_PAIR_VIEWS.size(); ++i) {
     const auto& [low, high] = TONE_PAIR_VIEWS[i];
@@ -80,15 +82,16 @@ void tone_pairs(const fs::path& dir) {
     for (const report::spectrum_row& r : figure.rows) {
       frame.rows.push_back({r.frequency, r.magnitude_db});
     }
-    save(dir / ("grafica1_vista" + std::to_string(i + 1) + ".csv"), frame);
+    save(dir / ("analizador_resolucion_vista" + std::to_string(i + 1) + ".csv"),
+         frame);
     summary.rows.push_back({static_cast<double>(i + 1), high - low,
                             figure.resolution_hz, figure.first_hz,
                             figure.second_hz, figure.dip_db, figure.zoom_low,
-                            figure.zoom_high});
+                            figure.zoom_high, low, high});
     std::printf("Gráfica 1, vista %zu: ΔFr = %.4f Hz, caída %.2f dB\n", i + 1,
                 figure.resolution_hz, figure.dip_db);
   }
-  save(dir / "grafica1_tonos.csv", summary);
+  save(dir / "analizador_resolucion_tonos.csv", summary);
 }
 
 void amplitude_sweep(const fs::path& dir) {
@@ -104,8 +107,8 @@ void amplitude_sweep(const fs::path& dir) {
   for (const double f : figure.axis_points) {
     points.rows.push_back({f});
   }
-  save(dir / "grafica2_error.csv", errors);
-  save(dir / "grafica2_puntos.csv", points);
+  save(dir / "analizador_amplitud_error.csv", errors);
+  save(dir / "analizador_amplitud_puntos.csv", points);
   std::printf("Gráfica 2: peor |error| %.3f dB en %zu tonos\n", worst,
               figure.rows.size());
 }
@@ -122,7 +125,7 @@ void equalizer_response(const fs::path& dir) {
     table.rows.push_back({r.frequency, r.measured_db, r.measured_degrees,
                           r.theory_db, r.theory_degrees});
   }
-  save(dir / "grafica3_h.csv", table);
+  save(dir / "analizador_respuesta_h.csv", table);
 }
 
 }  // namespace

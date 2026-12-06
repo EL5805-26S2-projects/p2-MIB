@@ -3,7 +3,7 @@
  *
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
- * Razón guía: #54 y #55, ver include/report/figure_data.h.  Las
+ * Razón guía: #54 y #55, ver include/report/spectrum_analyzer_figures.h.  Las
  * definiciones de la caída (NFR-9) y del error de amplitud (NFR-10) son
  * las de tests/test_spectrum_analyzer.cpp, y la medición de H la de
  * tests/test_equalizer_design.cpp, para que las gráficas muestren lo mismo
@@ -11,11 +11,11 @@
  */
 
 /**
- * @file figure_data.cpp
+ * @file spectrum_analyzer_figures.cpp
  * @brief Implementation of the report figure data.
  */
 
-#include "report/figure_data.h"
+#include "report/spectrum_analyzer_figures.h"
 
 #include <algorithm>
 #include <cmath>
