@@ -290,6 +290,21 @@ executable('pds_spec',
                         + backend_deps,
 )
 
+# Modification: agrega la herramienta de medición de cuadros recibidos.
+# Generado por: Codex (OpenAI)
+# Guiado por: Mariano Mora
+# Razón guía: cuantificar NFR-3 sin alterar los instrumentos ni abrir audio.
+executable('m5_05_refresh_rate_probe',
+  sources : [
+    dsp_sources,
+    instrument_sources,
+    app_sources,
+    'tools/m5_05_refresh_rate_probe.cpp',
+  ],
+  include_directories : inc,
+  dependencies        : [qt6_dep, sndfile, fftw, threads],
+)
+
 # ---------------------------------------------------------------------------
 # Unit tests
 # ---------------------------------------------------------------------------

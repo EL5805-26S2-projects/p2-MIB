@@ -108,6 +108,12 @@ después del encabezado de licencia original, que no se altera.
     CSV en doc/system_integration/. La verificación con servidor JACK nativo
     y la observación visual A/B siguen pendientes (#48).
 
+  Medición de tasa de refresco M5-05 (Codex)
+    Codex agregó un ejecutable de medición que impulsa los tres instrumentos
+    existentes con una señal sintética y mide los cuadros recibidos por sus
+    enlaces al mismo intervalo de sondeo de la GUI. Mariano revisará el CSV
+    y la medición documentada de 65 s a 48 kHz (#49).
+
   <Completar: herramientas, rol y alcance.>
 
 3.3. Isaac Vanderlucht
