@@ -42,51 +42,51 @@
   \centering
   \begin{tikzpicture}
     \begin{groupplot}[
-        group style={group size=3 by 2, horizontal sep=1.4cm,
-                     vertical sep=1.3cm},
-        width=0.355\textwidth,
+        group style={group size=3 by 2, horizontal sep=1.3cm,
+                     vertical sep=1.1cm},
+        width=0.33\textwidth,
         ymin=-70, ymax=0,
         grid=major, grid style={gray!25},
         scaled x ticks=false,
         xticklabel style={/pgf/number format/.cd, fixed, precision=0,
                           use comma, 1000 sep={}},
         yticklabel style={/pgf/number format/use comma},
-        title style={font=\small, align=center},
+        title style={font=\footnotesize, align=center},
         tick label style={font=\scriptsize},
         label style={font=\small},
       ]
       % Fila superior: vistas completas.
       \nextgroupplot[height=3cm, ytick distance=35, ylabel={dBFS},
         xmin=\vminA, xmax=\vmaxA, xtick={990, 1000, 1010},
-        title={Vista de 20 Hz, $\Delta F_r = 2$ Hz\\
+        title={Vista de 20 Hz\\ $\Delta F_r = 2$ Hz,
           caída \pgfmathprintnumber[fixed, precision=1, use comma]{\caidaA} dB}]
       \vistacompleta{analizador_resolucion_vista1.csv}{\zminA}{\zmaxA}
 
       \nextgroupplot[height=3cm, ytick distance=35,
         xmin=\vminB, xmax=\vmaxB, xtick={1000, 2000, 3000},
-        title={Vista de 2 kHz, $\Delta F_r =
-          \pgfmathprintnumber[fixed, precision=2, use comma]{\dfrB}$ Hz\\
+        title={Vista de 2 kHz\\ $\Delta F_r =
+          \pgfmathprintnumber[fixed, precision=2, use comma]{\dfrB}$ Hz,
           caída \pgfmathprintnumber[fixed, precision=1, use comma]{\caidaB} dB}]
       \vistacompleta{analizador_resolucion_vista2.csv}{\zminB}{\zmaxB}
 
       \nextgroupplot[height=3cm, ytick distance=35,
         xmin=\vminC, xmax=\vmaxC,
-        title={Vista de 24 kHz, $\Delta F_r =
-          \pgfmathprintnumber[fixed, precision=1, use comma]{\dfrC}$ Hz\\
+        title={Vista de 24 kHz\\ $\Delta F_r =
+          \pgfmathprintnumber[fixed, precision=1, use comma]{\dfrC}$ Hz,
           caída \pgfmathprintnumber[fixed, precision=1, use comma]{\caidaC} dB}]
       \vistacompleta{analizador_resolucion_vista3.csv}{\zminC}{\zmaxC}
 
       % Fila inferior: zonas ampliadas.
-      \nextgroupplot[height=4.5cm, ytick distance=10,
+      \nextgroupplot[height=4cm, ytick distance=10,
         ylabel={$|X|$ (dBFS)}, xlabel={$f$ (Hz)},
         xmin=\zminA, xmax=\zmaxA, restrict x to domain=\zminA:\zmaxA]
       \zonaampliada{analizador_resolucion_vista1.csv}{\faA}{\fbA}
 
-      \nextgroupplot[height=4.5cm, ytick distance=10, xlabel={$f$ (Hz)},
+      \nextgroupplot[height=4cm, ytick distance=10, xlabel={$f$ (Hz)},
         xmin=\zminB, xmax=\zmaxB, restrict x to domain=\zminB:\zmaxB]
       \zonaampliada{analizador_resolucion_vista2.csv}{\faB}{\fbB}
 
-      \nextgroupplot[height=4.5cm, ytick distance=10, xlabel={$f$ (Hz)},
+      \nextgroupplot[height=4cm, ytick distance=10, xlabel={$f$ (Hz)},
         xmin=\zminC, xmax=\zmaxC, restrict x to domain=\zminC:\zmaxC]
       \zonaampliada{analizador_resolucion_vista3.csv}{\faC}{\fbC}
     \end{groupplot}

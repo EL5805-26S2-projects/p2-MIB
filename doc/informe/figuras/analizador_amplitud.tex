@@ -9,7 +9,7 @@
   \centering
   \begin{tikzpicture}
     \begin{axis}[
-        width=0.85\textwidth, height=4.5cm,
+        width=0.85\textwidth, height=4cm,
         ymin=-0.6, ymax=0.6, ytick distance=0.25,
         grid=major, grid style={gray!25},
         xlabel={$f$ (Hz)}, ylabel={Error (dB)},
@@ -27,11 +27,11 @@
         {\datosinforme/analizador_amplitud_puntos.csv};
       \addplot[gray, ycomb, mark=none] table[x=f_hz, y expr=-0.6, col sep=comma]
         {\datosinforme/analizador_amplitud_puntos.csv};
-      % Tolerancia de NFR-10.
-      \draw[red, dashed] ({rel axis cs:0,0}|-{axis cs:0,0.5})
-        -- ({rel axis cs:1,0}|-{axis cs:0,0.5});
-      \draw[red, dashed] ({rel axis cs:0,0}|-{axis cs:0,-0.5})
-        -- ({rel axis cs:1,0}|-{axis cs:0,-0.5});
+      % Tolerancia de NFR-10, sobre el mismo rango de frecuencias del barrido.
+      \addplot[red, dashed] table[x=f_hz, y expr=0.5, col sep=comma]
+        {\datosinforme/analizador_amplitud_error.csv};
+      \addplot[red, dashed] table[x=f_hz, y expr=-0.5, col sep=comma]
+        {\datosinforme/analizador_amplitud_error.csv};
       \addplot[blue, thick, mark=*, mark size=0.8pt]
         table[x=f_hz, y=error_db, col sep=comma]
         {\datosinforme/analizador_amplitud_error.csv};
