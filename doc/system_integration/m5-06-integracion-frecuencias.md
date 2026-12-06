@@ -5,6 +5,11 @@ Generado por: Codex (OpenAI)
 Guiado por: Mariano Mora
 Razón guía: automatizar y registrar la matriz cuantitativa de fuente, backend
   y frecuencia de muestreo del issue #50 sin inferir resultados ausentes.
+
+Modificación: registrar la comprobación de variables de entorno de PipeWire.
+Generado por: Codex (OpenAI)
+Guiado por: Mariano Mora
+Razón guía: determinar si la Fs del grafo también cambia la Fs de DSP de la app.
 -->
 
 ## Alcance de la corrida
@@ -62,6 +67,15 @@ y solicita ese formato al servidor. Por ello, cambiar solamente la tasa global
 de PipeWire no hace que esta app pruebe su ruta a 44,1 o 96 kHz; el logger
 confirma que sigue usando 48 kHz. El runner intencionalmente no cambia el
 backend ni informa la tasa pedida como si fuera la tasa efectiva.
+
+PipeWire documenta [`PIPEWIRE_RATE` como sugerencia y
+`PIPEWIRE_QUANTUM=frames/Fs` como selector de Fs/quantum del grafo](https://docs.pipewire.org/page_man_pipewire_1.html).
+Probé `PIPEWIRE_QUANTUM=1024/44100` con `--pipewire` tras habilitar
+temporalmente 44,1 kHz: la captura seguía registrando Fs 48 kHz y un bloque
+inicial de 1080 frames; al cambiar luego el tamaño del bloque, el backend
+detuvo la app. Se restauraron las tasas permitidas, Fs y quantum. Este
+selector de entorno cambia el grafo del servidor, no sustituye el formato que
+esta app ofrece en su stream, así que no sirve para aprobar la DSP a 44,1 kHz.
 
 Por tanto, la matriz requerida completa no se puede aprobar en este equipo:
 faltan un servidor PipeWire configurado para 44,1 y 96 kHz y un servidor JACK
