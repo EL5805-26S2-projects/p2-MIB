@@ -246,6 +246,13 @@ app_sources = files(
   'src/app/spectrogram_reducer.cpp',
 )
 
+# Data of the report graphs (#54, #55) — no Qt: analyzer frames to CSV,
+# shared by informe_graficas and test_pds.
+report_sources = files(
+  'src/report/figure_data.cpp',
+  'src/report/csv_writer.cpp',
+)
+
 # UI sources — pull in Qt headers; must NOT be linked into test_pds or bm_dsp.
 ui_sources = files(
   'src/ui/audio_controls_panel.cpp',
@@ -303,6 +310,23 @@ executable('m5_05_refresh_rate_probe',
   ],
   include_directories : inc,
   dependencies        : [qt6_dep, sndfile, fftw, threads],
+)
+
+# Modification: agrega la herramienta que genera los datos de las gráficas
+# 1 a 3 del informe con cuadros del analizador (#54, #55).
+# Generado por: Claude Opus 5.5 (Anthropic)
+# Guiado por: Isaac Vanderlucht
+# Razón guía: las gráficas deben construirse con cuadros de los instrumentos
+# del grupo (sección 4.1 del enunciado) y poder regenerarse.
+executable('informe_graficas',
+  sources : [
+    dsp_sources,
+    instrument_sources,
+    report_sources,
+    'tools/informe_graficas.cpp',
+  ],
+  include_directories : inc,
+  dependencies        : [sndfile, fftw, threads],
 )
 
 # ---------------------------------------------------------------------------
@@ -409,6 +433,8 @@ if gtest.found()
     'tests/test_spectrogram_reducer.cpp',
     'tests/test_spectrogram.cpp',
     'tests/test_spectrogram_color_map.cpp',
+    'tests/test_figure_data.cpp',
+    'tests/test_csv_writer.cpp',
     'src/ui/spectrogram_color_map.cpp',
     'tests/test_oscilloscope.cpp',
     'tests/test_trigger_detector.cpp',
@@ -436,6 +462,7 @@ if gtest.found()
       dsp_sources,
       instrument_sources,
       app_sources,
+      report_sources,
       backend_sources,
       selection_sources,
       test_sources,
