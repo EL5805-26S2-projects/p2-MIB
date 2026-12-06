@@ -68,6 +68,11 @@
  * Generado por: Codex
  * Guiado por: Mariano Mora
  * Razón guía: inyectar el adaptador de fuente en la pestaña Audio Controls.
+ *
+ * Modificación: incluir el estado de xruns reportado por el backend.
+ * Generado por: Codex (OpenAI)
+ * Guiado por: Mariano Mora
+ * Razón guía: exponer contadores para la prueba de adquisición M5-04 (#48).
  */
 
 #ifndef MAINWINDOW_H
@@ -132,6 +137,8 @@ class MainWindow : public QMainWindow {
   struct capture_status {
     std::size_t processed_frames = 0;  ///< Frames given to the instruments.
     std::size_t dropped_frames = 0;    ///< Frames the queue had to drop.
+    bool counts_xruns = false;         ///< Whether the backend counts xruns.
+    std::size_t xruns = 0;             ///< Backend xruns since initialization.
   };
 
   /**

@@ -67,6 +67,13 @@
  * Generado por: Codex
  * Guiado por: Mariano Mora
  * Razón guía: delegar transporte de fuente al panel Audio Controls.
+ *
+ * Modificación: mostrar el contador de xruns del backend cuando esté
+ *   disponible, para verificar la adquisición de M5-04.
+ * Generado por: Codex (OpenAI)
+ * Guiado por: Mariano Mora
+ * Razón guía: observar fallos de tiempo real junto con las muestras
+ *   descartadas de la cola de captura (#48).
  */
 
 #include "ui/mainwindow.h"
@@ -166,9 +173,13 @@ void MainWindow::update_capture_status() {
   if (!read_capture_status_ || capture_label_ == nullptr)
     return;
   const capture_status status = read_capture_status_();
-  capture_label_->setText(tr("A/B: %1 muestras | perdidas: %2")
+  const QString xrun_status = status.counts_xruns
+                                  ? tr("xruns: %1").arg(status.xruns)
+                                  : tr("xruns: n/d");
+  capture_label_->setText(tr("A/B: %1 muestras | perdidas: %2 | %3")
                               .arg(status.processed_frames)
-                              .arg(status.dropped_frames));
+                              .arg(status.dropped_frames)
+                              .arg(xrun_status));
 }
 
 void MainWindow::add_instrument_views(

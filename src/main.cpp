@@ -71,6 +71,12 @@
  * Generado por: Codex
  * Guiado por: Mariano Mora
  * Razón guía: mantener la pausa en la capa de aplicación, sin tocar core.
+ *
+ * Modificación: pasar al estado de captura los xruns del backend para su
+ *   inspección durante M5-04.
+ * Generado por: Codex (OpenAI)
+ * Guiado por: Mariano Mora
+ * Razón guía: mostrar los contadores observables en la ventana (#48).
  */
 
 #include <QApplication>
@@ -251,9 +257,10 @@ int main(int argc, char* argv[]) {
   MainWindow w(
       backend_name, engine->sample_rate(), engine->buffer_size(), source, route,
       [eng = engine.get()] { return eng->is_alive(); },
-      [&worker, capture_queue] {
+      [&worker, capture_queue, eng = engine.get()] {
         return MainWindow::capture_status{worker.processed_frames(),
-                                          capture_queue->dropped_frames()};
+                                          capture_queue->dropped_frames(),
+                                          eng->counts_xruns(), eng->xruns()};
       },
       scope_link, spectrum_link, spectrogram_link);
   if (!initial_file.empty()) {
