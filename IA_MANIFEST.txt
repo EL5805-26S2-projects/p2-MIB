@@ -102,10 +102,11 @@ después del encabezado de licencia original, que no se altera.
   Verificación de adquisición M5-04 (Codex)
     Codex conectó los contadores de xruns ya existentes del backend a la
     barra de estado, con indicación explícita de no disponible para PipeWire,
-    y preparó el protocolo y la matriz de registro en doc/system_integration/.
-    También registró la instantánea del entorno: PipeWire disponible, sin
-    JACK y con otra instancia pds_spec inactiva según pw-top; no se atribuyeron
-    esos valores a una corrida de aceptación (#48).
+    agregó logger CSV y duración opcionales, con pruebas unitarias, para
+    automatizar la recolección fuera del callback. Registró resultados de
+    PipeWire q=128/256/512 y de JACK API vía puente PipeWire q=256, con sus
+    CSV en doc/system_integration/. La verificación con servidor JACK nativo
+    y la observación visual A/B siguen pendientes (#48).
 
   <Completar: herramientas, rol y alcance.>
 

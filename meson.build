@@ -234,6 +234,7 @@ instrument_sources = files(
 # Application glue — no Qt either: the processing path and the instrument
 # thread, shared by pds_spec and test_pds.
 app_sources = files(
+  'src/app/capture_status_log.cpp',
   'src/app/integrated_route.cpp',
   'src/app/pausable_audio_source.cpp',
   'src/app/processing_route.cpp',
@@ -355,6 +356,7 @@ if gtest.found()
     # Project 2
     'tests/test_factory.cpp',   
     'tests/test_frame_queue.cpp',
+    'tests/test_capture_status_log.cpp',
     'tests/test_capture_taps.cpp',             
     'tests/test_instrument_worker.cpp',
     'tests/test_processing_route.cpp',

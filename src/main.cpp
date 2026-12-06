@@ -77,18 +77,28 @@
  * Generado por: Codex (OpenAI)
  * Guiado por: Mariano Mora
  * Razón guía: mostrar los contadores observables en la ventana (#48).
+ *
+ * Modificación: aceptar un archivo CSV opcional de contadores y una duración
+ *   para corridas automatizadas de adquisición.
+ * Generado por: Codex (OpenAI)
+ * Guiado por: Mariano Mora
+ * Razón guía: medir la cola y los xruns sin instrumentar el callback (#48).
  */
 
 #include <QApplication>
+#include <QCoreApplication>
+#include <QTimer>
 #include <boost/program_options.hpp>
 #include <clocale>
 #include <filesystem>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
 
 #include "acquisition/frame_queue.h"
+#include "app/capture_status_log.h"
 #include "app/instrument_worker.h"
 #include "app/integrated_route.h"
 #include "app/pausable_audio_source.h"
@@ -120,7 +130,11 @@ int main(int argc, char* argv[]) {
     ("files,f", po::value<std::vector<fs::path>>()->multitoken(),
       "Audio files (.wav, .flac, …) to preload into the playlist.")
     ("client,c", po::value<std::string>()->default_value("pds_spec"),
-      "Client name registered with the audio server.");
+      "Client name registered with the audio server.")
+    ("capture-log", po::value<fs::path>(),
+      "Write capture counters to a CSV file from the GUI thread.")
+    ("capture-duration", po::value<int>(),
+      "Quit after N seconds; for automated capture runs.");
   // clang-format on
   dsp::add_backend_options(desc);
 
@@ -136,6 +150,14 @@ int main(int argc, char* argv[]) {
   if (vm.count("help")) {
     std::cout << desc << "\n";
     return EXIT_SUCCESS;
+  }
+  if (vm.count("capture-duration")) {
+    const int seconds = vm["capture-duration"].as<int>();
+    if (seconds <= 0 || seconds > std::numeric_limits<int>::max() / 1000) {
+      std::cerr
+          << "E> --capture-duration must be a positive number of seconds.\n";
+      return EXIT_FAILURE;
+    }
   }
 
   // -----------------------------------------------------------------------
@@ -211,6 +233,18 @@ int main(int argc, char* argv[]) {
     return EXIT_FAILURE;
   }
 
+  std::shared_ptr<app::capture_status_log> capture_log;
+  if (vm.count("capture-log")) {
+    try {
+      capture_log = std::make_shared<app::capture_status_log>(
+          vm["capture-log"].as<fs::path>(), engine->sample_rate(),
+          engine->buffer_size());
+    } catch (const std::exception& e) {
+      std::cerr << "E> " << e.what() << '\n';
+      return EXIT_FAILURE;
+    }
+  }
+
   // -----------------------------------------------------------------------
   // 7. Preload audio files from the command line
   // -----------------------------------------------------------------------
@@ -257,16 +291,26 @@ int main(int argc, char* argv[]) {
   MainWindow w(
       backend_name, engine->sample_rate(), engine->buffer_size(), source, route,
       [eng = engine.get()] { return eng->is_alive(); },
-      [&worker, capture_queue, eng = engine.get()] {
-        return MainWindow::capture_status{worker.processed_frames(),
-                                          capture_queue->dropped_frames(),
-                                          eng->counts_xruns(), eng->xruns()};
+      [&worker, capture_queue, eng = engine.get(), capture_log] {
+        const MainWindow::capture_status status{
+            worker.processed_frames(), capture_queue->dropped_frames(),
+            eng->counts_xruns(), eng->xruns()};
+        if (capture_log) {
+          capture_log->record(status.processed_frames, status.dropped_frames,
+                              status.counts_xruns, status.xruns);
+        }
+        return status;
       },
       scope_link, spectrum_link, spectrogram_link);
   if (!initial_file.empty()) {
     w.set_file_path(initial_file);
   }
   w.show();
+
+  if (vm.count("capture-duration")) {
+    const int duration_ms = vm["capture-duration"].as<int>() * 1000;
+    QTimer::singleShot(duration_ms, &app, &QCoreApplication::quit);
+  }
 
   const int ret = app.exec();
 

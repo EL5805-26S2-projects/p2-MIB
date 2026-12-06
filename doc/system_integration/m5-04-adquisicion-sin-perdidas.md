@@ -12,6 +12,12 @@ Generado por: Codex (OpenAI)
 Guiado por: Mariano Mora
 Razón guía: responder si M5-04 se puede medir de forma automática en este
   entorno sin alterar una instancia de audio ya activa.
+
+Modificación: agregar el logger CSV y registrar corridas PipeWire y JACK API
+  puenteado sobre PipeWire tras liberar la instancia previa.
+Generado por: Codex (OpenAI)
+Guiado por: Mariano Mora
+Razón guía: automatizar la medición temporal y conservar resultados reales.
 -->
 
 ## Instrumentación disponible
@@ -29,19 +35,35 @@ PipeWire no lo expone mediante la interfaz del backend, por eso la GUI muestra
 `xruns: n/d` en ese servidor; en ese caso se registra también el contador `ERR`
 de `pw-top` para los nodos de `pds_spec`.
 
-No se han ejecutado todavía las corridas prolongadas de esta matriz. Los campos
-de resultados permanecen vacíos para que se completen con mediciones reales.
+### Comprobación y corridas (2026-12-05)
 
-### Comprobación de automatización del entorno (2026-12-05)
+La inspección inicial encontró una instancia de `builddir/pds_spec --pipewire`
+que impedía variar el quantum sin interferir con ella. Tras cerrarla se
+ejecutaron cuatro corridas automatizadas. Cada corrida usó `builddir/pds_spec`
+con `QT_QPA_PLATFORM=offscreen`, un archivo PCM silencioso de 135 s y el logger
+CSV cada 100 ms. Esto ejercitó la adquisición y la cola, pero no permitió
+validar visualmente las trazas A/B. `pw-top` se consultó al inicio y cerca del
+final de cada corrida PipeWire; todos los nodos observados reportaron `ERR=0`.
 
-La sesión tiene PipeWire disponible, con `clock.rate = 48000`, `clock.quantum =
-1024` y `clock.force-quantum = 0`. Ya había una instancia de
-`builddir/pds_spec --pipewire` ejecutándose desde las 20:02:26. La instantánea
-de `pw-top` mostró sus dos nodos con `QUANT = 0`, `RATE = 0` y `ERR = 0`; esto
-indica que esa instantánea no registra actividad de audio y no constituye una
-corrida válida ni demuestra que no hubo pérdidas. No se alteró el quantum ni se
-interfirió con esa instancia. `jackd` y `qjackctl` no están instalados en este
-entorno, por lo que no se puede ejecutar aquí la matriz completa PipeWire/JACK.
+La interfaz JACK de esta máquina solo pudo probarse con `pw-jack`, que conecta
+el backend JACK de la aplicación al servidor PipeWire. Esa fila prueba el
+backend JACK, pero no equivale a un servidor JACK nativo. `jackd`/`qjackctl` no
+están instalados, así que las corridas con JACK nativo siguen pendientes.
+
+El log opcional se genera con `--capture-log ruta.csv`; cada fila contiene Fs,
+bloque negociado, tiempo monotónico, cuadros procesados, muestras descartadas
+y contadores del backend. `--capture-duration N` termina la aplicación
+ordenadamente después de N segundos. Ambos se toman/ejecutan fuera del callback.
+Comando representativo de la corrida q=128:
+
+```bash
+QT_QPA_PLATFORM=offscreen ./builddir/pds_spec --pipewire \
+  --client p2_m5_04_capture --files /tmp/m5-04-silence.wav \
+  --capture-log /tmp/pipewire-q128.csv --capture-duration 125
+```
+
+Para q=256 y q=512 se cambió `clock.force-quantum` y el nombre del CSV. La
+corrida del backend JACK puenteado usó `pw-jack` delante de `pds_spec --jack`.
 
 ## Procedimiento
 
@@ -96,26 +118,40 @@ que no sea visible.
 
 ## Registro de corridas
 
-Completar con valores de la barra al inicio y al final. `Δ perdidas` y `Δ xrun`
-son final menos inicial. En PipeWire, anotar el delta de `ERR`; `n/d` significa
-que no hubo contador disponible, no que el resultado fue cero.
+`Δ procesadas`, `Δ perdidas` y `Δ xrun` son final menos inicial del CSV. Para
+PipeWire el backend no expone xruns (`counts_xruns=0`); `ERR` es la instantánea
+de `pw-top` al inicio/final. Los cuatro CSV completos están en
+[`results/`](results/).
 
-| Servidor | Fs negociada | Bloque negociado | Duración | A/B inicio → final | Δ perdidas | Xrun/ERR inicio → final | Trazas A/B alineadas | Resultado / notas |
+| Backend / servidor | Fs | Bloque | Duración observada | Procesadas inicio → final (delta) | Δ perdidas | Xrun / ERR | A/B visual | Resultado |
 | --- | ---: | ---: | ---: | --- | ---: | --- | --- | --- |
-| PipeWire | pendiente | 128 | 2 min | pendiente | pendiente | pendiente | pendiente | pendiente |
-| PipeWire | pendiente | 256 | 2 min | pendiente | pendiente | pendiente | pendiente | pendiente |
-| PipeWire | pendiente | 512 | 2 min | pendiente | pendiente | pendiente | pendiente | pendiente |
-| JACK | pendiente | 128 | 2 min | pendiente | pendiente | pendiente | pendiente | pendiente |
-| JACK | pendiente | 256 | 2 min | pendiente | pendiente | pendiente | pendiente | pendiente |
-| JACK | pendiente | 512 | 2 min | pendiente | pendiente | pendiente | pendiente | pendiente |
+| PipeWire | 48 kHz | 128 | 125.0 s | 5,632 → 6,005,504 (5,999,872) | 0 | n/d; ERR 0 → 0 (2 nodos) | No inspeccionado; offscreen/silencio | Contadores sin pérdidas |
+| PipeWire | 48 kHz | 256 | 124.8 s | 5,888 → 5,997,056 (5,991,168) | 0 | n/d; ERR 0 → 0 (2 nodos) | No inspeccionado; offscreen/silencio | Contadores sin pérdidas |
+| PipeWire | 48 kHz | 512 | 124.6 s | 6,144 → 5,988,864 (5,982,720) | 0 | n/d; ERR 0 → 0 (2 nodos) | No inspeccionado; offscreen/silencio | Contadores sin pérdidas |
+| JACK API vía `pw-jack` / PipeWire | 48 kHz | 256 | 125.3 s | 12,288 → 6,027,776 (6,015,488) | 0 | backend 0 → 0; `pw-top` ERR 0 | No inspeccionado; offscreen/silencio | Backend JACK sin xruns observados; servidor es PipeWire |
+| JACK nativo | pendiente | 128 | pendiente | pendiente | pendiente | pendiente | pendiente | `jackd` ausente |
+| JACK nativo | pendiente | 256 | pendiente | pendiente | pendiente | pendiente | pendiente | `jackd` ausente |
+| JACK nativo | pendiente | 512 | pendiente | pendiente | pendiente | pendiente | pendiente | `jackd` ausente |
+
+En las cuatro corridas, `pds_spec` salió con código 0 y el CSV indicó el tamaño
+de bloque esperado. La cola informó cero muestras descartadas. Para el backend
+PipeWire, `pw-top` dio `ERR=0` en ambas instantáneas; en la fila JACK puenteada,
+el contador de xruns del backend JACK permaneció en cero. Antes de terminar se
+restauró `clock.force-quantum=0`; PipeWire quedó en 48 kHz y quantum automático
+1024.
+
+También pasaron bajo ASan/UBSan 14 pruebas enfocadas: `CaptureStatusLogTest.*`,
+`CaptureTapsTest.*` y `FrameQueueTest.*`. Estas validan que las muestras A/B
+quedan emparejadas y que la cola descarta bloques completos.
 
 ## Criterio para cerrar M5-04
 
-Las seis corridas deben completar dos minutos con `Δ perdidas = 0`, el contador
-de xrun/ERR sin incremento y las trazas A/B sin separación ni deriva. Adjuntar
-la Fs, el tamaño real y los valores inicial/final; si falla una fila, repetirla
-después de identificar la causa y conservar la fila fallida en las notas.
+Las tres corridas PipeWire y la corrida JACK puenteada completaron más de dos
+minutos de adquisición con cero pérdidas. La matriz de servidor aún no cubre
+JACK nativo y la alineación visual A/B queda pendiente. Las pruebas unitarias
+de taps/cola verifican el emparejamiento de muestras, pero no sustituyen esa
+observación en la interfaz con una señal no silenciosa.
 
-**Estado actual: protocolo e instrumentación preparados; mediciones manuales
-pendientes.** No se afirma que la aceptación de NFR-2 esté verificada hasta
-llenar la tabla con la prueba en el equipo de audio.
+**Estado: adquisición automatizada verificada para PipeWire en 128/256/512 y
+para el backend JACK vía puente PipeWire en 256; aceptación completa pendiente
+de JACK nativo y observación visual A/B con señal no silenciosa.**
