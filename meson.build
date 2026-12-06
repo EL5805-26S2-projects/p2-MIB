@@ -337,6 +337,21 @@ executable('informe_graficas_analizador',
   dependencies        : [sndfile, fftw, threads],
 )
 
+# Gráfica del espectrograma de ambos canales tras el ecualizador.
+# Generado por: Codex (OpenAI)
+# Guiado por: Mariano Mora
+# Razón guía: representar cuadros reales del instrumento con Tw y traslape.
+executable('informe_graficas_espectrograma',
+  sources : [
+    dsp_sources,
+    instrument_sources,
+    report_sources,
+    'tools/informe_graficas_espectrograma.cpp',
+  ],
+  include_directories : inc,
+  dependencies        : [sndfile, fftw, threads],
+)
+
 # ---------------------------------------------------------------------------
 # Unit tests
 # ---------------------------------------------------------------------------

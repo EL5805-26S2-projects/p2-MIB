@@ -488,6 +488,12 @@ después del encabezado de licencia original, que no se altera.
     tools/informe_graficas_analizador.cpp)
     Modificaciones: meson.build
 
+  Gráfica de espectrograma con ecualizador activo (Codex; guiado por Mariano
+  Mora): tools/informe_graficas_espectrograma.cpp,
+  doc/informe/figuras/espectrograma_barrido.tex,
+  doc/informe/README.md, meson.build; datos generados en
+  doc/informe/datos/espectrograma_barrido.csv.
+
   M5 y M6: <se agrega al cerrar cada milestone.>
 
 ================================================================================
