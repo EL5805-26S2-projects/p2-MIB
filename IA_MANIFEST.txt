@@ -120,6 +120,11 @@ después del encabezado de licencia original, que no se altera.
     cuadros, pérdidas y xruns. Registró las corridas disponibles y las
     limitaciones del servidor en doc/system_integration (#50).
 
+  Resumen de tiempo real M5-07 (Codex)
+    Codex consolidó la arquitectura de hilos/colas, las garantías de NFR-1,
+    la alineación de A/B y los resultados de auditoría, adquisición, refresco
+    e integración de M5-03 a M5-06 en doc/system_integration/tiempo-real.md.
+
   <Completar: herramientas, rol y alcance.>
 
 3.3. Isaac Vanderlucht
