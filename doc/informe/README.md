@@ -96,6 +96,23 @@ las pruebas de aceptación.
 | `datos/analizador_amplitud_puntos.csv` | Los seis puntos del eje que recorre el barrido |
 | `datos/analizador_respuesta_h.csv` | `f_hz`, H medida (`med_db`, `med_grados`) y calculada (`teo_db`, `teo_grados`) |
 
+## Espectrograma de ambos canales con ecualizador
+
+`tools/informe_graficas_espectrograma.cpp` procesa un barrido logarítmico
+ascendente en A y descendente en B con `dsp::equalizer<float>` activo y
+entrega sus muestras procesadas a `instruments::make_spectrogram()`. La
+figura `figuras/espectrograma_barrido.tex` lee
+`datos/espectrograma_barrido.csv`, que contiene los valores de frecuencia y
+magnitud de cada cuadro de ambos canales. Se usan $T_w=40$ ms y 75\% de
+traslape (avance de 10 ms), con $F_s=48$ kHz.
+
+Regenerar desde la raíz:
+
+```bash
+meson compile -C build informe_graficas_espectrograma
+./build/informe_graficas_espectrograma doc/informe/datos
+```
+
 Condiciones:
 
 | Gráfica | F_s | P | Señal |
