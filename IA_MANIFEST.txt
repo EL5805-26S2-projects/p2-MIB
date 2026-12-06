@@ -143,6 +143,40 @@ después del encabezado de licencia original, que no se altera.
     los resultados se generaron y verificaron en mi máquina con
     correr_todo.sh antes de integrarlos.
 
+  Implementación del analizador (Claude Opus 5.5, Anthropic)
+    La IA generó las clases del método elegido en el estudio (rejilla de
+    frecuencias, ventana Blackman, regla de tamaño de las FFT, chirp-z,
+    plan de evaluación híbrido, estimador con máximo por celda y política
+    de tiempo) y la producción de cuadros de X, Y y ambos (#23 a #26),
+    presentando las alternativas de cada decisión en su issue. Elegí cada
+    una (por ejemplo, la rejilla como objeto inmutable que corrige vistas
+    inválidas, ceros antes de la primera muestra y un cuadro por múltiplo
+    del avance) y acordé el plan de pruebas antes de cada implementación.
+    Para la aceptación (#29) elegí una malla fija que exige el 100 % de
+    los casos, con las mismas definiciones que los scripts del estudio, y
+    el costo por cuadro en bm_dsp. Validé con las pruebas bajo ASan y
+    UBSan y con correr_todo.sh en release (NFR-9 a NFR-12, NFR-15 y
+    NFR-16 en todos los casos).
+
+  Interfaz gráfica del analizador (Claude Opus 5.5, Anthropic)
+    La IA propuso el enlace con la GUI, la escala de magnitud, la
+    navegación de la vista y los controles (#27, #28), con el cálculo en
+    funciones sin Qt para probarlo con GoogleTest. Elegí generalizar el
+    enlace del osciloscopio en una plantilla (app::instrument_link) en
+    lugar de duplicarlo, la regla de la autoescala de la magnitud, y
+    ampliar o reducir por 2 y desplazar una división siempre a través de
+    dsp::sanitize(). Probé la aplicación a mano con micrófono y con
+    archivo (X, Y y ambos, vistas lineal y logarítmica, escalas y
+    cuadros por segundo) y registré el resultado en
+    doc/design/analizador-metodo.md.
+
+  Documentación de M2 (Claude Opus 5.5, Anthropic)
+    La IA redactó doc/design/analizador-metodo.md (el estudio) y
+    doc/analizador/ (#30) a partir de las decisiones y mediciones de los
+    issues #22 a #29. Revisé que cada cifra provenga de
+    scripts/analizador/resultados/ o de las pruebas, y que los enlaces y
+    los comandos de reproducción funcionen.
+
   Disparo del analizador, primera versión (Big Pickle de OpenCode)
     Generación de la compuerta de cuadros disparados del analizador y de
     sus pruebas por la interfaz (#31, FR-15).
@@ -224,6 +258,9 @@ después del encabezado de licencia original, que no se altera.
     de pruebas antes de la implementación. La IA verificó las pruebas con
     ASan y UBSan y que los datos sean idénticos entre compilaciones; las
     figuras las reviso compiladas en Prism antes de integrar.
+    La IA también editó el main.tex del informe (preámbulo para pgfplots,
+    inclusión de las figuras y valores de la tabla de requisitos); revisé
+    cada valor contra los resultados de las pruebas y compilé el PDF.
 
 --------------------------------------------------------------------------------
 4. CÓDIGO REUTILIZADO DE TRABAJOS ANTERIORES

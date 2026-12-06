@@ -5,6 +5,13 @@
 # Razón guía: M2-01, elegir y justificar el método del analizador de
 #             espectro con evidencia numérica antes de implementarlo.
 #
+# Modificación: el cálculo pasa a main(), de modo que importar el módulo no
+# imprime nada.
+# Generado por: Claude Opus 5.5 (Anthropic)
+# Guiado por: Isaac Vanderlucht
+# Razón guía: #22: comparar_avance.py importa este módulo para reutilizar
+#             los tamaños de cada escenario (DRY).
+#
 # Modificación: escenarios tomados de escenarios.py.
 # Generado por: Claude Opus 5.5 (Anthropic)
 # Guiado por: Isaac Vanderlucht

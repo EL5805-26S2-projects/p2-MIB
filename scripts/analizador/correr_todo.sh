@@ -6,6 +6,13 @@
 # Guiado por: Isaac Vanderlucht
 # Razón guía: M2-01, reproducir la evidencia en la máquina del grupo.
 #
+# Modificación: paso 7, comparación de reglas de avance entre cuadros
+#               (comparar_avance.py).
+# Generado por: Claude Opus 5.5 (Anthropic)
+# Guiado por: Isaac Vanderlucht
+# Razón guía: #22: elegir el avance del analizador con evidencia, usando el
+#             costo medido en el paso 6.
+#
 # Modificación: pasos seleccionables y pasos 8 y 9 para las decisiones de
 #               #25 (agrupación de celdas angostas y planificación de FFTW).
 # Generado por: Claude Opus 5.5 (Anthropic)
