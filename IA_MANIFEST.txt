@@ -214,6 +214,17 @@ después del encabezado de licencia original, que no se altera.
     elegible (20 a 80 dB, 40 por defecto) y acepté refinar la frecuencia
     desde el máximo local del lóbulo.
 
+  Gráficas 1 a 3 del informe (Claude Opus 5.5, Anthropic)
+    La IA comparó la sección 4.1 del enunciado con las pruebas de
+    aceptación y propuso generar los datos con cuadros del analizador
+    creados por la factory, con las mismas definiciones de caída (NFR-9),
+    error de amplitud (NFR-10) y H (NFR-14) que esas pruebas, escribirlos
+    en CSV y dibujarlos con pgfplots. Elegí las vistas, el barrido de cinco
+    intervalos del eje y la configuración del ecualizador, y acordé el plan
+    de pruebas antes de la implementación. La IA verificó las pruebas con
+    ASan y UBSan y que los datos sean idénticos entre compilaciones; las
+    figuras las reviso compiladas en Prism antes de integrar.
+
 --------------------------------------------------------------------------------
 4. CÓDIGO REUTILIZADO DE TRABAJOS ANTERIORES
 --------------------------------------------------------------------------------
@@ -462,6 +473,17 @@ después del encabezado de licencia original, que no se altera.
 
   M4 · Espectrograma, issue #44 (Codex; guiado por Mariano Mora):
     doc/espectrograma/espectrograma.md
+
+  M6 · Gráficas 1 a 3 del informe, issues #54 y #55 (Claude Opus 5.5;
+  guiado por Isaac Vanderlucht):
+    include/report/figure_data.h, src/report/figure_data.cpp,
+    include/report/csv_writer.h, src/report/csv_writer.cpp,
+    tools/informe_graficas.cpp, tests/test_figure_data.cpp,
+    tests/test_csv_writer.cpp, doc/informe/README.md,
+    doc/informe/figuras/grafica1.tex, doc/informe/figuras/grafica2.tex,
+    doc/informe/figuras/grafica3.tex, doc/informe/datos/*.csv (generados
+    por tools/informe_graficas.cpp)
+    Modificaciones: meson.build
 
   M5 y M6: <se agrega al cerrar cada milestone.>
 

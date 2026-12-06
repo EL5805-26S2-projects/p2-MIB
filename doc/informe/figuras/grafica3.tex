@@ -1,0 +1,54 @@
+% Gráfica 3 del informe (NFR-14): H medida con el ecualizador no plano
+% frente a la calculada a partir de sus coeficientes.
+% Datos: tools/informe_graficas.cpp -> \datosinforme/grafica3_h.csv
+% Generado por: Claude Opus 5.5 (Anthropic)
+% Guiado por: Isaac Vanderlucht
+% Razón guía: #55, ítem 3 de la sección 4.1 del enunciado.
+\providecommand{\datosinforme}{datos}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[
+        group style={group size=1 by 2, vertical sep=0.4cm,
+                     xticklabels at=edge bottom},
+        width=0.85\textwidth, height=4cm,
+        xmode=log, xmin=20, xmax=24000,
+        grid=both, grid style={gray!20},
+        xtick={20, 100, 1000, 10000},
+        xticklabels={20, 100, 1000, 10\,000},
+        yticklabel style={/pgf/number format/use comma},
+        tick label style={font=\scriptsize},
+        label style={font=\small},
+        legend style={font=\scriptsize},
+      ]
+      \nextgroupplot[ylabel={$|H|$ (dB)}, ymin=-15, ymax=15,
+        legend pos=north east, legend columns=2]
+      \fill[gray!15] ({axis cs:20,0}|-{rel axis cs:0,0})
+        rectangle ({axis cs:100,0}|-{rel axis cs:0,1});
+      \addplot[blue, thick] table[x=f_hz, y=med_db, col sep=comma]
+        {\datosinforme/grafica3_h.csv};
+      \addlegendentry{Medida}
+      \addplot[red, dashed, thick] table[x=f_hz, y=teo_db, col sep=comma]
+        {\datosinforme/grafica3_h.csv};
+      \addlegendentry{Calculada}
+
+      \nextgroupplot[ylabel={$\angle H$ (grados)}, ymin=-60, ymax=60,
+        ytick distance=30, xlabel={$f$ (Hz)}]
+      \fill[gray!15] ({axis cs:20,0}|-{rel axis cs:0,0})
+        rectangle ({axis cs:100,0}|-{rel axis cs:0,1});
+      \addplot[blue, thick] table[x=f_hz, y=med_grados, col sep=comma]
+        {\datosinforme/grafica3_h.csv};
+      \addplot[red, dashed, thick] table[x=f_hz, y=teo_grados, col sep=comma]
+        {\datosinforme/grafica3_h.csv};
+    \end{groupplot}
+  \end{tikzpicture}
+  \caption{Magnitud y fase de $H(\omega)$ medidas por el analizador con
+    5~s de ruido blanco a través del ecualizador, con ganancias de $+6$,
+    $-6$, $+12$, $-12$, \ldots{} dB desde la banda de 31,5~Hz, frente a la
+    respuesta calculada a partir de sus coeficientes. $F_s = 48$~kHz,
+    $P = 1000$, eje logarítmico. Desde 100~Hz la diferencia es de a lo sumo
+    0,18~dB y 1,1\textdegree. En la zona sombreada la banda de 31,5~Hz
+    resuena unos 45~ms, más que los 10~ms que supone NFR-14.}
+  \label{fig:grafica3}
+\end{figure}
