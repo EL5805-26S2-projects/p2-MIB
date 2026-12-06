@@ -246,6 +246,20 @@ app_sources = files(
   'src/app/spectrogram_reducer.cpp',
 )
 
+# Data of the report graphs (#54, #55) — no Qt, instrument frames to CSV.
+# report_sources is shared by every report tool; each instrument adds its
+# <instrument>_figures.cpp to report_figure_sources (see doc/informe/README.md)
+# and its own informe_graficas_<instrumento> executable below.
+report_sources = files(
+  'src/report/csv_writer.cpp',
+)
+spectrum_analyzer_figure_sources = files(
+  'src/report/spectrum_analyzer_figures.cpp',
+)
+report_figure_sources = [
+  spectrum_analyzer_figure_sources,
+]
+
 # UI sources — pull in Qt headers; must NOT be linked into test_pds or bm_dsp.
 ui_sources = files(
   'src/ui/audio_controls_panel.cpp',
@@ -303,6 +317,24 @@ executable('m5_05_refresh_rate_probe',
   ],
   include_directories : inc,
   dependencies        : [qt6_dep, sndfile, fftw, threads],
+)
+
+# Modification: agrega la herramienta que genera los datos de las gráficas
+# 1 a 3 del informe con cuadros del analizador (#54, #55).
+# Generado por: Claude Opus 5.5 (Anthropic)
+# Guiado por: Isaac Vanderlucht
+# Razón guía: las gráficas deben construirse con cuadros de los instrumentos
+# del grupo (sección 4.1 del enunciado) y poder regenerarse.
+executable('informe_graficas_analizador',
+  sources : [
+    dsp_sources,
+    instrument_sources,
+    report_sources,
+    spectrum_analyzer_figure_sources,
+    'tools/informe_graficas_analizador.cpp',
+  ],
+  include_directories : inc,
+  dependencies        : [sndfile, fftw, threads],
 )
 
 # ---------------------------------------------------------------------------
@@ -409,6 +441,8 @@ if gtest.found()
     'tests/test_spectrogram_reducer.cpp',
     'tests/test_spectrogram.cpp',
     'tests/test_spectrogram_color_map.cpp',
+    'tests/test_spectrum_analyzer_figures.cpp',
+    'tests/test_csv_writer.cpp',
     'src/ui/spectrogram_color_map.cpp',
     'tests/test_oscilloscope.cpp',
     'tests/test_trigger_detector.cpp',
@@ -436,6 +470,8 @@ if gtest.found()
       dsp_sources,
       instrument_sources,
       app_sources,
+      report_sources,
+      report_figure_sources,
       backend_sources,
       selection_sources,
       test_sources,
