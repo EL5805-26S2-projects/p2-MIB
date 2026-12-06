@@ -1,0 +1,9 @@
+I> Initialising PipeWire backend.
+I> PipeWire stream: connecting
+I> PipeWire stream: paused
+I> PipeWire stream: streaming
+I> PipeWire stream: paused
+I> PipeWire: streams connected (capture → DSP → playback).
+I> PipeWire stream: streaming
+I> PipeWire stream: paused
+I> PipeWire stream: unconnected

@@ -1,0 +1,31 @@
+backend,server_mode,source,requested_sample_rate,duration_s,process_exit,wall_time_s,pw_top_err_start,pw_top_err_end,pw_top_err_delta,capture_csv,stdout_log,stderr_log,actual_sample_rates,block_sizes,processed_delta,dropped_delta,xrun_delta,capture_result,capture_reason
+jack,jack,microphone,44100,5,1,6.1,n/a,n/a,n/a,,jack-microphone-44100.stdout.txt,jack-microphone-44100.stderr.txt,,,,,n/a,FAIL,"application exit 1: server request channel
+jack server is not running or cannot be started
+JackShmReadWritePtr::~JackShmReadWritePtr - Init not done for -1, skipping unlock
+JackShmReadWritePtr::~JackShmReadWritePtr - Init not done for -1, skipping unlock
+E> Failed to initialise audio engine (client: m5_50_ja_mi_44100)."
+jack,jack,file,44100,5,1,6.1,n/a,n/a,n/a,,jack-file-44100.stdout.txt,jack-file-44100.stderr.txt,,,,,n/a,FAIL,"application exit 1: server request channel
+jack server is not running or cannot be started
+JackShmReadWritePtr::~JackShmReadWritePtr - Init not done for -1, skipping unlock
+JackShmReadWritePtr::~JackShmReadWritePtr - Init not done for -1, skipping unlock
+E> Failed to initialise audio engine (client: m5_50_ja_fi_44100)."
+jack,jack,microphone,48000,5,1,6.1,n/a,n/a,n/a,,jack-microphone-48000.stdout.txt,jack-microphone-48000.stderr.txt,,,,,n/a,FAIL,"application exit 1: server request channel
+jack server is not running or cannot be started
+JackShmReadWritePtr::~JackShmReadWritePtr - Init not done for -1, skipping unlock
+JackShmReadWritePtr::~JackShmReadWritePtr - Init not done for -1, skipping unlock
+E> Failed to initialise audio engine (client: m5_50_ja_mi_48000)."
+jack,jack,file,48000,5,1,6.1,n/a,n/a,n/a,,jack-file-48000.stdout.txt,jack-file-48000.stderr.txt,,,,,n/a,FAIL,"application exit 1: server request channel
+jack server is not running or cannot be started
+JackShmReadWritePtr::~JackShmReadWritePtr - Init not done for -1, skipping unlock
+JackShmReadWritePtr::~JackShmReadWritePtr - Init not done for -1, skipping unlock
+E> Failed to initialise audio engine (client: m5_50_ja_fi_48000)."
+jack,jack,microphone,96000,5,1,6.1,n/a,n/a,n/a,,jack-microphone-96000.stdout.txt,jack-microphone-96000.stderr.txt,,,,,n/a,FAIL,"application exit 1: server request channel
+jack server is not running or cannot be started
+JackShmReadWritePtr::~JackShmReadWritePtr - Init not done for -1, skipping unlock
+JackShmReadWritePtr::~JackShmReadWritePtr - Init not done for -1, skipping unlock
+E> Failed to initialise audio engine (client: m5_50_ja_mi_96000)."
+jack,jack,file,96000,5,1,7.1,n/a,n/a,n/a,,jack-file-96000.stdout.txt,jack-file-96000.stderr.txt,,,,,n/a,FAIL,"application exit 1: server request channel
+jack server is not running or cannot be started
+JackShmReadWritePtr::~JackShmReadWritePtr - Init not done for -1, skipping unlock
+JackShmReadWritePtr::~JackShmReadWritePtr - Init not done for -1, skipping unlock
+E> Failed to initialise audio engine (client: m5_50_ja_fi_96000)."

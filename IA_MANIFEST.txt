@@ -78,6 +78,53 @@ después del encabezado de licencia original, que no se altera.
 
 3.2. Mariano Mora
 
+  Integración de controles de audio (Codex)
+    Codex implementó el panel Audio Controls del hito M5 (#45), sus pruebas,
+    la ruta integrada de canal B y adaptadores de crossfade para reconfigurar
+    el filtro de red, la ganancia y el retardo sin bloquear el hilo de audio.
+    Mariano revisará los resultados automatizados bajo ASan/UBSan y hará la
+    verificación auditiva con señal de micrófono y archivo antes de integrar.
+    En el seguimiento de #45, Codex agregó botones Pause/Resume y Stop, un
+    adaptador de fuente en app con contador atómico de cuadros y un indicador
+    de avance/duración basado en metadatos libsndfile leídos desde la GUI.
+
+  Integración del hilo de instrumentos (Codex)
+    Codex trasladó la preparación y configuración inicial de los instrumentos
+    al hilo dedicado y agregó una confirmación de inicio para mantener el
+    orden antes de activar la adquisición (#46). Mariano revisará el cambio
+    mediante las pruebas enfocadas del worker bajo ASan y UBSan.
+
+  Auditoría estática de tiempo real (Codex)
+    Codex recorrió el callback de audio, la fuente, las etapas de la ruta B y
+    la adquisición; documentó buffers preparados, sincronización y separación
+    de la E/S del lector de archivos en el worker (#47).
+
+  Verificación de adquisición M5-04 (Codex)
+    Codex conectó los contadores de xruns ya existentes del backend a la
+    barra de estado, con indicación explícita de no disponible para PipeWire,
+    agregó logger CSV y duración opcionales, con pruebas unitarias, para
+    automatizar la recolección fuera del callback. Registró resultados de
+    PipeWire q=128/256/512 y de JACK API vía puente PipeWire q=256, con sus
+    CSV en doc/system_integration/. La verificación con servidor JACK nativo
+    y la observación visual A/B siguen pendientes (#48).
+
+  Medición de tasa de refresco M5-05 (Codex)
+    Codex agregó un ejecutable de medición que impulsa los tres instrumentos
+    existentes con una señal sintética y mide los cuadros recibidos por sus
+    enlaces al mismo intervalo de sondeo de la GUI. Mariano revisará el CSV
+    y la medición documentada de 65 s a 48 kHz (#49).
+
+  Integración de fuentes y frecuencias M5-06 (Codex)
+    Codex agregó un runner Python que genera tonos de prueba, lanza la
+    aplicación para micrófono/archivo y valida la Fs realmente negociada,
+    cuadros, pérdidas y xruns. Registró las corridas disponibles y las
+    limitaciones del servidor en doc/system_integration (#50).
+
+  Resumen de tiempo real M5-07 (Codex)
+    Codex consolidó la arquitectura de hilos/colas, las garantías de NFR-1,
+    la alineación de A/B y los resultados de auditoría, adquisición, refresco
+    e integración de M5-03 a M5-06 en doc/system_integration/tiempo-real.md.
+
   <Completar: herramientas, rol y alcance.>
 
 3.3. Isaac Vanderlucht
@@ -186,6 +233,23 @@ después del encabezado de licencia original, que no se altera.
 --------------------------------------------------------------------------------
 5. REGISTRO DE ARCHIVOS CON ASISTENCIA DE IA
 --------------------------------------------------------------------------------
+
+  M5 · Audio Controls (#45; Codex, guiado por Mariano Mora)
+    include/dsp/transition_mixer.h, src/dsp/transition_mixer.cpp,
+    include/dsp/smoothed_hum_filter.h, src/dsp/smoothed_hum_filter.cpp,
+    include/dsp/smoothed_equalizer.h, src/dsp/smoothed_equalizer.cpp,
+    include/dsp/smoothed_volume.h, src/dsp/smoothed_volume.cpp,
+    include/dsp/smoothed_delay.h, src/dsp/smoothed_delay.cpp,
+    include/app/integrated_route.h, src/app/integrated_route.cpp,
+    include/app/pausable_audio_source.h, src/app/pausable_audio_source.cpp,
+    include/ui/audio_controls_panel.h, src/ui/audio_controls_panel.cpp,
+    tests/test_transition_mixer.cpp, tests/test_smoothed_hum_filter.cpp,
+    tests/test_smoothed_equalizer.cpp, tests/test_smoothed_volume.cpp,
+    tests/test_smoothed_delay.cpp,
+    tests/test_integrated_route.cpp, tests/test_pausable_audio_source.cpp,
+    tests/test_audio_controls_panel.cpp.
+    src/main.cpp, include/ui/mainwindow.h, src/ui/mainwindow.cpp,
+    src/ui/mainwindow.ui y meson.build: conexión de las cuatro pestañas.
 
   M0 · Arquitectura base (Claude Opus 5.5; guiado por José Barquero)
     include/acquisition/frame_queue.h, src/acquisition/frame_queue.cpp

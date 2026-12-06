@@ -60,20 +60,48 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
  * Razón guía: Lo mismo para el analizador de espectro (#27).
+ *
+ * Modificación: #45, construcción de la ruta integrada con adaptadores
+ * suavizados y conexión de sus etapas a la pestaña Audio Controls.
+ * Generado por: Codex
+ * Guiado por: Mariano Mora
+ * Razón guía: mantener el armado de la ruta fuera de main (CON-5).
+ *
+ * Modificación: envolver la fuente existente con controles de pausa y posición.
+ * Generado por: Codex
+ * Guiado por: Mariano Mora
+ * Razón guía: mantener la pausa en la capa de aplicación, sin tocar core.
+ *
+ * Modificación: pasar al estado de captura los xruns del backend para su
+ *   inspección durante M5-04.
+ * Generado por: Codex (OpenAI)
+ * Guiado por: Mariano Mora
+ * Razón guía: mostrar los contadores observables en la ventana (#48).
+ *
+ * Modificación: aceptar un archivo CSV opcional de contadores y una duración
+ *   para corridas automatizadas de adquisición.
+ * Generado por: Codex (OpenAI)
+ * Guiado por: Mariano Mora
+ * Razón guía: medir la cola y los xruns sin instrumentar el callback (#48).
  */
 
 #include <QApplication>
+#include <QCoreApplication>
+#include <QTimer>
 #include <boost/program_options.hpp>
 #include <clocale>
 #include <filesystem>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
 
 #include "acquisition/frame_queue.h"
+#include "app/capture_status_log.h"
 #include "app/instrument_worker.h"
-#include "app/processing_route.h"
+#include "app/integrated_route.h"
+#include "app/pausable_audio_source.h"
 #include "app/scope_link.h"
 #include "app/spectrogram_link.h"
 #include "app/spectrum_link.h"
@@ -102,7 +130,11 @@ int main(int argc, char* argv[]) {
     ("files,f", po::value<std::vector<fs::path>>()->multitoken(),
       "Audio files (.wav, .flac, …) to preload into the playlist.")
     ("client,c", po::value<std::string>()->default_value("pds_spec"),
-      "Client name registered with the audio server.");
+      "Client name registered with the audio server.")
+    ("capture-log", po::value<fs::path>(),
+      "Write capture counters to a CSV file from the GUI thread.")
+    ("capture-duration", po::value<int>(),
+      "Quit after N seconds; for automated capture runs.");
   // clang-format on
   dsp::add_backend_options(desc);
 
@@ -118,6 +150,14 @@ int main(int argc, char* argv[]) {
   if (vm.count("help")) {
     std::cout << desc << "\n";
     return EXIT_SUCCESS;
+  }
+  if (vm.count("capture-duration")) {
+    const int seconds = vm["capture-duration"].as<int>();
+    if (seconds <= 0 || seconds > std::numeric_limits<int>::max() / 1000) {
+      std::cerr
+          << "E> --capture-duration must be a positive number of seconds.\n";
+      return EXIT_FAILURE;
+    }
   }
 
   // -----------------------------------------------------------------------
@@ -157,7 +197,8 @@ int main(int argc, char* argv[]) {
   // -----------------------------------------------------------------------
   // 4. Construct the audio source and DSP pipeline
   // -----------------------------------------------------------------------
-  auto source = std::make_shared<dsp::routed_audio_source<float>>();
+  auto source = std::make_shared<app::pausable_audio_source>(
+      std::make_shared<dsp::routed_audio_source<float>>());
   auto pipeline = std::make_shared<dsp::audio_pipeline<float>>();
 
   // -----------------------------------------------------------------------
@@ -166,11 +207,11 @@ int main(int argc, char* argv[]) {
   // Pipeline order:  tap A → hum → equalizer → volume → delay → tap B
   //
   // The taps copy channel A (before the path) and channel B (after it) of
-  // the same block into a lock-free queue; see app::build_processing_route.
+  // the same block into a lock-free queue; see app::build_integrated_route.
   // -----------------------------------------------------------------------
   auto capture_queue = std::make_shared<acquisition::frame_queue>();
-  const app::processing_route route =
-      app::build_processing_route(*pipeline, capture_queue);
+  const app::integrated_route route =
+      app::build_integrated_route(*pipeline, capture_queue);
 
   // -----------------------------------------------------------------------
   // 6. Construct the audio engine and initialise the backend
@@ -190,6 +231,18 @@ int main(int argc, char* argv[]) {
     std::cerr << "E> Failed to initialise audio engine (client: " << client_name
               << ").\n";
     return EXIT_FAILURE;
+  }
+
+  std::shared_ptr<app::capture_status_log> capture_log;
+  if (vm.count("capture-log")) {
+    try {
+      capture_log = std::make_shared<app::capture_status_log>(
+          vm["capture-log"].as<fs::path>(), engine->sample_rate(),
+          engine->buffer_size());
+    } catch (const std::exception& e) {
+      std::cerr << "E> " << e.what() << '\n';
+      return EXIT_FAILURE;
+    }
   }
 
   // -----------------------------------------------------------------------
@@ -236,17 +289,28 @@ int main(int argc, char* argv[]) {
   // than a reference to the engine itself.
   // worker and capture_queue outlive w (declared earlier in this scope).
   MainWindow w(
-      backend_name, engine->sample_rate(), engine->buffer_size(), source,
-      route.volume, [eng = engine.get()] { return eng->is_alive(); },
-      [&worker, capture_queue] {
-        return MainWindow::capture_status{worker.processed_frames(),
-                                          capture_queue->dropped_frames()};
+      backend_name, engine->sample_rate(), engine->buffer_size(), source, route,
+      [eng = engine.get()] { return eng->is_alive(); },
+      [&worker, capture_queue, eng = engine.get(), capture_log] {
+        const MainWindow::capture_status status{
+            worker.processed_frames(), capture_queue->dropped_frames(),
+            eng->counts_xruns(), eng->xruns()};
+        if (capture_log) {
+          capture_log->record(status.processed_frames, status.dropped_frames,
+                              status.counts_xruns, status.xruns);
+        }
+        return status;
       },
       scope_link, spectrum_link, spectrogram_link);
   if (!initial_file.empty()) {
     w.set_file_path(initial_file);
   }
   w.show();
+
+  if (vm.count("capture-duration")) {
+    const int duration_ms = vm["capture-duration"].as<int>() * 1000;
+    QTimer::singleShot(duration_ms, &app, &QCoreApplication::quit);
+  }
 
   const int ret = app.exec();
 

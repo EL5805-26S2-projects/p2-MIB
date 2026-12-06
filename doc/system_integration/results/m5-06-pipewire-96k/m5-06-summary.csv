@@ -1,0 +1,3 @@
+backend,server_mode,source,requested_sample_rate,duration_s,process_exit,wall_time_s,pw_top_err_start,pw_top_err_end,pw_top_err_delta,capture_csv,stdout_log,stderr_log,actual_sample_rates,block_sizes,processed_delta,dropped_delta,xrun_delta,capture_result,capture_reason
+pipewire,pipewire,microphone,96000,15,0,15.1,0,0,0,pipewire-microphone-96000.capture.csv,pipewire-microphone-96000.stdout.txt,pipewire-microphone-96000.stderr.txt,48000,1024,709632,0,n/a,FAIL,"negotiated Fs [48000], expected 96000"
+pipewire,pipewire,file,96000,15,0,15.1,0,0,0,pipewire-file-96000.capture.csv,pipewire-file-96000.stdout.txt,pipewire-file-96000.stderr.txt,48000,1024,704512,0,n/a,FAIL,"negotiated Fs [48000], expected 96000"

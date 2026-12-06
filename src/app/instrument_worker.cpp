@@ -18,6 +18,13 @@
  * Guiado por: Isaac Vanderlucht
  * Razón guía: Lo mismo para el analizador de espectro, con
  * app::instrument_link (#27, M2-06).
+ *
+ * Modificación: preparar y configurar los instrumentos en su hilo dedicado
+ *   y confirmar el inicio antes de devolver el control al llamador.
+ * Generado por: Codex (OpenAI)
+ * Guiado por: Mariano Mora
+ * Razón guía: #46 exige que solo el hilo de instrumentos llame a métodos
+ *   de los instrumentos.
  */
 
 /**
@@ -27,6 +34,7 @@
 
 #include "app/instrument_worker.h"
 
+#include <future>
 #include <span>
 #include <stdexcept>
 #include <utility>
@@ -80,22 +88,37 @@ void instrument_worker::start(double sample_rate) {
   if (running()) {
     return;
   }
-  instruments_.oscilloscope->prepare(sample_rate);
-  instruments_.analyzer->prepare(sample_rate);
-  instruments_.spectrogram->prepare(sample_rate);
-  instruments_.oscilloscope->configure(instruments::scope_settings{});
-  instruments_.analyzer->configure(instruments::spectrum_settings{});
-  instruments_.spectrogram->configure(instruments::spectrogram_settings{});
-
-  spectrogram_settings_ = instruments::spectrogram_settings{};
-  spectrogram_reducer_.configure(spectrogram_display{});
-  spectrogram_reducer_.set_visible(spectrogram_settings_.visible);
-  spectrogram_reducer_.reset();
-  spectrogram_dirty_ = false;
-
   processed_.store(0, std::memory_order_relaxed);
   stop_requested_.store(false, std::memory_order_relaxed);
-  thread_ = std::thread(&instrument_worker::run, this);
+  std::promise<void> initialized;
+  auto ready = initialized.get_future();
+  thread_ = std::thread(
+      [this, sample_rate, initialized = std::move(initialized)]() mutable {
+        try {
+          instruments_.oscilloscope->prepare(sample_rate);
+          instruments_.analyzer->prepare(sample_rate);
+          instruments_.spectrogram->prepare(sample_rate);
+          instruments_.oscilloscope->configure(instruments::scope_settings{});
+          instruments_.analyzer->configure(instruments::spectrum_settings{});
+          spectrogram_settings_ = instruments::spectrogram_settings{};
+          instruments_.spectrogram->configure(spectrogram_settings_);
+          spectrogram_reducer_.configure(spectrogram_display{});
+          spectrogram_reducer_.set_visible(spectrogram_settings_.visible);
+          spectrogram_reducer_.reset();
+          spectrogram_dirty_ = false;
+          initialized.set_value();
+        } catch (...) {
+          initialized.set_exception(std::current_exception());
+          return;
+        }
+        run();
+      });
+  try {
+    ready.get();
+  } catch (...) {
+    thread_.join();
+    throw;
+  }
 }
 
 void instrument_worker::stop() noexcept {
