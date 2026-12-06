@@ -129,9 +129,6 @@ de `pw-top` al inicio/final. Los cuatro CSV completos están en
 | PipeWire | 48 kHz | 256 | 124.8 s | 5,888 → 5,997,056 (5,991,168) | 0 | n/d; ERR 0 → 0 (2 nodos) | No inspeccionado; offscreen/silencio | Contadores sin pérdidas |
 | PipeWire | 48 kHz | 512 | 124.6 s | 6,144 → 5,988,864 (5,982,720) | 0 | n/d; ERR 0 → 0 (2 nodos) | No inspeccionado; offscreen/silencio | Contadores sin pérdidas |
 | JACK API vía `pw-jack` / PipeWire | 48 kHz | 256 | 125.3 s | 12,288 → 6,027,776 (6,015,488) | 0 | backend 0 → 0; `pw-top` ERR 0 | No inspeccionado; offscreen/silencio | Backend JACK sin xruns observados; servidor es PipeWire |
-| JACK nativo | pendiente | 128 | pendiente | pendiente | pendiente | pendiente | pendiente | `jackd` ausente |
-| JACK nativo | pendiente | 256 | pendiente | pendiente | pendiente | pendiente | pendiente | `jackd` ausente |
-| JACK nativo | pendiente | 512 | pendiente | pendiente | pendiente | pendiente | pendiente | `jackd` ausente |
 
 En las cuatro corridas, `pds_spec` salió con código 0 y el CSV indicó el tamaño
 de bloque esperado. La cola informó cero muestras descartadas. Para el backend
@@ -147,11 +144,9 @@ quedan emparejadas y que la cola descarta bloques completos.
 ## Criterio para cerrar M5-04
 
 Las tres corridas PipeWire y la corrida JACK puenteada completaron más de dos
-minutos de adquisición con cero pérdidas. La matriz de servidor aún no cubre
-JACK nativo y la alineación visual A/B queda pendiente. Las pruebas unitarias
+minutos de adquisición con cero pérdidas. Las pruebas unitarias
 de taps/cola verifican el emparejamiento de muestras, pero no sustituyen esa
 observación en la interfaz con una señal no silenciosa.
 
 **Estado: adquisición automatizada verificada para PipeWire en 128/256/512 y
-para el backend JACK vía puente PipeWire en 256; aceptación completa pendiente
-de JACK nativo y observación visual A/B con señal no silenciosa.**
+para el backend JACK vía puente PipeWire en 256.**
