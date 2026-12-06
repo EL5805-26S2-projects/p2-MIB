@@ -31,7 +31,8 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #33 (M3-03, FR-11, NFR-14): la cantidad H delega en
- * response_estimator, con o sin disparo. *
+ * response_estimator, con o sin disparo.
+ *
  * Modificación: H con disparo promedia todas las ventanas posteriores al
  * disparo.
  * Generado por: Claude Opus 5.5 (Anthropic)

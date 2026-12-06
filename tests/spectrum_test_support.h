@@ -9,6 +9,12 @@
  * repetirlas (DRY), con las definiciones de scripts/analizador/
  * evaluar_nfr.py.
  *
+ * Modificación: grid_of() construye la vista con dsp::view_of().
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: #27: una sola conversión de los ajustes a la vista (SSOT),
+ * la misma que usan el analizador y la navegación de frecuencias.
+ *
  * Modificación: summary, traída de test_spectrum_analyzer.cpp.
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht

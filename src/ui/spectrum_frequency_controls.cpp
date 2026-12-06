@@ -2,7 +2,8 @@
  *
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
- * Razón guía: #28 (M2-07), ver include/ui/spectrum_frequency_controls.h. *
+ * Razón guía: #28 (M2-07), ver include/ui/spectrum_frequency_controls.h.
+ *
  * Modificación: H habilitada.
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht

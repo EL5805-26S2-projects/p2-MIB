@@ -11,7 +11,8 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #28 (M2-07): el panel aplica la cantidad, F1, F2, el eje, y
- * las ampliaciones y desplazamientos con app::zoom() y app::pan(). *
+ * las ampliaciones y desplazamientos con app::zoom() y app::pan().
+ *
  * Modificación: gráfica de fase y controles de disparo.
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht

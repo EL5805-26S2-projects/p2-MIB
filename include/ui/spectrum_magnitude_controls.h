@@ -5,7 +5,8 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #27 (M2-06, FR-13). Separados de los controles de la vista
- * de frecuencia (#28) para que cada clase tenga una responsabilidad. *
+ * de frecuencia (#28) para que cada clase tenga una responsabilidad.
+ *
  * Modificación: unidades de H.
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht

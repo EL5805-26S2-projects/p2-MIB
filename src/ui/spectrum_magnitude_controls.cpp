@@ -2,7 +2,8 @@
  *
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
- * Razón guía: #27 (M2-06), ver include/ui/spectrum_magnitude_controls.h. *
+ * Razón guía: #27 (M2-06), ver include/ui/spectrum_magnitude_controls.h.
+ *
  * Modificación: unidades de H.
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
