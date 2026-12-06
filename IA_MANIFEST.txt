@@ -114,6 +114,12 @@ después del encabezado de licencia original, que no se altera.
     enlaces al mismo intervalo de sondeo de la GUI. Mariano revisará el CSV
     y la medición documentada de 65 s a 48 kHz (#49).
 
+  Integración de fuentes y frecuencias M5-06 (Codex)
+    Codex agregó un runner Python que genera tonos de prueba, lanza la
+    aplicación para micrófono/archivo y valida la Fs realmente negociada,
+    cuadros, pérdidas y xruns. Registró las corridas disponibles y las
+    limitaciones del servidor en doc/system_integration (#50).
+
   <Completar: herramientas, rol y alcance.>
 
 3.3. Isaac Vanderlucht

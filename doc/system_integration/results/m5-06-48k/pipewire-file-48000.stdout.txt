@@ -1,0 +1,10 @@
+I> Initialising PipeWire backend.
+I> PipeWire stream: connecting
+I> PipeWire stream: paused
+I> PipeWire stream: streaming
+I> PipeWire stream: paused
+I> Preloading: "/tmp/m5-06-tones-e6rt1gh4/tone-48000.wav"
+I> PipeWire: streams connected (capture → DSP → playback).
+I> PipeWire stream: streaming
+I> PipeWire stream: paused
+I> PipeWire stream: unconnected

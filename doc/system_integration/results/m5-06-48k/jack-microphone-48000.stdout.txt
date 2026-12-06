@@ -1,0 +1,3 @@
+I> Initialising JACK backend.
+   Tip: if audio is choppy, try: pw-jack with this program and --jack
+I> JACK: connected output to 11 physical playback channel(s).
