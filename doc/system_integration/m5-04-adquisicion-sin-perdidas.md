@@ -5,6 +5,13 @@ Generado por: Codex (OpenAI)
 Guiado por: Mariano Mora
 Razón guía: preparar el registro reproducible de pérdidas y xruns para la
   prueba manual con distintos tamaños de bloque y servidores de audio.
+
+Modificación: anotar la disponibilidad y la instantánea observada al intentar
+  automatizar las corridas sin atribuirle resultados de prueba.
+Generado por: Codex (OpenAI)
+Guiado por: Mariano Mora
+Razón guía: responder si M5-04 se puede medir de forma automática en este
+  entorno sin alterar una instancia de audio ya activa.
 -->
 
 ## Instrumentación disponible
@@ -24,6 +31,17 @@ de `pw-top` para los nodos de `pds_spec`.
 
 No se han ejecutado todavía las corridas prolongadas de esta matriz. Los campos
 de resultados permanecen vacíos para que se completen con mediciones reales.
+
+### Comprobación de automatización del entorno (2026-12-05)
+
+La sesión tiene PipeWire disponible, con `clock.rate = 48000`, `clock.quantum =
+1024` y `clock.force-quantum = 0`. Ya había una instancia de
+`builddir/pds_spec --pipewire` ejecutándose desde las 20:02:26. La instantánea
+de `pw-top` mostró sus dos nodos con `QUANT = 0`, `RATE = 0` y `ERR = 0`; esto
+indica que esa instantánea no registra actividad de audio y no constituye una
+corrida válida ni demuestra que no hubo pérdidas. No se alteró el quantum ni se
+interfirió con esa instancia. `jackd` y `qjackctl` no están instalados en este
+entorno, por lo que no se puede ejecutar aquí la matriz completa PipeWire/JACK.
 
 ## Procedimiento
 
