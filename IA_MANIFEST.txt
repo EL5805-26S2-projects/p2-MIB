@@ -78,6 +78,13 @@ después del encabezado de licencia original, que no se altera.
 
 3.2. Mariano Mora
 
+  Integración de controles de audio (Codex)
+    Codex implementó el panel Audio Controls del hito M5 (#45), sus pruebas,
+    la ruta integrada de canal B y adaptadores de crossfade para reconfigurar
+    el filtro de red, la ganancia y el retardo sin bloquear el hilo de audio.
+    Mariano revisará los resultados automatizados bajo ASan/UBSan y hará la
+    verificación auditiva con señal de micrófono y archivo antes de integrar.
+
   <Completar: herramientas, rol y alcance.>
 
 3.3. Isaac Vanderlucht
@@ -186,6 +193,21 @@ después del encabezado de licencia original, que no se altera.
 --------------------------------------------------------------------------------
 5. REGISTRO DE ARCHIVOS CON ASISTENCIA DE IA
 --------------------------------------------------------------------------------
+
+  M5 · Audio Controls (#45; Codex, guiado por Mariano Mora)
+    include/dsp/transition_mixer.h, src/dsp/transition_mixer.cpp,
+    include/dsp/smoothed_hum_filter.h, src/dsp/smoothed_hum_filter.cpp,
+    include/dsp/smoothed_equalizer.h, src/dsp/smoothed_equalizer.cpp,
+    include/dsp/smoothed_volume.h, src/dsp/smoothed_volume.cpp,
+    include/dsp/smoothed_delay.h, src/dsp/smoothed_delay.cpp,
+    include/app/integrated_route.h, src/app/integrated_route.cpp,
+    include/ui/audio_controls_panel.h, src/ui/audio_controls_panel.cpp,
+    tests/test_transition_mixer.cpp, tests/test_smoothed_hum_filter.cpp,
+    tests/test_smoothed_equalizer.cpp, tests/test_smoothed_volume.cpp,
+    tests/test_smoothed_delay.cpp,
+    tests/test_integrated_route.cpp, tests/test_audio_controls_panel.cpp.
+    src/main.cpp, include/ui/mainwindow.h, src/ui/mainwindow.cpp,
+    src/ui/mainwindow.ui y meson.build: conexión de las cuatro pestañas.
 
   M0 · Arquitectura base (Claude Opus 5.5; guiado por José Barquero)
     include/acquisition/frame_queue.h, src/acquisition/frame_queue.cpp

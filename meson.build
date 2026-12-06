@@ -167,6 +167,11 @@ dsp_sources = files(
   'src/core/spsc_sample_queue.cpp',
   'src/core/stream_resampler.cpp',
   'src/dsp/volume.cpp',
+  'src/dsp/transition_mixer.cpp',
+  'src/dsp/smoothed_volume.cpp',
+  'src/dsp/smoothed_hum_filter.cpp',
+  'src/dsp/smoothed_equalizer.cpp',
+  'src/dsp/smoothed_delay.cpp',
   # Stages of Project 1 for the path of channel B.
   'src/dsp/biquad.cpp',
   'src/dsp/cascade.cpp',
@@ -229,6 +234,7 @@ instrument_sources = files(
 # Application glue — no Qt either: the processing path and the instrument
 # thread, shared by pds_spec and test_pds.
 app_sources = files(
+  'src/app/integrated_route.cpp',
   'src/app/processing_route.cpp',
   'src/app/instrument_worker.cpp',
   'src/app/scope_link.cpp',
@@ -240,6 +246,7 @@ app_sources = files(
 
 # UI sources — pull in Qt headers; must NOT be linked into test_pds or bm_dsp.
 ui_sources = files(
+  'src/ui/audio_controls_panel.cpp',
   'src/ui/mainwindow.cpp',
   'src/ui/instrument_placeholder.cpp',
   'src/ui/graticule.cpp',
@@ -304,6 +311,20 @@ if gtest.found()
     timeout : 30,
   )
 
+  audio_controls_test_exe = executable('test_audio_controls_panel',
+    sources : [
+      'tests/test_audio_controls_panel.cpp',
+      'src/ui/audio_controls_panel.cpp',
+      dsp_sources,
+    ],
+    include_directories : inc,
+    dependencies : [gtest, qt6_dep, sndfile, fftw, threads] + backend_deps,
+  )
+  test('audio controls panel', audio_controls_test_exe,
+    env : ['QT_QPA_PLATFORM=offscreen'],
+    timeout : 30,
+  )
+
   test_sources = files(
     'tests/test_infrastructure.cpp',
     'tests/test_instruments.cpp',
@@ -335,6 +356,12 @@ if gtest.found()
     'tests/test_capture_taps.cpp',             
     'tests/test_instrument_worker.cpp',
     'tests/test_processing_route.cpp',
+    'tests/test_integrated_route.cpp',
+    'tests/test_transition_mixer.cpp',
+    'tests/test_smoothed_volume.cpp',
+    'tests/test_smoothed_hum_filter.cpp',
+    'tests/test_smoothed_equalizer.cpp',
+    'tests/test_smoothed_delay.cpp',
     'tests/test_frequency_grid.cpp',
     'tests/test_analysis_window.cpp',
     'tests/test_fft_size.cpp',

@@ -60,6 +60,12 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
  * Razón guía: Lo mismo para el analizador de espectro (#27).
+ *
+ * Modificación: #45, construcción de la ruta integrada con adaptadores
+ * suavizados y conexión de sus etapas a la pestaña Audio Controls.
+ * Generado por: Codex
+ * Guiado por: Mariano Mora
+ * Razón guía: mantener el armado de la ruta fuera de main (CON-5).
  */
 
 #include <QApplication>
@@ -73,7 +79,7 @@
 
 #include "acquisition/frame_queue.h"
 #include "app/instrument_worker.h"
-#include "app/processing_route.h"
+#include "app/integrated_route.h"
 #include "app/scope_link.h"
 #include "app/spectrogram_link.h"
 #include "app/spectrum_link.h"
@@ -166,11 +172,11 @@ int main(int argc, char* argv[]) {
   // Pipeline order:  tap A → hum → equalizer → volume → delay → tap B
   //
   // The taps copy channel A (before the path) and channel B (after it) of
-  // the same block into a lock-free queue; see app::build_processing_route.
+  // the same block into a lock-free queue; see app::build_integrated_route.
   // -----------------------------------------------------------------------
   auto capture_queue = std::make_shared<acquisition::frame_queue>();
-  const app::processing_route route =
-      app::build_processing_route(*pipeline, capture_queue);
+  const app::integrated_route route =
+      app::build_integrated_route(*pipeline, capture_queue);
 
   // -----------------------------------------------------------------------
   // 6. Construct the audio engine and initialise the backend
@@ -236,8 +242,8 @@ int main(int argc, char* argv[]) {
   // than a reference to the engine itself.
   // worker and capture_queue outlive w (declared earlier in this scope).
   MainWindow w(
-      backend_name, engine->sample_rate(), engine->buffer_size(), source,
-      route.volume, [eng = engine.get()] { return eng->is_alive(); },
+      backend_name, engine->sample_rate(), engine->buffer_size(), source, route,
+      [eng = engine.get()] { return eng->is_alive(); },
       [&worker, capture_queue] {
         return MainWindow::capture_status{worker.processed_frames(),
                                           capture_queue->dropped_frames()};

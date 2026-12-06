@@ -58,6 +58,11 @@
  * Guiado por: Isaac Vanderlucht
  * Razón guía: La ventana recibe el enlace del analizador y pone su panel
  * en lugar de la vista provisional (#27, #28).
+ *
+ * Modificación: #45, la ventana aloja Audio Controls y las tres vistas.
+ * Generado por: Codex
+ * Guiado por: Mariano Mora
+ * Razón guía: consolidar la fuente y las etapas de la ruta B en una pestaña.
  */
 
 #ifndef MAINWINDOW_H
@@ -72,8 +77,8 @@
 #include <string>
 #include <string_view>
 
+#include "app/integrated_route.h"
 #include "core/audio_source.h"
-#include "dsp/volume.h"
 
 class QLabel;
 
@@ -87,6 +92,10 @@ class scope_link;
 
 namespace Ui {
 class MainWindow;
+}
+
+namespace gui {
+class audio_controls_panel;
 }
 
 /**
@@ -126,7 +135,7 @@ class MainWindow : public QMainWindow {
    * @param sample_rate  Negotiated hardware sampling rate in Hz.
    * @param block_size   Negotiated hardware period size in frames.
    * @param source  Audio routing multiplexer (microphone / file).
-   * @param volume  Gain stage.
+   * @param route  Shared DSP stages of the channel B path.
    * @param is_alive  Polled at ~10 Hz (see gui_timer_). Returns false once
    *                  the backend has hit a condition it cannot recover
    *                  from (see audio_backend::is_alive()) — MainWindow
@@ -152,8 +161,7 @@ class MainWindow : public QMainWindow {
       std::string_view backend_name, std::size_t sample_rate,
       std::size_t block_size,
       std::shared_ptr<dsp::routed_audio_source<float>> source,
-      std::shared_ptr<dsp::volume<float>> volume,
-      std::function<bool()> is_alive = {},
+      const app::integrated_route& route, std::function<bool()> is_alive = {},
       std::function<capture_status()> read_capture_status = {},
       std::shared_ptr<app::scope_link> scope_link = {},
       std::shared_ptr<app::spectrum_link> spectrum_link = {},
@@ -169,15 +177,6 @@ class MainWindow : public QMainWindow {
   void set_file_path(const std::string& path);
 
  private slots:
-  // Audio source controls
-  void on_openFileButton_clicked();
-  void on_fileRadio_toggled(bool checked);
-  void on_micRadio_toggled(bool checked);
-
-  // Volume control
-  void on_volumeCheckBox_toggled(bool checked);
-  void on_volumeSlider_valueChanged(int value);
-
   /**
    * @brief Mirrors the file currently being decoded into filePathEdit.
    *
@@ -202,45 +201,22 @@ class MainWindow : public QMainWindow {
   /// @brief Shows the processed and dropped frames of the capture.
   void update_capture_status();
 
- protected:
-  /**
-   * @brief Intercepts Return/Enter in filePathEdit to read key modifiers.
-   *
-   * @c QLineEdit::returnPressed carries no modifier information, so the
-   * three enqueue modes cannot be distinguished through that signal.  This
-   * filter inspects @c QKeyEvent::modifiers() instead:
-   *
-   *   - Enter        → append to the end of the queue
-   *   - Shift+Enter  → play right after the current file
-   *   - Ctrl+Enter   → abort the current file and play this one now
-   *
-   * @return true when the key was consumed, false to pass it on.
-   */
-  bool eventFilter(QObject* watched, QEvent* event) override;
-
  private:
-  /// Shared handler for the three enqueue modes; @p mode selects which.
-  enum class enqueue_mode { append, next, now };
-  void enqueue_current_path(enqueue_mode mode);
-
-  /// Adds one tab per instrument below the source and volume controls.
+  /// Adds the Audio Controls panel and the three instrument views.
   void add_instrument_views(
       std::shared_ptr<app::scope_link> scope_link,
       std::shared_ptr<app::spectrum_link> spectrum_link,
       std::shared_ptr<app::spectrogram_link> spectrogram_link,
-      double sample_rate);
+      double sample_rate,
+      std::shared_ptr<dsp::routed_audio_source<float>> source,
+      const app::integrated_route& route);
 
   std::unique_ptr<Ui::MainWindow> ui;
 
-  std::shared_ptr<dsp::routed_audio_source<float>> source_;
-  std::shared_ptr<dsp::volume<float>> volume_;
+  gui::audio_controls_panel* audio_controls_{nullptr};
 
   /// Timer driving current-file and backend-liveness updates at ~10 Hz.
   QTimer gui_timer_;
-
-  /// Last path written into filePathEdit by update_current_file_display(),
-  /// used to detect when the playing file actually changes.
-  QString displayed_file_;
 
   /// See the is_alive constructor parameter. May be empty.
   std::function<bool()> is_alive_;
