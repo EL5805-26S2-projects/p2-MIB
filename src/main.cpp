@@ -66,6 +66,11 @@
  * Generado por: Codex
  * Guiado por: Mariano Mora
  * Razón guía: mantener el armado de la ruta fuera de main (CON-5).
+ *
+ * Modificación: envolver la fuente existente con controles de pausa y posición.
+ * Generado por: Codex
+ * Guiado por: Mariano Mora
+ * Razón guía: mantener la pausa en la capa de aplicación, sin tocar core.
  */
 
 #include <QApplication>
@@ -80,6 +85,7 @@
 #include "acquisition/frame_queue.h"
 #include "app/instrument_worker.h"
 #include "app/integrated_route.h"
+#include "app/pausable_audio_source.h"
 #include "app/scope_link.h"
 #include "app/spectrogram_link.h"
 #include "app/spectrum_link.h"
@@ -163,7 +169,8 @@ int main(int argc, char* argv[]) {
   // -----------------------------------------------------------------------
   // 4. Construct the audio source and DSP pipeline
   // -----------------------------------------------------------------------
-  auto source = std::make_shared<dsp::routed_audio_source<float>>();
+  auto source = std::make_shared<app::pausable_audio_source>(
+      std::make_shared<dsp::routed_audio_source<float>>());
   auto pipeline = std::make_shared<dsp::audio_pipeline<float>>();
 
   // -----------------------------------------------------------------------

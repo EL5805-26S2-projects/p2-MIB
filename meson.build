@@ -235,6 +235,7 @@ instrument_sources = files(
 # thread, shared by pds_spec and test_pds.
 app_sources = files(
   'src/app/integrated_route.cpp',
+  'src/app/pausable_audio_source.cpp',
   'src/app/processing_route.cpp',
   'src/app/instrument_worker.cpp',
   'src/app/scope_link.cpp',
@@ -315,6 +316,7 @@ if gtest.found()
     sources : [
       'tests/test_audio_controls_panel.cpp',
       'src/ui/audio_controls_panel.cpp',
+      'src/app/pausable_audio_source.cpp',
       dsp_sources,
     ],
     include_directories : inc,
@@ -357,6 +359,7 @@ if gtest.found()
     'tests/test_instrument_worker.cpp',
     'tests/test_processing_route.cpp',
     'tests/test_integrated_route.cpp',
+    'tests/test_pausable_audio_source.cpp',
     'tests/test_transition_mixer.cpp',
     'tests/test_smoothed_volume.cpp',
     'tests/test_smoothed_hum_filter.cpp',

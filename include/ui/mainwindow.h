@@ -63,6 +63,11 @@
  * Generado por: Codex
  * Guiado por: Mariano Mora
  * Razón guía: consolidar la fuente y las etapas de la ruta B en una pestaña.
+ *
+ * Modificación: transporte de archivo pausable y posición de reproducción.
+ * Generado por: Codex
+ * Guiado por: Mariano Mora
+ * Razón guía: inyectar el adaptador de fuente en la pestaña Audio Controls.
  */
 
 #ifndef MAINWINDOW_H
@@ -78,6 +83,7 @@
 #include <string_view>
 
 #include "app/integrated_route.h"
+#include "app/pausable_audio_source.h"
 #include "core/audio_source.h"
 
 class QLabel;
@@ -160,7 +166,7 @@ class MainWindow : public QMainWindow {
   explicit MainWindow(
       std::string_view backend_name, std::size_t sample_rate,
       std::size_t block_size,
-      std::shared_ptr<dsp::routed_audio_source<float>> source,
+      std::shared_ptr<app::pausable_audio_source> source,
       const app::integrated_route& route, std::function<bool()> is_alive = {},
       std::function<capture_status()> read_capture_status = {},
       std::shared_ptr<app::scope_link> scope_link = {},
@@ -207,8 +213,7 @@ class MainWindow : public QMainWindow {
       std::shared_ptr<app::scope_link> scope_link,
       std::shared_ptr<app::spectrum_link> spectrum_link,
       std::shared_ptr<app::spectrogram_link> spectrogram_link,
-      double sample_rate,
-      std::shared_ptr<dsp::routed_audio_source<float>> source,
+      double sample_rate, std::shared_ptr<app::pausable_audio_source> source,
       const app::integrated_route& route);
 
   std::unique_ptr<Ui::MainWindow> ui;

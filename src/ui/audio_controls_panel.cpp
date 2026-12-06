@@ -7,6 +7,8 @@
 
 #include "ui/audio_controls_panel.h"
 
+#include <sndfile.h>
+
 #include <QCheckBox>
 #include <QComboBox>
 #include <QEvent>
@@ -20,7 +22,10 @@
 #include <QRadioButton>
 #include <QSlider>
 #include <QVBoxLayout>
+#include <algorithm>
 #include <array>
+#include <cmath>
+#include <limits>
 #include <utility>
 
 namespace gui {
@@ -44,7 +49,7 @@ QGroupBox* make_group(const QString& title, QVBoxLayout* destination) {
 }  // namespace
 
 audio_controls_panel::audio_controls_panel(
-    std::shared_ptr<dsp::routed_audio_source<float>> source,
+    std::shared_ptr<app::pausable_audio_source> source,
     std::shared_ptr<dsp::smoothed_hum_filter> hum,
     std::shared_ptr<dsp::smoothed_equalizer> equalizer,
     std::shared_ptr<dsp::smoothed_volume> volume,
@@ -73,10 +78,11 @@ audio_controls_panel::audio_controls_panel(
   layout->setSpacing(5);
 
   auto* source_group = make_group(tr("Audio Source"), layout);
-  auto* source_row = new QHBoxLayout(source_group);
-  auto* mic = new QRadioButton(tr("Microphone"), source_group);
-  mic->setObjectName("micRadio");
-  mic->setChecked(true);
+  auto* source_layout = new QVBoxLayout(source_group);
+  auto* source_row = new QHBoxLayout();
+  mic_radio_ = new QRadioButton(tr("Microphone"), source_group);
+  mic_radio_->setObjectName("micRadio");
+  mic_radio_->setChecked(true);
   file_radio_ = new QRadioButton(tr("Audio File"), source_group);
   file_radio_->setObjectName("fileRadio");
   file_path_ = new QLineEdit(source_group);
@@ -84,17 +90,52 @@ audio_controls_panel::audio_controls_panel(
   file_path_->installEventFilter(this);
   auto* browse = new QPushButton(tr("Browse..."), source_group);
   browse->setObjectName("openFileButton");
-  source_row->addWidget(mic);
+  pause_button_ = new QPushButton(tr("Pause"), source_group);
+  pause_button_->setObjectName("pauseAudioButton");
+  pause_button_->setCheckable(true);
+  pause_button_->setEnabled(false);
+  auto* stop_button = new QPushButton(tr("Stop"), source_group);
+  stop_button->setObjectName("stopAudioButton");
+  source_row->addWidget(mic_radio_);
   source_row->addWidget(file_radio_);
   source_row->addWidget(file_path_, 1);
   source_row->addWidget(browse);
-  connect(mic, &QRadioButton::toggled, this, [this](bool checked) {
-    if (checked && source_)
-      source_->set_use_file(false);
+  source_row->addWidget(pause_button_);
+  source_row->addWidget(stop_button);
+  source_layout->addLayout(source_row);
+
+  auto* playback_row = new QHBoxLayout();
+  auto* start_time = new QLabel("0:00", source_group);
+  start_time->setObjectName("playbackStartTime");
+  playback_slider_ = make_slider(Qt::Horizontal, 0, 0, 0, source_group);
+  playback_slider_->setObjectName("audioPlaybackProgress");
+  playback_slider_->setAttribute(Qt::WA_TransparentForMouseEvents);
+  playback_slider_->setFocusPolicy(Qt::NoFocus);
+  playback_time_ = new QLabel("0:00 / 0:00 · Remaining 0:00", source_group);
+  playback_time_->setObjectName("audioPlaybackTime");
+  playback_row->addWidget(start_time);
+  playback_row->addWidget(playback_slider_, 1);
+  playback_row->addWidget(playback_time_);
+  source_layout->addLayout(playback_row);
+
+  connect(mic_radio_, &QRadioButton::toggled, this, [this](bool checked) {
+    if (checked)
+      set_file_mode(false);
   });
   connect(file_radio_, &QRadioButton::toggled, this, [this](bool checked) {
     if (checked && source_)
-      source_->set_use_file(true);
+      set_file_mode(true);
+  });
+  connect(pause_button_, &QPushButton::toggled, this,
+          [this](bool paused) { toggle_pause(paused); });
+  connect(stop_button, &QPushButton::clicked, this, [this] {
+    if (source_)
+      source_->stop_playback();
+    if (pause_button_->isChecked())
+      pause_button_->setChecked(false);
+    mic_radio_->setChecked(true);
+    frame_baseline_ = 0;
+    update_playback_position();
   });
   connect(browse, &QPushButton::clicked, this, [this] {
     const QString path = QFileDialog::getOpenFileName(
@@ -272,6 +313,9 @@ void audio_controls_panel::set_file_path(const std::string& path) {
   file_path_->setText(value);
   file_radio_->setChecked(true);
   displayed_file_ = value;
+  if (source_)
+    frame_baseline_ = source_->playback_frames();
+  update_file_metadata(path);
 }
 
 void audio_controls_panel::update_current_file_display() {
@@ -281,7 +325,10 @@ void audio_controls_panel::update_current_file_display() {
   if (!playing.isEmpty() && playing != displayed_file_) {
     displayed_file_ = playing;
     file_path_->setText(playing);
+    frame_baseline_ = source_->playback_frames();
+    update_file_metadata(playing.toStdString());
   }
+  update_playback_position();
 }
 
 bool audio_controls_panel::eventFilter(QObject* watched, QEvent* event) {
@@ -308,9 +355,76 @@ void audio_controls_panel::enqueue_path(int mode) {
     source_->play_file_next(path);
   else
     source_->load_file(path);
-  source_->set_use_file(true);
+  if (mode == 2)
+    frame_baseline_ = 0;
+  else if (source_)
+    frame_baseline_ = source_->playback_frames();
+  set_file_mode(true);
   file_radio_->setChecked(true);
   displayed_file_ = file_path_->text();
+  update_file_metadata(path);
+}
+
+void audio_controls_panel::update_file_metadata(const std::string& path) {
+  if (path == metadata_path_)
+    return;
+  metadata_path_ = path;
+  duration_seconds_ = 0;
+  SF_INFO info{};
+  SNDFILE* file = sf_open(path.c_str(), SFM_READ, &info);
+  if (file != nullptr) {
+    if (info.samplerate > 0 && info.frames > 0) {
+      const double seconds = static_cast<double>(info.frames) /
+                             static_cast<double>(info.samplerate);
+      duration_seconds_ = static_cast<std::size_t>(std::ceil(seconds));
+    }
+    sf_close(file);
+  }
+  const auto maximum = static_cast<int>(std::min<std::size_t>(
+      duration_seconds_,
+      static_cast<std::size_t>(std::numeric_limits<int>::max())));
+  playback_slider_->setRange(0, maximum);
+  update_playback_position();
+}
+
+void audio_controls_panel::update_playback_position() {
+  if (!playback_slider_ || !playback_time_)
+    return;
+  std::size_t elapsed = 0;
+  if (source_ && source_->sample_rate() > 0) {
+    const std::size_t frames = source_->playback_frames();
+    const std::size_t played =
+        frames >= frame_baseline_ ? frames - frame_baseline_ : 0;
+    elapsed = played / source_->sample_rate();
+  }
+  elapsed = std::min(elapsed, duration_seconds_);
+  const std::size_t remaining = duration_seconds_ - elapsed;
+  playback_slider_->setValue(static_cast<int>(elapsed));
+  const auto format_time = [](std::size_t seconds) {
+    return QStringLiteral("%1:%2")
+        .arg(seconds / 60)
+        .arg(seconds % 60, 2, 10, QLatin1Char('0'));
+  };
+  playback_time_->setText(QStringLiteral("%1 / %2 · Remaining %3")
+                              .arg(format_time(elapsed),
+                                   format_time(duration_seconds_),
+                                   format_time(remaining)));
+}
+
+void audio_controls_panel::set_file_mode(bool enabled) {
+  if (!source_)
+    return;
+  source_->set_file_mode(enabled);
+  pause_button_->setEnabled(enabled);
+  if (!enabled && pause_button_->isChecked())
+    pause_button_->setChecked(false);
+}
+
+void audio_controls_panel::toggle_pause(bool paused) {
+  if (!source_)
+    return;
+  source_->set_paused(paused);
+  pause_button_->setText(paused ? tr("Resume") : tr("Pause"));
 }
 
 }  // namespace gui

@@ -84,6 +84,9 @@ después del encabezado de licencia original, que no se altera.
     el filtro de red, la ganancia y el retardo sin bloquear el hilo de audio.
     Mariano revisará los resultados automatizados bajo ASan/UBSan y hará la
     verificación auditiva con señal de micrófono y archivo antes de integrar.
+    En el seguimiento de #45, Codex agregó botones Pause/Resume y Stop, un
+    adaptador de fuente en app con contador atómico de cuadros y un indicador
+    de avance/duración basado en metadatos libsndfile leídos desde la GUI.
 
   <Completar: herramientas, rol y alcance.>
 
@@ -201,11 +204,13 @@ después del encabezado de licencia original, que no se altera.
     include/dsp/smoothed_volume.h, src/dsp/smoothed_volume.cpp,
     include/dsp/smoothed_delay.h, src/dsp/smoothed_delay.cpp,
     include/app/integrated_route.h, src/app/integrated_route.cpp,
+    include/app/pausable_audio_source.h, src/app/pausable_audio_source.cpp,
     include/ui/audio_controls_panel.h, src/ui/audio_controls_panel.cpp,
     tests/test_transition_mixer.cpp, tests/test_smoothed_hum_filter.cpp,
     tests/test_smoothed_equalizer.cpp, tests/test_smoothed_volume.cpp,
     tests/test_smoothed_delay.cpp,
-    tests/test_integrated_route.cpp, tests/test_audio_controls_panel.cpp.
+    tests/test_integrated_route.cpp, tests/test_pausable_audio_source.cpp,
+    tests/test_audio_controls_panel.cpp.
     src/main.cpp, include/ui/mainwindow.h, src/ui/mainwindow.cpp,
     src/ui/mainwindow.ui y meson.build: conexión de las cuatro pestañas.
 

@@ -62,6 +62,11 @@
  * Generado por: Codex
  * Guiado por: Mariano Mora
  * Razón guía: llevar la configuración de la ruta B a Audio Controls.
+ *
+ * Modificación: conexión de pausa, stop y progreso del archivo.
+ * Generado por: Codex
+ * Guiado por: Mariano Mora
+ * Razón guía: delegar transporte de fuente al panel Audio Controls.
  */
 
 #include "ui/mainwindow.h"
@@ -90,7 +95,7 @@ constexpr int SPECTRUM_DIVISIONS = 10;
 
 MainWindow::MainWindow(std::string_view backend_name, std::size_t sample_rate,
                        std::size_t block_size,
-                       std::shared_ptr<dsp::routed_audio_source<float>> source,
+                       std::shared_ptr<app::pausable_audio_source> source,
                        const app::integrated_route& route,
                        std::function<bool()> is_alive,
                        std::function<capture_status()> read_capture_status,
@@ -170,7 +175,7 @@ void MainWindow::add_instrument_views(
     std::shared_ptr<app::scope_link> scope_link,
     std::shared_ptr<app::spectrum_link> spectrum_link,
     std::shared_ptr<app::spectrogram_link> spectrogram_link, double sample_rate,
-    std::shared_ptr<dsp::routed_audio_source<float>> source,
+    std::shared_ptr<app::pausable_audio_source> source,
     const app::integrated_route& route) {
   auto* tabs = new QTabWidget(this);
   audio_controls_ = new gui::audio_controls_panel(std::move(source), route.hum,
