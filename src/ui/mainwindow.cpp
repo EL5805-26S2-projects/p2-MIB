@@ -181,7 +181,7 @@ void MainWindow::add_instrument_views(
   audio_controls_ = new gui::audio_controls_panel(std::move(source), route.hum,
                                                   route.equalizer, route.volume,
                                                   route.delay, tabs);
-  tabs->addTab(audio_controls_, tr("Audio Controls"));
+  tabs->addTab(audio_controls_, tr("Controles de audio"));
   if (scope_link) {
     tabs->addTab(new gui::scope_panel(std::move(scope_link)),
                  tr("Osciloscopio"));
