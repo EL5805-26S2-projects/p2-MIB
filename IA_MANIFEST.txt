@@ -88,6 +88,12 @@ después del encabezado de licencia original, que no se altera.
     adaptador de fuente en app con contador atómico de cuadros y un indicador
     de avance/duración basado en metadatos libsndfile leídos desde la GUI.
 
+  Integración del hilo de instrumentos (Codex)
+    Codex trasladó la preparación y configuración inicial de los instrumentos
+    al hilo dedicado y agregó una confirmación de inicio para mantener el
+    orden antes de activar la adquisición (#46). Mariano revisará el cambio
+    mediante las pruebas enfocadas del worker bajo ASan y UBSan.
+
   <Completar: herramientas, rol y alcance.>
 
 3.3. Isaac Vanderlucht
