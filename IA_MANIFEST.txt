@@ -102,7 +102,8 @@ después del encabezado de licencia original, que no se altera.
   Verificación de adquisición M5-04 (Codex)
     Codex conectó los contadores de xruns ya existentes del backend a la
     barra de estado, con indicación explícita de no disponible para PipeWire,
-    y preparó el protocolo y la matriz de registro manual en doc/ (#48).
+    y preparó el protocolo y la matriz de registro manual en
+    doc/system_integration/ (#48).
 
   <Completar: herramientas, rol y alcance.>
 
