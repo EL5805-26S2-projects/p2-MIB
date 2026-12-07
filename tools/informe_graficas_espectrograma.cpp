@@ -6,8 +6,8 @@
  * mostrando los dos canales, T_w y el traslape para un barrido de frecuencia.
  */
 
-#include <array>
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -34,8 +34,8 @@ constexpr double OVERLAP = 0.75;
 constexpr std::size_t N_FREQ_IN = 512;
 constexpr std::size_t N_FREQ_OUT = 64;
 constexpr std::size_t FRAME_STEP_OUT_MS = 50;
-constexpr std::size_t FRAME_HOP_MS = static_cast<std::size_t>(
-    (1.0 - OVERLAP) * WINDOW_SECONDS * 1000.0 + 0.5);
+constexpr std::size_t FRAME_HOP_MS =
+    static_cast<std::size_t>((1.0 - OVERLAP) * WINDOW_SECONDS * 1000.0 + 0.5);
 constexpr std::size_t FRAME_STEP_OUT =
     (FRAME_STEP_OUT_MS + FRAME_HOP_MS / 2) / FRAME_HOP_MS;
 constexpr double DISPLAY_MIN_DBFS = -80.0;
@@ -47,11 +47,12 @@ constexpr std::array<float, dsp::EQ_NUM_BANDS> GAINS_DB{
 float chirp_sample(double time, bool descending) {
   const double ratio = END_HZ / START_HZ;
   const double logarithm = std::log(ratio);
-  const double phase = descending
-      ? 2.0 * std::acos(-1.0) * END_HZ * SWEEP_SECONDS / logarithm *
-            (1.0 - std::pow(ratio, -time / SWEEP_SECONDS))
-      : 2.0 * std::acos(-1.0) * START_HZ * SWEEP_SECONDS / logarithm *
-            (std::pow(ratio, time / SWEEP_SECONDS) - 1.0);
+  const double phase =
+      descending
+          ? 2.0 * std::acos(-1.0) * END_HZ * SWEEP_SECONDS / logarithm *
+                (1.0 - std::pow(ratio, -time / SWEEP_SECONDS))
+          : 2.0 * std::acos(-1.0) * START_HZ * SWEEP_SECONDS / logarithm *
+                (std::pow(ratio, time / SWEEP_SECONDS) - 1.0);
   return static_cast<float>(0.45 * std::sin(phase));
 }
 
@@ -66,14 +67,16 @@ std::array<double, N_FREQ_OUT> output_frequencies(double low, double high) {
   std::array<double, N_FREQ_OUT> frequencies{};
   const double ratio = high / low;
   for (std::size_t i = 0; i < N_FREQ_OUT; ++i) {
-    frequencies[i] = low * std::pow(ratio, static_cast<double>(i) /
-                                               static_cast<double>(N_FREQ_OUT - 1));
+    frequencies[i] =
+        low * std::pow(ratio, static_cast<double>(i) /
+                                  static_cast<double>(N_FREQ_OUT - 1));
   }
   return frequencies;
 }
 
 std::array<double, N_FREQ_OUT + 1> output_edges(
-    const std::array<double, N_FREQ_OUT>& frequencies, double low, double high) {
+    const std::array<double, N_FREQ_OUT>& frequencies, double low,
+    double high) {
   std::array<double, N_FREQ_OUT + 1> edges{};
   edges.front() = low;
   edges.back() = high;
@@ -85,8 +88,7 @@ std::array<double, N_FREQ_OUT + 1> output_edges(
 
 std::array<double, N_FREQ_OUT> reduce_power(
     const std::vector<float>& magnitudes,
-    const std::array<double, N_FREQ_OUT + 1>& edges,
-    double low, double high) {
+    const std::array<double, N_FREQ_OUT + 1>& edges, double low, double high) {
   std::array<double, N_FREQ_OUT> power_sums{};
   std::array<std::size_t, N_FREQ_OUT> counts{};
   const double source_step = (high - low) / static_cast<double>(N_FREQ_IN - 1);
@@ -111,9 +113,9 @@ std::array<double, N_FREQ_OUT> reduce_power(
       // At the low end, source bins are farther apart than display bins.
       // Retain the nearest measured value instead of creating visual holes.
       const double center = std::sqrt(edges[bin] * edges[bin + 1]);
-      const auto source = static_cast<std::size_t>(std::clamp(
-          std::llround((center - low) / source_step), 0LL,
-          static_cast<long long>(N_FREQ_IN - 1)));
+      const auto source = static_cast<std::size_t>(
+          std::clamp(std::llround((center - low) / source_step), 0LL,
+                     static_cast<long long>(N_FREQ_IN - 1)));
       const double magnitude = static_cast<double>(magnitudes[source]);
       power_sums[bin] = magnitude * magnitude;
     }
@@ -156,14 +158,16 @@ void generate(const fs::path& dir) {
   settings.overlap = OVERLAP;
   instrument->configure(settings);
 
-  std::vector<float> input_a(BLOCK), input_b(BLOCK), output_a(BLOCK), output_b(BLOCK);
+  std::vector<float> input_a(BLOCK), input_b(BLOCK), output_a(BLOCK),
+      output_b(BLOCK);
   std::vector<instruments::spectrogram_column> columns;
   report::csv_table table{
       .header = {"tiempo_s", "frecuencia_hz", "canal_a_dbfs", "canal_b_dbfs"},
       .rows = {}};
-  table.rows.reserve((sweep_frames / (BLOCK * 3 / 4) / FRAME_STEP_OUT) * N_FREQ_OUT);
-  const auto frequencies = output_frequencies(settings.low_frequency,
-                                              settings.high_frequency);
+  table.rows.reserve((sweep_frames / (BLOCK * 3 / 4) / FRAME_STEP_OUT) *
+                     N_FREQ_OUT);
+  const auto frequencies =
+      output_frequencies(settings.low_frequency, settings.high_frequency);
   const auto edges = output_edges(frequencies, settings.low_frequency,
                                   settings.high_frequency);
   std::size_t frame_index = 0;
@@ -201,12 +205,12 @@ void generate(const fs::path& dir) {
           column.magnitudes[1].size() != N_FREQ_IN) {
         continue;
       }
-      const auto power_a = reduce_power(column.magnitudes[0], edges,
-                                        settings.low_frequency,
-                                        settings.high_frequency);
-      const auto power_b = reduce_power(column.magnitudes[1], edges,
-                                        settings.low_frequency,
-                                        settings.high_frequency);
+      const auto power_a =
+          reduce_power(column.magnitudes[0], edges, settings.low_frequency,
+                       settings.high_frequency);
+      const auto power_b =
+          reduce_power(column.magnitudes[1], edges, settings.low_frequency,
+                       settings.high_frequency);
       for (std::size_t k = 0; k < N_FREQ_OUT; ++k) {
         table.rows.push_back({time, frequencies[k], power_to_dbfs(power_a[k]),
                               power_to_dbfs(power_b[k])});
@@ -217,9 +221,11 @@ void generate(const fs::path& dir) {
     throw std::runtime_error("el instrumento no produjo cuadros");
   }
   save(dir / "espectrograma_barrido.csv", table);
-  std::printf("Espectrograma: %zu cuadros por canal, %zu bins de salida, T_w = %.0f ms, traslape = %.0f%%\n",
-              table.rows.size() / N_FREQ_OUT, N_FREQ_OUT, WINDOW_SECONDS * 1000.0,
-              OVERLAP * 100.0);
+  std::printf(
+      "Espectrograma: %zu cuadros por canal, %zu bins de salida, T_w = %.0f "
+      "ms, traslape = %.0f%%\n",
+      table.rows.size() / N_FREQ_OUT, N_FREQ_OUT, WINDOW_SECONDS * 1000.0,
+      OVERLAP * 100.0);
 }
 
 }  // namespace

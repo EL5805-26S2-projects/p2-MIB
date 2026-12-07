@@ -8,6 +8,12 @@
  * enlace que app::scope_link del osciloscopio (M1); una plantilla evita
  * duplicarlo para el analizador y el espectrograma (DRY). scope_link queda
  * como está; Isaac lo eligió a partir de alternativas presentadas.
+ *
+ * Modificación: app::scope_link pasa a derivar de esta plantilla.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: completar la generalización y quitar la duplicación con el
+ * enlace del osciloscopio.
  */
 
 /**
@@ -47,10 +53,9 @@ namespace app {
  * exchange(false), so it runs exactly once.  No mutex and no waiting on
  * either side.
  *
- * DESIGN LORE: The same pattern as app::scope_link, which adds the
- * oscilloscope's autoscale.  scope_link could be built on this template;
- * it was left as it is to avoid touching milestone M1 close to the
- * delivery.
+ * DESIGN LORE: Born as the generalization of app::scope_link (M1) for
+ * the analyzer.  scope_link now derives from this template and only adds
+ * the oscilloscope's autoscale, so the three instruments share one link.
  *
  * @tparam Settings  The instrument's settings; copy-assignable.
  * @tparam Frame     The instrument's frame; copy-assignable.

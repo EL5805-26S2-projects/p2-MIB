@@ -1,4 +1,7 @@
-/* Osciloscopio de dos canales del grupo (esqueleto inicial).
+/* Osciloscopio de dos canales del grupo: historial de 10 s de A y B,
+ * disparo con histéresis e instante refinado entre muestras, modos
+ * inactivo, automático, normal y único, traza mín/máx por píxel o de banda
+ * limitada, exploración con el instrumento detenido y autoescala.
  *
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: José Barquero
@@ -31,12 +34,20 @@
  * Guiado por: José Barquero
  * Razón guía: Detenido, el último cuadro se vuelve a dibujar con las
  * escalas y desplazamientos nuevos sobre el historial congelado (FR-6,
- * FR-7, M1-03). *
+ * FR-7, M1-03).
+ *
  * Modificación: autoescala.
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: José Barquero
  * Razón guía: autoscale() propone escalas, posición vertical y nivel de
  * disparo a partir de la señal reciente (FR-9, NFR-8, M1-06).
+ *
+ * Modificación: descripción del encabezado, que todavía decía «esqueleto
+ * inicial».
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: el encabezado describía la clase vacía de M0 y no lo que
+ * hace el instrumento terminado.
  */
 
 /**

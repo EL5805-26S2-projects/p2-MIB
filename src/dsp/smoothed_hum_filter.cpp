@@ -3,115 +3,96 @@
  * Generado por: Codex
  * Guiado por: Mariano Mora
  * Razón guía: cambiar configuración con crossfade y estado de filtros paralelo.
+ *
+ * Modificación: el doble estado, el crossfade y el bypass pasan a la
+ * plantilla dsp::crossfaded_stage.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: quitar la duplicación entre los cuatro adaptadores suavizados
+ * sin cambiar su interfaz ni su comportamiento.
+ */
+
+/**
+ * @file smoothed_hum_filter.cpp
+ * @brief Implementation of the click-free hum filter of route B.
  */
 
 #include "dsp/smoothed_hum_filter.h"
 
 #include <algorithm>
 #include <cmath>
-#include <stdexcept>
 
 namespace dsp {
 
+/**
+ * @brief Prepares both copies with the current frequency and bandwidth.
+ * @param rate        Sampling rate in Hz.
+ * @param block_size  Largest block of the stream.
+ * @throws std::invalid_argument for an empty stream geometry.
+ */
 void smoothed_hum_filter::on_prepare(std::size_t rate, std::size_t block_size) {
-  if (rate == 0 || block_size == 0) {
-    throw std::invalid_argument("smoothed_hum_filter: invalid stream geometry");
-  }
-  transition_.prepare(rate);
-  bypass_transition_.prepare(rate);
-  for (std::size_t i = 0; i < stages_.size(); ++i) {
-    stages_[i].prepare(rate, block_size);
-    stages_[i].set_target_frequency(frequency_.load());
-    stages_[i].set_bandwidth_hz(bandwidth_.load());
-    stages_[i].set_enabled(true);
-    scratch_[i].resize(block_size);
-  }
-  active_ = 0;
-  candidate_ = 1;
-  applied_revision_ = revision_.load(std::memory_order_relaxed);
-  wet_ = enabled_.load(std::memory_order_relaxed) ? 1.0F : 0.0F;
-  wet_target_ = wet_;
-  transition_.reset();
-  bypass_transition_.reset(wet_);
+  stage_.prepare(rate, block_size,
+                 [this](hum_filter<float>& copy) { apply(copy); });
 }
 
+/// @brief Clears both copies and leaves no ramp in progress.
 void smoothed_hum_filter::reset() {
-  for (auto& stage : stages_) {
-    stage.reset();
-    stage.set_target_frequency(frequency_.load(std::memory_order_relaxed));
-    stage.set_bandwidth_hz(bandwidth_.load(std::memory_order_relaxed));
-    stage.set_enabled(true);
-  }
-  transition_.prepare(sample_rate());
-  bypass_transition_.prepare(sample_rate());
-  active_ = 0;
-  candidate_ = 1;
-  applied_revision_ = revision_.load(std::memory_order_relaxed);
-  wet_ = enabled_.load(std::memory_order_relaxed) ? 1.0F : 0.0F;
-  wet_target_ = wet_;
-  transition_.reset();
-  bypass_transition_.reset(wet_);
+  stage_.reset([this](hum_filter<float>& copy) { apply(copy); });
 }
 
 void smoothed_hum_filter::set_enabled(bool enabled) noexcept {
-  enabled_.store(enabled, std::memory_order_relaxed);
+  stage_.set_enabled(enabled);
 }
 
 bool smoothed_hum_filter::is_enabled() const noexcept {
-  return enabled_.load(std::memory_order_relaxed);
+  return stage_.is_enabled();
 }
 
+/**
+ * @brief Stores the new frequency and asks for a crossfade if it changed.
+ *
+ * The value is stored before request_change() so the audio thread reads it
+ * once it sees the new revision.
+ */
 void smoothed_hum_filter::set_target_frequency(float hz) {
-  if (!std::isfinite(hz))
+  if (!std::isfinite(hz)) {
     return;
+  }
   const float clamped = std::clamp(hz, HUM_FILTER_MIN_HZ, HUM_FILTER_MAX_HZ);
   if (frequency_.exchange(clamped) != clamped) {
-    revision_.fetch_add(1, std::memory_order_release);
+    stage_.request_change();
   }
 }
 
+/// @brief Same as set_target_frequency(), for the notch bandwidth.
 void smoothed_hum_filter::set_bandwidth_hz(float hz) {
-  if (!std::isfinite(hz))
+  if (!std::isfinite(hz)) {
     return;
+  }
   const float clamped =
       std::clamp(hz, HUM_FILTER_MIN_BANDWIDTH_HZ, HUM_FILTER_MAX_BANDWIDTH_HZ);
   if (bandwidth_.exchange(clamped) != clamped) {
-    revision_.fetch_add(1, std::memory_order_release);
+    stage_.request_change();
   }
 }
 
+/**
+ * @brief Processes one block through the crossfaded pair.
+ *
+ * Runs in the audio thread; apply() is called only when a change starts.
+ */
 void smoothed_hum_filter::process(std::span<const float> in,
                                   std::span<float> out) {
-  if (revision_.load(std::memory_order_acquire) != applied_revision_ &&
-      !transition_.active()) {
-    candidate_ = 1 - active_;
-    stages_[candidate_].set_target_frequency(frequency_.load());
-    stages_[candidate_].set_bandwidth_hz(bandwidth_.load());
-    applied_revision_ = revision_.load(std::memory_order_acquire);
-    transition_.start();
-  }
-  for (std::size_t i = 0; i < stages_.size(); ++i) {
-    stages_[i].process(in, std::span<float>(scratch_[i].data(), in.size()));
-  }
-  const float requested_wet =
-      enabled_.load(std::memory_order_relaxed) ? 1.0F : 0.0F;
-  if (requested_wet != wet_target_) {
-    wet_target_ = requested_wet;
-    bypass_transition_.start(wet_, wet_target_);
-  }
-  for (std::size_t i = 0; i < in.size(); ++i) {
-    const float blend = transition_.active() ? transition_.next() : 1.0F;
-    if (!transition_.active())
-      active_ = candidate_;
-    const float processed =
-        scratch_[active_][i] +
-        blend * (scratch_[candidate_][i] - scratch_[active_][i]);
-    if (bypass_transition_.active())
-      wet_ = bypass_transition_.next();
-    else
-      wet_ = wet_target_;
-    out[i] = in[i] + wet_ * (processed - in[i]);
-  }
+  stage_.process(in, out, [this](hum_filter<float>& copy) { apply(copy); });
+}
+
+/**
+ * @brief Writes the requested parameters into one copy of the filter.
+ * @param stage  Copy to configure; it recomputes its coefficients.
+ */
+void smoothed_hum_filter::apply(hum_filter<float>& stage) const {
+  stage.set_target_frequency(frequency_.load(std::memory_order_relaxed));
+  stage.set_bandwidth_hz(bandwidth_.load(std::memory_order_relaxed));
 }
 
 }  // namespace dsp

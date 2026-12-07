@@ -441,6 +441,7 @@ if gtest.found()
     'tests/test_integrated_route.cpp',
     'tests/test_pausable_audio_source.cpp',
     'tests/test_transition_mixer.cpp',
+    'tests/test_crossfaded_stage.cpp',
     'tests/test_smoothed_volume.cpp',
     'tests/test_smoothed_hum_filter.cpp',
     'tests/test_smoothed_equalizer.cpp',
@@ -511,8 +512,15 @@ if gtest.found()
     dependencies        : [gtest, boost, sndfile, fftw, threads] + backend_deps,
   )
 
+  # Modificación: tiempo límite de la suite con margen para los sanitizers.
+  # Generado por: Claude Opus 5.5 (Anthropic)
+  # Guiado por: José Barquero
+  # Razón guía: con -Dbuildtype=debug, ASan y UBSan la suite tarda unos
+  #   9 min (las pruebas de aceptación recorren muchas Fs, vistas y
+  #   señales); con debugoptimized, unos 2 min. Con 300 s meson la cortaba
+  #   (TIMEOUT) aunque todas las pruebas pasaran.
   test('unit tests', test_exe,
-    timeout     : 300,
+    timeout     : 1200,
     is_parallel : true,
   )
 else

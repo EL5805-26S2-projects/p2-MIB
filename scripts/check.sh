@@ -4,6 +4,12 @@
 #  2. Compilación sin advertencias (-Werror) con ASan y UBSan.
 #  3. Pruebas unitarias bajo los sanitizers.
 #
+# Modificación: compilación debugoptimized para que la suite no exceda el
+#   tiempo límite de meson.
+# Generado por: Claude Opus 5.5 (Anthropic)
+# Guiado por: José Barquero
+# Razón guía: con debug (-O0) y sanitizers la suite tardaba unos 9 min.
+#
 # Uso: scripts/check.sh [rama-base]   (por defecto: develop)
 
 set -euo pipefail
@@ -21,9 +27,15 @@ else
 fi
 
 echo "== Compilación con -Werror, ASan y UBSan (${build_dir})"
+# debugoptimized (-O2 -g) mantiene ASan y UBSan y corre la suite unas
+# cuatro veces más rápido que debug (-O0); ver doc/development/ci-workflow.md.
+build_options=(-Dbuildtype=debugoptimized -Dwerror=true
+               -Db_sanitize=address,undefined -Db_lundef=false)
 if [ ! -d "${build_dir}" ]; then
-  meson setup "${build_dir}" -Dbuildtype=debug -Dwerror=true \
-    -Db_sanitize=address,undefined -Db_lundef=false
+  meson setup "${build_dir}" "${build_options[@]}"
+else
+  # Un directorio creado con opciones anteriores pasa a las actuales.
+  meson configure "${build_dir}" "${build_options[@]}"
 fi
 meson compile -C "${build_dir}"
 
