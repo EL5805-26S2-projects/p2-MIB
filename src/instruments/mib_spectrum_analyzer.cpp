@@ -1,4 +1,7 @@
-/* Analizador de espectro de dos canales del grupo (esqueleto inicial).
+/* Analizador de espectro de dos canales del grupo: magnitud calibrada de
+ * X, Y o ambos en los puntos de la vista lineal o logarítmica, disparo
+ * normal y único, fase referida al instante de disparo y respuesta en
+ * frecuencia H = Y/X promediada.
  *
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: José Barquero
@@ -45,6 +48,13 @@
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: Isaac Vanderlucht
  * Razón guía: #36 (M3-06), ver include/instruments/mib_spectrum_analyzer.h.
+ *
+ * Modificación: descripción del encabezado, que todavía decía «esqueleto
+ * inicial».
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: el encabezado describía la clase vacía de M0 y no lo que
+ * hace el instrumento terminado.
  */
 
 /**

@@ -1,4 +1,6 @@
-/* Espectrograma de dos canales del grupo (esqueleto inicial).
+/* Espectrograma de dos canales del grupo: una columna de magnitud
+ * calibrada por cada avance H de ventanas con traslape, sin huecos ni
+ * repeticiones, en los puntos del eje de frecuencia lineal o logarítmico.
  *
  * Generado por: Claude Opus 5.5 (Anthropic)
  * Guiado por: José Barquero
@@ -17,6 +19,13 @@
  * Guiado por: Mariano Mora
  * Razón guía: #39 (FR-16, FR-18, NFR-17, NFR-18): reutilizar la rejilla de
  * M2-02 y la ventana y calibración de M2-03, con un valor por punto.
+ *
+ * Modificación: descripción del encabezado, que todavía decía «esqueleto
+ * inicial».
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: el encabezado describía la clase vacía de M0 y no lo que
+ * hace el instrumento terminado.
  */
 
 /**
