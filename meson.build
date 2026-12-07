@@ -352,6 +352,22 @@ executable('informe_graficas_espectrograma',
   dependencies        : [sndfile, fftw, threads],
 )
 
+# Mide NFR-17 a NFR-21 con cuadros reales y la reducción de pantalla.
+# Generado por: Codex (OpenAI)
+# Guiado por: Mariano Mora
+# Razón guía: reportar el cumplimiento cuantitativo del espectrograma.
+executable('informe_nfr_espectrograma',
+  sources : [
+    dsp_sources,
+    instrument_sources,
+    report_sources,
+    app_sources,
+    'tools/informe_nfr_espectrograma.cpp',
+  ],
+  include_directories : inc,
+  dependencies : [sndfile, fftw, threads],
+)
+
 # ---------------------------------------------------------------------------
 # Unit tests
 # ---------------------------------------------------------------------------

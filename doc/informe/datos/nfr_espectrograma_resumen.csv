@@ -1,0 +1,6 @@
+nfr,nombre,casos,peor_valor,umbral,cumple
+NFR-17,"Calibración",120,0.0668,"<= 1 dB",1
+NFR-18,"Resolución",30,6.3791,"2 max; valle >= 3 dB; ΔF <= 4/Tw",1
+NFR-19,"Cadencia y continuidad",10,0.0000,"error <= 1 muestra; 0 huecos/repeticiones; 1 columna/H",1
+NFR-20,"Alineación temporal",54,0.0070,"t0 <= t_col <= t0+Tw/2+H",1
+NFR-21,"Eventos breves",3,0.0362,"pérdida <= 1 dB; fondo >= 6 dB",1
