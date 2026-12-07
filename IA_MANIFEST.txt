@@ -24,6 +24,13 @@ comprende y se valida (compilación sin advertencias, clang-format, pruebas
 con ASan y UBSan) antes de integrarse al repositorio por pull request con
 revisión de un compañero.
 
+Herramientas usadas en el Proyecto 2:
+  - Claude Opus 5.5 (Anthropic): José Barquero e Isaac Vanderlucht.
+  - Codex (OpenAI): Mariano Mora.
+  - Big Pickle (OpenCode): Mariano Mora e Isaac Vanderlucht.
+  - Agentic de OpenCode y ChatGPT: solo en el código reutilizado del
+    Proyecto 1 y de la Tarea 3 (sección 4).
+
 --------------------------------------------------------------------------------
 2. FORMATO DE ATRIBUCIÓN EN LOS ARCHIVOS
 --------------------------------------------------------------------------------
@@ -76,13 +83,24 @@ después del encabezado de licencia original, que no se altera.
     reconstrucción de banda limitada con sinc enventanada, secuencia
     1-2-5 y comunicación sin mutex entre hilos.
 
+  Pulido de la entrega (Claude Opus 5.5, Anthropic)
+    Revisión del repositorio completo contra las penalizaciones del
+    enunciado. La IA señaló archivos sin formato, duplicación entre los
+    adaptadores suavizados de la ruta B y entre scope_link e
+    instrument_link, encabezados desactualizados, huecos en este manifiesto
+    y un tiempo límite de las pruebas que se excedía con sanitizers; elegí
+    qué corregir y en qué orden. Cada corrección se entregó como parche y
+    la validé con scripts/check.sh, con las pruebas enfocadas y en la
+    aplicación; en los cambios de estructura se comparó además la salida
+    vieja y la nueva de los adaptadores con la misma señal.
+
 3.2. Mariano Mora
 
   Integración de controles de audio (Codex)
     Codex implementó el panel Audio Controls del hito M5 (#45), sus pruebas,
     la ruta integrada de canal B y adaptadores de crossfade para reconfigurar
     el filtro de red, la ganancia y el retardo sin bloquear el hilo de audio.
-    Mariano revisará los resultados automatizados bajo ASan/UBSan y hará la
+    Mariano revisó los resultados automatizados bajo ASan/UBSan e hizo la
     verificación auditiva con señal de micrófono y archivo antes de integrar.
     En el seguimiento de #45, Codex agregó botones Pause/Resume y Stop, un
     adaptador de fuente en app con contador atómico de cuadros y un indicador
@@ -91,7 +109,7 @@ después del encabezado de licencia original, que no se altera.
   Integración del hilo de instrumentos (Codex)
     Codex trasladó la preparación y configuración inicial de los instrumentos
     al hilo dedicado y agregó una confirmación de inicio para mantener el
-    orden antes de activar la adquisición (#46). Mariano revisará el cambio
+    orden antes de activar la adquisición (#46). Mariano revisó el cambio
     mediante las pruebas enfocadas del worker bajo ASan y UBSan.
 
   Auditoría estática de tiempo real (Codex)
@@ -111,7 +129,7 @@ después del encabezado de licencia original, que no se altera.
   Medición de tasa de refresco M5-05 (Codex)
     Codex agregó un ejecutable de medición que impulsa los tres instrumentos
     existentes con una señal sintética y mide los cuadros recibidos por sus
-    enlaces al mismo intervalo de sondeo de la GUI. Mariano revisará el CSV
+    enlaces al mismo intervalo de sondeo de la GUI. Mariano revisó el CSV
     y la medición documentada de 65 s a 48 kHz (#49).
 
   Integración de fuentes y frecuencias M5-06 (Codex)
@@ -125,7 +143,31 @@ después del encabezado de licencia original, que no se altera.
     la alineación de A/B y los resultados de auditoría, adquisición, refresco
     e integración de M5-03 a M5-06 en doc/system_integration/tiempo-real.md.
 
-  <Completar: herramientas, rol y alcance.>
+  Núcleo del espectrograma (Big Pickle de OpenCode)
+    Big Pickle implementó el segmentador de ventanas con traslape, que
+    entrega una columna por avance H sin huecos ni repeticiones y con su
+    instante en el centro de la ventana (#38), el cálculo de las columnas
+    en los puntos del eje reutilizando la rejilla, la ventana y la
+    calibración del analizador (#39), y la imagen desplazable con el máximo
+    por píxel, su enlace con la GUI y la reducción en el hilo de los
+    instrumentos (#40), con sus pruebas. Mariano definió la composición con
+    las piezas de M2 y validó las pruebas bajo ASan y UBSan.
+
+  Interfaz, pruebas y documentación del espectrograma (Codex)
+    Codex implementó el mapa de color perceptual con su barra (#41), el
+    panel de controles (#42), las pruebas de aceptación por la interfaz y
+    el benchmark de costo por columna (#43) y la documentación del diseño
+    (#44).
+
+  Gráfica y tabla de NFR del espectrograma para el informe (Codex)
+    Codex escribió las herramientas que generan la gráfica 4 del informe
+    (espectrograma de A y B con el ecualizador activo) y las mediciones de
+    NFR-17 a NFR-21 con cuadros del instrumento creado por la factory.
+
+  Rol y alcance: Mariano tuvo a cargo el espectrograma (M4) y la
+  integración y el tiempo real (M5). Decidió el reparto de cada tarea
+  entre las herramientas, revisó el código generado y lo validó con las
+  pruebas y en la aplicación antes de abrir cada pull request.
 
 3.3. Isaac Vanderlucht
 
@@ -298,6 +340,21 @@ después del encabezado de licencia original, que no se altera.
     tests/test_audio_controls_panel.cpp.
     src/main.cpp, include/ui/mainwindow.h, src/ui/mainwindow.cpp,
     src/ui/mainwindow.ui y meson.build: conexión de las cuatro pestañas.
+
+  M5 · Integración y tiempo real, issues #46 a #51 (Codex; guiado por
+  Mariano Mora):
+    include/app/capture_status_log.h, src/app/capture_status_log.cpp,
+    tests/test_capture_status_log.cpp,
+    tools/m5_05_refresh_rate_probe.cpp, scripts/m5_06_integracion.py,
+    doc/system_integration/auditoria-tiempo-real-m5-03.md,
+    doc/system_integration/m5-04-adquisicion-sin-perdidas.md,
+    doc/system_integration/m5-05-tasa-refresco.md,
+    doc/system_integration/m5-06-integracion-frecuencias.md,
+    doc/system_integration/tiempo-real.md
+    Modificaciones: src/app/instrument_worker.cpp, include/ui/mainwindow.h,
+    src/ui/mainwindow.cpp, src/main.cpp, meson.build
+    Los archivos de doc/system_integration/results/ son salidas de las
+    corridas en la máquina del grupo, no texto generado por IA.
 
   M0 · Arquitectura base (Claude Opus 5.5; guiado por José Barquero)
     include/acquisition/frame_queue.h, src/acquisition/frame_queue.cpp
@@ -486,6 +543,20 @@ después del encabezado de licencia original, que no se altera.
     include/dsp/trigger_phase.h, src/dsp/trigger_phase.cpp,
     tests/test_trigger_phase.cpp, doc/fase-respuesta/02 y 05 (*.md)
 
+  M4 · Espectrograma, issues #38 a #40 (Big Pickle de OpenCode; guiado
+  por Mariano Mora):
+    include/dsp/spectrogram_segmenter.h, src/dsp/spectrogram_segmenter.cpp,
+    include/app/spectrogram_link.h,
+    include/app/spectrogram_reducer.h, src/app/spectrogram_reducer.cpp,
+    include/ui/spectrogram_view.h, src/ui/spectrogram_view.cpp,
+    tests/test_spectrogram_segmenter.cpp,
+    tests/test_spectrogram_columns.cpp,
+    tests/test_spectrogram_reducer.cpp
+    Modificaciones: include/instruments/mib_spectrogram.h,
+    src/instruments/mib_spectrogram.cpp, include/app/instrument_worker.h,
+    src/app/instrument_worker.cpp, include/ui/mainwindow.h,
+    src/ui/mainwindow.cpp, src/main.cpp, meson.build
+
   M4 · Espectrograma, issue #41 (Codex; guiado por Mariano Mora):
     include/ui/spectrogram_color_map.h,
     src/ui/spectrogram_color_map.cpp,
@@ -531,6 +602,27 @@ después del encabezado de licencia original, que no se altera.
   doc/informe/README.md, meson.build; datos generados en
   doc/informe/datos/espectrograma_barrido.csv.
 
-  M5 y M6: <se agrega al cerrar cada milestone.>
+  Tabla de NFR-17 a NFR-21 del espectrograma (Codex; guiado por Mariano
+  Mora): tools/informe_nfr_espectrograma.cpp, meson.build; datos y tabla
+  generados en doc/informe/datos/nfr_espectrograma_*.csv y
+  doc/informe/figuras/nfr_espectrograma_tabla.tex.
+
+  Pulido de la entrega (Claude Opus 5.5; guiado por José Barquero):
+    include/dsp/crossfaded_stage.h, tests/test_crossfaded_stage.cpp
+    Modificaciones: include/dsp/smoothed_hum_filter.h,
+    src/dsp/smoothed_hum_filter.cpp, include/dsp/smoothed_equalizer.h,
+    src/dsp/smoothed_equalizer.cpp, include/dsp/smoothed_volume.h,
+    src/dsp/smoothed_volume.cpp, include/dsp/smoothed_delay.h,
+    src/dsp/smoothed_delay.cpp (sobre la plantilla común);
+    include/app/scope_link.h, src/app/scope_link.cpp,
+    include/app/instrument_link.h (scope_link deriva de instrument_link);
+    include/instruments/mib_*.h, src/instruments/mib_*.cpp (encabezados);
+    tools/informe_graficas_espectrograma.cpp,
+    tools/informe_nfr_espectrograma.cpp (formato con clang-format);
+    meson.build, scripts/check.sh, .github/workflows/build-test.yml,
+    doc/development/ci-workflow.md (tiempo límite de las pruebas y
+    compilación debugoptimized con sanitizers);
+    doc/osciloscopio/01-flujo-gui-y-hilos.md,
+    doc/design/analizador-metodo.md, IA_MANIFEST.txt, README.md
 
 ================================================================================
