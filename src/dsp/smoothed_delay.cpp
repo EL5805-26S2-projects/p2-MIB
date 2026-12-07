@@ -3,127 +3,102 @@
  * Generado por: Codex
  * Guiado por: Mariano Mora
  * Razón guía: crossfade de estados para evitar saltos audibles al reconfigurar.
+ *
+ * Modificación: el doble estado, el crossfade y el bypass pasan a la
+ * plantilla dsp::crossfaded_stage.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: quitar la duplicación entre los cuatro adaptadores suavizados
+ * sin cambiar su interfaz ni su comportamiento.
+ */
+
+/**
+ * @file smoothed_delay.cpp
+ * @brief Implementation of the click-free delay line of route B.
  */
 
 #include "dsp/smoothed_delay.h"
 
 #include <algorithm>
 #include <cmath>
-#include <stdexcept>
 
 namespace dsp {
 
+/**
+ * @brief Prepares both delay lines with the current parameters.
+ * @param rate        Sampling rate in Hz.
+ * @param block_size  Largest block of the stream.
+ * @throws std::invalid_argument for an empty stream geometry.
+ */
 void smoothed_delay::on_prepare(std::size_t rate, std::size_t block_size) {
-  if (rate == 0 || block_size == 0) {
-    throw std::invalid_argument("smoothed_delay: invalid stream geometry");
-  }
-  for (std::size_t i = 0; i < lines_.size(); ++i) {
-    lines_[i].prepare(rate, block_size);
-    lines_[i].set_delay_ms(requested_delay_ms_.load());
-    lines_[i].set_alpha(requested_alpha_.load());
-    lines_[i].set_mode(requested_mode_.load());
-    lines_[i].set_enabled(true);
-    scratch_[i].resize(block_size);
-  }
-  transition_.prepare(rate);
-  active_ = 0;
-  candidate_ = 1;
-  applied_revision_ = revision_.load(std::memory_order_acquire);
-  wet_ = enabled_.load(std::memory_order_relaxed) ? 1.0F : 0.0F;
-  wet_target_ = wet_;
-  wet_remaining_ = 0;
+  stage_.prepare(rate, block_size,
+                 [this](delay_line<float>& copy) { apply(copy); });
 }
 
+/// @brief Clears both delay buffers and leaves no ramp in progress.
 void smoothed_delay::reset() {
-  for (auto& line : lines_) {
-    line.reset();
-    line.set_delay_ms(requested_delay_ms_.load(std::memory_order_relaxed));
-    line.set_alpha(requested_alpha_.load(std::memory_order_relaxed));
-    line.set_mode(requested_mode_.load(std::memory_order_relaxed));
-    line.set_enabled(true);
-  }
-  transition_ = transition_mixer{};
-  transition_.prepare(sample_rate());
-  active_ = 0;
-  candidate_ = 1;
-  applied_revision_ = revision_.load(std::memory_order_relaxed);
-  wet_ = enabled_.load(std::memory_order_relaxed) ? 1.0F : 0.0F;
-  wet_target_ = wet_;
-  wet_remaining_ = 0;
+  stage_.reset([this](delay_line<float>& copy) { apply(copy); });
 }
 
+/**
+ * @brief Stores the new delay and asks for a crossfade if it changed.
+ *
+ * The value is stored before request_change() so the audio thread reads it
+ * once it sees the new revision.
+ */
 void smoothed_delay::set_delay_ms(float value) {
-  if (!std::isfinite(value))
+  if (!std::isfinite(value)) {
     return;
+  }
   const float clamped = std::clamp(value, DELAY_MIN_MS, DELAY_MAX_MS);
-  if (requested_delay_ms_.exchange(clamped) != clamped) {
-    revision_.fetch_add(1, std::memory_order_release);
+  if (delay_ms_.exchange(clamped) != clamped) {
+    stage_.request_change();
   }
 }
 
+/// @brief Same as set_delay_ms(), for alpha.
 void smoothed_delay::set_alpha(float value) {
-  if (!std::isfinite(value))
+  if (!std::isfinite(value)) {
     return;
+  }
   const float clamped = std::clamp(value, DELAY_ALPHA_MIN, DELAY_ALPHA_MAX);
-  if (requested_alpha_.exchange(clamped) != clamped) {
-    revision_.fetch_add(1, std::memory_order_release);
+  if (alpha_.exchange(clamped) != clamped) {
+    stage_.request_change();
   }
 }
 
+/// @brief Same as set_delay_ms(), for the echo/rebound mode.
 void smoothed_delay::set_mode(delay_mode value) noexcept {
-  if (requested_mode_.exchange(value) != value) {
-    revision_.fetch_add(1, std::memory_order_release);
+  if (mode_.exchange(value) != value) {
+    stage_.request_change();
   }
 }
 
 void smoothed_delay::set_enabled(bool value) noexcept {
-  enabled_.store(value, std::memory_order_relaxed);
+  stage_.set_enabled(value);
 }
 
 bool smoothed_delay::is_enabled() const noexcept {
-  return enabled_.load(std::memory_order_relaxed);
+  return stage_.is_enabled();
 }
 
-void smoothed_delay::begin_transition() {
-  candidate_ = 1 - active_;
-  lines_[candidate_].set_delay_ms(requested_delay_ms_.load());
-  lines_[candidate_].set_alpha(requested_alpha_.load());
-  lines_[candidate_].set_mode(requested_mode_.load());
-  applied_revision_ = revision_.load(std::memory_order_acquire);
-  transition_.start();
-}
-
+/**
+ * @brief Processes one block through the crossfaded pair.
+ *
+ * Runs in the audio thread; apply() is called only when a change starts.
+ */
 void smoothed_delay::process(std::span<const float> in, std::span<float> out) {
-  if (revision_.load(std::memory_order_acquire) != applied_revision_ &&
-      !transition_.active()) {
-    begin_transition();
-  }
-  lines_[0].process(in, std::span<float>(scratch_[0].data(), in.size()));
-  lines_[1].process(in, std::span<float>(scratch_[1].data(), in.size()));
+  stage_.process(in, out, [this](delay_line<float>& copy) { apply(copy); });
+}
 
-  const float desired_wet =
-      enabled_.load(std::memory_order_relaxed) ? 1.0F : 0.0F;
-  if (desired_wet != wet_target_) {
-    wet_target_ = desired_wet;
-    wet_remaining_ = std::max<std::size_t>(1, sample_rate() / 50);
-    wet_step_ = (wet_target_ - wet_) / static_cast<float>(wet_remaining_);
-  }
-
-  for (std::size_t i = 0; i < in.size(); ++i) {
-    const float blend = transition_.active() ? transition_.next() : 1.0F;
-    if (!transition_.active() && candidate_ != active_) {
-      active_ = candidate_;
-    }
-    const float effected =
-        scratch_[active_][i] +
-        blend * (scratch_[candidate_][i] - scratch_[active_][i]);
-    if (wet_remaining_ > 0) {
-      wet_ += wet_step_;
-      if (--wet_remaining_ == 0)
-        wet_ = wet_target_;
-    }
-    out[i] = in[i] + wet_ * (effected - in[i]);
-  }
+/**
+ * @brief Writes the requested parameters into one delay line.
+ * @param stage  Copy to configure; it keeps its buffer contents.
+ */
+void smoothed_delay::apply(delay_line<float>& stage) const {
+  stage.set_delay_ms(delay_ms_.load(std::memory_order_relaxed));
+  stage.set_alpha(alpha_.load(std::memory_order_relaxed));
+  stage.set_mode(mode_.load(std::memory_order_relaxed));
 }
 
 }  // namespace dsp
