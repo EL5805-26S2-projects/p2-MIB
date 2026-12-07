@@ -38,10 +38,12 @@ clang-format -i archivo.cpp archivo.h
 **Compilación y pruebas.** Se puede reproducir en local la misma compilación que hace la CI:
 
 ```bash
-meson setup build-ci -Dbuildtype=debug -Dwerror=true -Db_sanitize=address,undefined
+meson setup build-ci -Dbuildtype=debugoptimized -Dwerror=true -Db_sanitize=address,undefined
 meson compile -C build-ci
 meson test -C build-ci --print-errorlogs
 ```
+
+Se compila en `debugoptimized` (`-O2 -g`) y no en `debug` (`-O0`): ASan y UBSan revisan lo mismo, pero la suite completa baja de unos 9 min a unos 2 min, por las pruebas de aceptación de los instrumentos. El tiempo límite de la suite en `meson.build` es de 1200 s, para que también termine compilada en `debug`. `scripts/check.sh` usa estas mismas opciones.
 
 La CI usa GCC 13 (Ubuntu 24.04). Si aparece una advertencia que no aparece en local, probablemente se deba a la diferencia de versión del compilador, pero igual debe corregirse.
 
@@ -49,5 +51,5 @@ La CI usa GCC 13 (Ubuntu 24.04). Si aparece una advertencia que no aparece en lo
 
 ## Notas
 
-- La ejecución completa tarda aproximadamente 1,5 minutos. Si se suben varios commits seguidos, la CI cancela las ejecuciones anteriores y solo corre la última.
+- La ejecución completa tarda unos minutos (la mayor parte son las pruebas de aceptación). Si se suben varios commits seguidos, la CI cancela las ejecuciones anteriores y solo corre la última.
 - Si se agrega una dependencia nueva en `meson.build`, también debe agregarse su paquete en el paso *Instalar dependencias* de `build-test.yml`; de lo contrario, la CI fallará en el paso *Configurar*.

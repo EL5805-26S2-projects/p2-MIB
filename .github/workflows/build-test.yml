@@ -71,10 +71,12 @@ jobs:
             libjack-jackd2-dev libpipewire-0.3-dev libasound2-dev \
             doxygen graphviz
 
-      - name: Configurar (debug, -Werror, ASan + UBSan)
+      # debugoptimized (-O2 -g) conserva ASan y UBSan y evita que la
+      # suite exceda su tiempo límite, como en scripts/check.sh.
+      - name: Configurar (debugoptimized, -Werror, ASan + UBSan)
         run: |
           meson setup build \
-            -Dbuildtype=debug \
+            -Dbuildtype=debugoptimized \
             -Dwerror=true \
             -Db_sanitize=address,undefined
 
