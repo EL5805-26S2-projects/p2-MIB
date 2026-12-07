@@ -1,0 +1,62 @@
+### AGRUPACION=duplicacion
+--- casos aleatorios
+casos por prueba: 150   (umbral de la rúbrica: 90 %)
+lin  hibrido NFR10: 100.0% (n=150)  NFR11: 100.0% (n=150)  NFR12: 100.0% (n=150)  NFR15: 100.0% (n=50)  NFR9: 100.0% (n=150)
+             error NFR-10: peor 0.07 dB, p95 0.06 dB
+             NFR-15: menor margen 63 ms
+log  hibrido NFR10: 100.0% (n=150)  NFR11: 100.0% (n=150)  NFR12: 100.0% (n=150)  NFR9: 100.0% (n=150)
+             error NFR-10: peor 0.07 dB, p95 0.06 dB
+--- casos extremos
+
+== lin 990-1010 Hz P=2000 48k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1278 ms
+
+== lin 9990-10010 Hz P=640 96k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1278 ms
+
+== lin 275-325 Hz P=1000 44.1k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1277 ms
+
+== lin 0-Fs/2 P=128 96k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 102 ms, peor 59 ms
+
+== lin 0-Fs/2 P=1000 16k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 194 ms, peor 106 ms
+
+== log 10 Hz-Fs/2 P=2000 48k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%
+
+== log 10-100 Hz P=1000 44.1k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%
+
+### AGRUPACION=contiguo
+--- casos aleatorios
+casos por prueba: 150   (umbral de la rúbrica: 90 %)
+lin  hibrido NFR10: 100.0% (n=150)  NFR11: 100.0% (n=150)  NFR12: 100.0% (n=150)  NFR15: 100.0% (n=50)  NFR9: 100.0% (n=150)
+             error NFR-10: peor 0.07 dB, p95 0.06 dB
+             NFR-15: menor margen 63 ms
+log  hibrido NFR10: 100.0% (n=150)  NFR11: 100.0% (n=150)  NFR12: 100.0% (n=150)  NFR9: 100.0% (n=150)
+             error NFR-10: peor 0.07 dB, p95 0.06 dB
+--- casos extremos
+
+== lin 990-1010 Hz P=2000 48k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1278 ms
+
+== lin 9990-10010 Hz P=640 96k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1278 ms
+
+== lin 275-325 Hz P=1000 44.1k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1277 ms
+
+== lin 0-Fs/2 P=128 96k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 102 ms, peor 59 ms
+
+== lin 0-Fs/2 P=1000 16k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 194 ms, peor 106 ms
+
+== log 10 Hz-Fs/2 P=2000 48k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%
+
+== log 10-100 Hz P=1000 44.1k
+  hibrido NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%
+

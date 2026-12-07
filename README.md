@@ -4,6 +4,116 @@
 Escuela de Ingeniería Electrónica · Instituto Tecnológico de Costa Rica  
 Prof. Pablo Alvarado · v0.23.0
 
+**Grupo MIB · II Semestre 2026**
+
+| Integrante | Carné |
+|---|---|
+| José Bernardo Barquero Bonilla | 2023150476 |
+| Mariano Andrés Mora León | 2023066684 |
+| Isaac Alberto Vanderlucht López | 2022206825 |
+
+---
+
+## Implementación del grupo
+
+<!--
+Generado por: Claude Opus 5.5 (Anthropic)
+Guiado por: José Barquero
+Razón guía: presentar el trabajo del grupo sobre el código base del
+  profesor, sin modificar ni quitar el texto original del README.
+-->
+
+Esta sección describe lo que el grupo construyó sobre el código base. El
+resto del README es el original del profesor y se conserva sin cambios.
+
+### Qué hace la aplicación
+
+`pds_spec` captura una señal (micrófono o archivos), la pasa por la ruta
+del Proyecto 1 y muestra los dos canales en tres instrumentos:
+
+- **Canal A:** la señal antes de la ruta.
+- **Canal B:** la salida de la ruta: filtro de red → ecualizador de 10
+  bandas → volumen → línea de retardo (eco o rebote). Cada etapa se
+  habilita y configura desde la GUI y cambia de configuración con un
+  crossfade, sin clics.
+
+La ventana tiene cuatro pestañas:
+
+| Pestaña | Qué ofrece |
+|---|---|
+| Controles de audio | Fuente (micrófono o archivo, con pausa y posición) y las etapas de la ruta B |
+| Osciloscopio | Retícula 10×8, escalas 1-2-5, historial de 10 s, disparo (fuente, nivel, pendiente, modos inactivo/automático/normal/único, posición), traza mín/máx por píxel o interpolada de banda limitada y autoescala |
+| Analizador de espectro | Magnitud calibrada de X, Y o ambos, o H = Y/X; vista lineal o logarítmica; fase referida al disparo; disparo normal y único |
+| Espectrograma | A, B o ambos; T_w de 5 a 500 ms y traslape de 0 a 90 %; eje lineal o logarítmico; mapa de color perceptual en dBFS con barra |
+
+### Cómo está organizado
+
+```
+hilo de audio      fuente → tap A → filtro de red → ecualizador → volumen
+                   → retardo → tap B → cola SPSC sin bloqueos {A, B}
+hilo de instrumentos (app::instrument_worker)
+                   vacía la cola → osciloscopio, analizador, espectrograma
+                   → cuadros en búferes triples (app::instrument_link)
+hilo de la GUI (Qt) lee los cuadros, dibuja y envía los ajustes
+```
+
+- El hilo de audio no reserva memoria, no bloquea, no hace E/S y no crea
+  planes de FFTW (NFR-1).
+- A y B viajan juntos, bloque a bloque y alineados a la muestra (NFR-2).
+- Los instrumentos (`instruments::mib_oscilloscope`,
+  `mib_spectrum_analyzer`, `mib_spectrogram`) no usan Qt ni crean hilos
+  y se crean en `src/instruments/factory.cpp` (CON-2, CON-3).
+- Ninguna frecuencia de muestreo está fija en el código (CON-6).
+
+### Compilar, probar y medir
+
+Además de los comandos de [Quick start](#quick-start):
+
+```bash
+# Revisión completa antes de un PR: formato, -Werror, ASan + UBSan y pruebas
+./scripts/check.sh develop
+
+# Pruebas con sanitizers a mano (debugoptimized: la suite tarda ~2 min)
+meson setup build-asan -Dbuildtype=debugoptimized -Dwerror=true \
+  -Db_sanitize=address,undefined -Db_lundef=false
+meson compile -C build-asan
+meson test -C build-asan --print-errorlogs
+
+# Solo las pruebas de un instrumento
+./build-asan/test_pds --gtest_filter='Oscilloscope*'
+./build-asan/test_pds --gtest_filter='SpectrumAnalyzer*:SpectrumPhase*:SpectrumResponse*'
+./build-asan/test_pds --gtest_filter='Spectrogram*'
+
+# Costo por cuadro de cada instrumento (NFR-22), en release
+meson setup build-release -Dbuildtype=release
+meson compile -C build-release bm_dsp
+./build-release/bm_dsp --benchmark_filter='Oscilloscope|SpectrumAnalyzer|Spectrogram'
+
+# Regenerar los datos de las gráficas del informe
+meson compile -C build-release informe_graficas_analizador \
+  informe_graficas_espectrograma informe_nfr_espectrograma
+./build-release/informe_graficas_analizador doc/informe/datos
+./build-release/informe_graficas_espectrograma doc/informe/datos
+./build-release/informe_nfr_espectrograma doc/informe/datos doc/informe/figuras
+```
+
+### Documentación del grupo
+
+| Tema | Dónde |
+|---|---|
+| Arquitectura base (ruta B, canales A y B, hilos) | [`doc/design/arquitectura-base.md`](doc/design/arquitectura-base.md) |
+| Osciloscopio | [`doc/osciloscopio/`](doc/osciloscopio/README.md) |
+| Analizador de espectro | [`doc/analizador/`](doc/analizador/README.md) y [`doc/design/analizador-metodo.md`](doc/design/analizador-metodo.md) |
+| Fase y respuesta en frecuencia | [`doc/fase-respuesta/`](doc/fase-respuesta/README.md) |
+| Espectrograma | [`doc/espectrograma/espectrograma.md`](doc/espectrograma/espectrograma.md) |
+| Tiempo real e integración | [`doc/system_integration/tiempo-real.md`](doc/system_integration/tiempo-real.md) |
+| Gráficas del informe | [`doc/informe/`](doc/informe/README.md) |
+| Ramas, commits, PR y CI | [`doc/development/`](doc/development/) |
+| Uso de IA | [`IA_MANIFEST.txt`](IA_MANIFEST.txt) |
+
+La referencia de clases y funciones se genera con Doxygen (`ninja docs`,
+ver [Documentation](#documentation)).
+
 ---
 
 ## Overview

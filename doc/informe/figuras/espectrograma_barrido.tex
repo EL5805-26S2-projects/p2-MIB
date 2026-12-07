@@ -1,0 +1,42 @@
+% Espectrograma de ambos canales con ecualizador activo.
+% Datos: tools/informe_graficas_espectrograma.cpp, cuadros del instrumento.
+% Generado por: Codex (OpenAI)
+% Guiado por: Mariano Mora
+% Razón guía: mostrar la respuesta temporal y frecuencial de A/B para un barrido.
+\providecommand{\datosinforme}{datos}
+
+\begin{figure}[H]
+  \centering
+  \vspace{-0.5em}
+  \begin{tikzpicture}
+    \begin{groupplot}[
+        group style={group size=1 by 2, vertical sep=0.9cm},
+        width=0.88\textwidth, height=4.2cm,
+        xmin=0, xmax=3, ymin=40, ymax=8000,
+        ymode=log,
+        grid=major, grid style={gray!25},
+        xlabel={Tiempo (s)}, ylabel={Frecuencia (Hz)},
+        colorbar,
+        point meta min=-80, point meta max=0,
+        colorbar style={ylabel={Magnitud (dBFS)}},
+        tick label style={font=\scriptsize},
+        label style={font=\small},
+      ]
+      \nextgroupplot[title={Canal A}]
+      \addplot3[surf, shader=interp, mesh/rows=64]
+        table[x=tiempo_s, y=frecuencia_hz, z=canal_a_dbfs, col sep=comma]
+        {\datosinforme/espectrograma_barrido.csv};
+      \nextgroupplot[title={Canal B}]
+      \addplot3[surf, shader=interp, mesh/rows=64]
+        table[x=tiempo_s, y=frecuencia_hz, z=canal_b_dbfs, col sep=comma]
+        {\datosinforme/espectrograma_barrido.csv};
+    \end{groupplot}
+  \end{tikzpicture}
+  \caption{Espectrogramas de los canales A y B generados con cuadros del
+    instrumento del grupo. Se aplicó el ecualizador de 10 bandas, activo en
+    ambos canales, con ganancias $[0,0,+6,-6,0,+6,-6,0,+6,-6]$~dB.
+    La entrada es un barrido logarítmico de 80 a 8000~Hz (A ascendente y B
+    descendente), a $F_s=48$~kHz; $T_w=40$~ms y traslape de 75\% (avance
+    entre cuadros de 10~ms). La escala de color representa magnitud en dBFS.}
+  \label{fig:espectrograma_barrido}
+\end{figure}

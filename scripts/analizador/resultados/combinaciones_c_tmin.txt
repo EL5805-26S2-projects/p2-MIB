@@ -1,0 +1,36 @@
+
+== blackman c=3.0  T_min=62.5 ms
+  lin 0-Fs/2 P=128 96k         NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 102 ms, peor 59 ms
+  lin 0-Fs/2 P=1000 16k        NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9  93.3%  | NFR-15 límite 194 ms, peor 89 ms
+  lin 990-1010 Hz P=2000 48k   NFR10 100.0%  NFR11 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1102 ms
+  log 10 Hz-Fs/2 P=2000 48k    NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%
+
+== blackman c=3.0  T_min=75.0 ms
+  lin 0-Fs/2 P=128 96k         NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 102 ms, peor 71 ms
+  lin 0-Fs/2 P=1000 16k        NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9  93.3%  | NFR-15 límite 194 ms, peor 89 ms
+  lin 990-1010 Hz P=2000 48k   NFR10 100.0%  NFR11 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1102 ms
+  log 10 Hz-Fs/2 P=2000 48k    NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%
+
+== blackman c=3.5  T_min=62.5 ms
+  lin 0-Fs/2 P=128 96k         NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 102 ms, peor 59 ms
+  lin 0-Fs/2 P=1000 16k        NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 194 ms, peor 104 ms
+  lin 990-1010 Hz P=2000 48k   NFR10 100.0%  NFR11 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1278 ms
+  log 10 Hz-Fs/2 P=2000 48k    NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%
+
+== blackman c=3.5  T_min=75.0 ms
+  lin 0-Fs/2 P=128 96k         NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 102 ms, peor 71 ms
+  lin 0-Fs/2 P=1000 16k        NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 194 ms, peor 104 ms
+  lin 990-1010 Hz P=2000 48k   NFR10 100.0%  NFR11 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1278 ms
+  log 10 Hz-Fs/2 P=2000 48k    NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%
+
+== blackman c=4.0  T_min=62.5 ms
+  lin 0-Fs/2 P=128 96k         NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 102 ms, peor 59 ms
+  lin 0-Fs/2 P=1000 16k        NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 194 ms, peor 119 ms
+  lin 990-1010 Hz P=2000 48k   NFR10 100.0%  NFR11 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1453 ms
+  log 10 Hz-Fs/2 P=2000 48k    NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%
+
+== blackman c=4.0  T_min=75.0 ms
+  lin 0-Fs/2 P=128 96k         NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 102 ms, peor 71 ms
+  lin 0-Fs/2 P=1000 16k        NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 194 ms, peor 119 ms
+  lin 990-1010 Hz P=2000 48k   NFR10 100.0%  NFR11 100.0%  NFR15 100.0%  NFR9 100.0%  | NFR-15 límite 1600 ms, peor 1453 ms
+  log 10 Hz-Fs/2 P=2000 48k    NFR10 100.0%  NFR11 100.0%  NFR12 100.0%  NFR9 100.0%

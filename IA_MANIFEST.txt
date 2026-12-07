@@ -1,0 +1,628 @@
+================================================================================
+MANIFIESTO DE USO DE INTELIGENCIA ARTIFICIAL (IA_MANIFEST.txt)
+DECLARACIÓN DE TRANSPARENCIA
+================================================================================
+
+Proyecto : Proyecto 2 — EL5805 Procesamiento Digital de Señales:
+           osciloscopio, analizador de espectro y espectrograma (C++20 / Qt 6)
+Equipo   : José Barquero, Mariano Mora, Isaac Vanderlucht
+
+--------------------------------------------------------------------------------
+1. RESUMEN EJECUTIVO
+--------------------------------------------------------------------------------
+
+Este documento declara el uso de herramientas de Inteligencia Artificial
+Generativa durante el desarrollo del Proyecto 2: arquitectura base, traslado
+de las etapas del Proyecto 1 y de los envoltorios de FFTW de la Tarea 3,
+adquisición de los canales A y B, instrumentos, interfaz gráfica, pruebas,
+benchmarks, informe y documentación.
+
+Las herramientas de IA se usan de forma asistida: la conceptualización, el
+criterio de diseño, las decisiones de arquitectura y la validación final son
+actividades humanas. Todo el código generado o asistido por IA se revisa, se
+comprende y se valida (compilación sin advertencias, clang-format, pruebas
+con ASan y UBSan) antes de integrarse al repositorio por pull request con
+revisión de un compañero.
+
+Herramientas usadas en el Proyecto 2:
+  - Claude Opus 5.5 (Anthropic): José Barquero e Isaac Vanderlucht.
+  - Codex (OpenAI): Mariano Mora.
+  - Big Pickle (OpenCode): Mariano Mora e Isaac Vanderlucht.
+  - Agentic de OpenCode y ChatGPT: solo en el código reutilizado del
+    Proyecto 1 y de la Tarea 3 (sección 4).
+
+--------------------------------------------------------------------------------
+2. FORMATO DE ATRIBUCIÓN EN LOS ARCHIVOS
+--------------------------------------------------------------------------------
+
+Cada archivo de código generado significativamente por IA lleva al inicio un
+encabezado de atribución:
+
+  /* <Qué contiene el archivo, en una o dos líneas>
+   *
+   * Generado por: <herramienta y modelo>
+   * Guiado por: <integrante>
+   * Razón guía: <por qué y para qué se pidió>
+   */
+
+Cada modificación posterior agrega su propio bloque, sin borrar los
+anteriores:
+
+  * Modificación: <qué cambió>
+  * Generado por: <herramienta y modelo>
+  * Guiado por: <integrante>
+  * Razón guía: <por qué>
+
+En los archivos del código base del profesor que el grupo modifica (por
+ejemplo src/main.cpp o src/ui/mainwindow.cpp) el bloque "Modificación" va
+después del encabezado de licencia original, que no se altera.
+
+--------------------------------------------------------------------------------
+3. METODOLOGÍA DE TRABAJO POR INTEGRANTE
+--------------------------------------------------------------------------------
+
+3.1. José Barquero
+
+  Teoría y conceptualización (Claude Opus 5.5, Anthropic)
+    Repaso teórico de cada issue antes de implementarlo: transformada
+    bilineal y estabilidad de biquads cerca de Nyquist, FFT real y planes de
+    FFTW, efecto de muestras perdidas o desalineadas sobre el espectro y la
+    fase, y base de tiempo de los instrumentos.
+
+  Plan de trabajo e implementación asistida (Claude Opus 5.5, Anthropic)
+    Plan de commits y ramas por issue, código de la arquitectura base
+    (milestone M0) y del osciloscopio (milestone M1), pruebas unitarias y
+    de aceptación, benchmark y documentación. Cada commit se entregó como
+    parche, se revisó, se compiló y se probó localmente (pruebas con ASan
+    y UBSan, y la aplicación con micrófono y archivos) antes del pull
+    request.
+
+  Teoría del osciloscopio (Claude Opus 5.5, Anthropic)
+    Explicación previa de muestreo e índice de tiempo, disparo con
+    histéresis e interpolación del cruce, mínimo y máximo por pixel,
+    reconstrucción de banda limitada con sinc enventanada, secuencia
+    1-2-5 y comunicación sin mutex entre hilos.
+
+  Pulido de la entrega (Claude Opus 5.5, Anthropic)
+    Revisión del repositorio completo contra las penalizaciones del
+    enunciado. La IA señaló archivos sin formato, duplicación entre los
+    adaptadores suavizados de la ruta B y entre scope_link e
+    instrument_link, encabezados desactualizados, huecos en este manifiesto
+    y un tiempo límite de las pruebas que se excedía con sanitizers; elegí
+    qué corregir y en qué orden. Cada corrección se entregó como parche y
+    la validé con scripts/check.sh, con las pruebas enfocadas y en la
+    aplicación; en los cambios de estructura se comparó además la salida
+    vieja y la nueva de los adaptadores con la misma señal.
+
+3.2. Mariano Mora
+
+  Integración de controles de audio (Codex)
+    Codex implementó el panel Audio Controls del hito M5 (#45), sus pruebas,
+    la ruta integrada de canal B y adaptadores de crossfade para reconfigurar
+    el filtro de red, la ganancia y el retardo sin bloquear el hilo de audio.
+    Mariano revisó los resultados automatizados bajo ASan/UBSan e hizo la
+    verificación auditiva con señal de micrófono y archivo antes de integrar.
+    En el seguimiento de #45, Codex agregó botones Pause/Resume y Stop, un
+    adaptador de fuente en app con contador atómico de cuadros y un indicador
+    de avance/duración basado en metadatos libsndfile leídos desde la GUI.
+
+  Integración del hilo de instrumentos (Codex)
+    Codex trasladó la preparación y configuración inicial de los instrumentos
+    al hilo dedicado y agregó una confirmación de inicio para mantener el
+    orden antes de activar la adquisición (#46). Mariano revisó el cambio
+    mediante las pruebas enfocadas del worker bajo ASan y UBSan.
+
+  Auditoría estática de tiempo real (Codex)
+    Codex recorrió el callback de audio, la fuente, las etapas de la ruta B y
+    la adquisición; documentó buffers preparados, sincronización y separación
+    de la E/S del lector de archivos en el worker (#47).
+
+  Verificación de adquisición M5-04 (Codex)
+    Codex conectó los contadores de xruns ya existentes del backend a la
+    barra de estado, con indicación explícita de no disponible para PipeWire,
+    agregó logger CSV y duración opcionales, con pruebas unitarias, para
+    automatizar la recolección fuera del callback. Registró resultados de
+    PipeWire q=128/256/512 y de JACK API vía puente PipeWire q=256, con sus
+    CSV en doc/system_integration/. La verificación con servidor JACK nativo
+    y la observación visual A/B siguen pendientes (#48).
+
+  Medición de tasa de refresco M5-05 (Codex)
+    Codex agregó un ejecutable de medición que impulsa los tres instrumentos
+    existentes con una señal sintética y mide los cuadros recibidos por sus
+    enlaces al mismo intervalo de sondeo de la GUI. Mariano revisó el CSV
+    y la medición documentada de 65 s a 48 kHz (#49).
+
+  Integración de fuentes y frecuencias M5-06 (Codex)
+    Codex agregó un runner Python que genera tonos de prueba, lanza la
+    aplicación para micrófono/archivo y valida la Fs realmente negociada,
+    cuadros, pérdidas y xruns. Registró las corridas disponibles y las
+    limitaciones del servidor en doc/system_integration (#50).
+
+  Resumen de tiempo real M5-07 (Codex)
+    Codex consolidó la arquitectura de hilos/colas, las garantías de NFR-1,
+    la alineación de A/B y los resultados de auditoría, adquisición, refresco
+    e integración de M5-03 a M5-06 en doc/system_integration/tiempo-real.md.
+
+  Núcleo del espectrograma (Big Pickle de OpenCode)
+    Big Pickle implementó el segmentador de ventanas con traslape, que
+    entrega una columna por avance H sin huecos ni repeticiones y con su
+    instante en el centro de la ventana (#38), el cálculo de las columnas
+    en los puntos del eje reutilizando la rejilla, la ventana y la
+    calibración del analizador (#39), y la imagen desplazable con el máximo
+    por píxel, su enlace con la GUI y la reducción en el hilo de los
+    instrumentos (#40), con sus pruebas. Mariano definió la composición con
+    las piezas de M2 y validó las pruebas bajo ASan y UBSan.
+
+  Interfaz, pruebas y documentación del espectrograma (Codex)
+    Codex implementó el mapa de color perceptual con su barra (#41), el
+    panel de controles (#42), las pruebas de aceptación por la interfaz y
+    el benchmark de costo por columna (#43) y la documentación del diseño
+    (#44).
+
+  Gráfica y tabla de NFR del espectrograma para el informe (Codex)
+    Codex escribió las herramientas que generan la gráfica 4 del informe
+    (espectrograma de A y B con el ecualizador activo) y las mediciones de
+    NFR-17 a NFR-21 con cuadros del instrumento creado por la factory.
+
+  Rol y alcance: Mariano tuvo a cargo el espectrograma (M4) y la
+  integración y el tiempo real (M5). Decidió el reparto de cada tarea
+  entre las herramientas, revisó el código generado y lo validó con las
+  pruebas y en la aplicación antes de abrir cada pull request.
+
+3.3. Isaac Vanderlucht
+
+  Análisis y revisión (Claude Opus 5.5, Anthropic)
+    Lectura de la especificación y del repositorio, apoyo en la revisión
+    del pull request de M0 (#68) y planificación del orden de trabajo del
+    milestone M2. La revisión la validé compilando y probando localmente
+    (check.sh y la aplicación con micrófono y con archivo).
+
+  Estudio y decisiones de diseño del analizador (Claude Opus 5.5, Anthropic)
+    La IA generó los scripts de estudio (prototipo en Python y medición de
+    costo en C++) y presentó las alternativas de cada decisión con su
+    evidencia. Las decisiones (ventana, duración, método de evaluación,
+    sobremuestreo y avance) las tomé yo a partir de esas opciones. Todos
+    los resultados se generaron y verificaron en mi máquina con
+    correr_todo.sh antes de integrarlos.
+
+  Implementación del analizador (Claude Opus 5.5, Anthropic)
+    La IA generó las clases del método elegido en el estudio (rejilla de
+    frecuencias, ventana Blackman, regla de tamaño de las FFT, chirp-z,
+    plan de evaluación híbrido, estimador con máximo por celda y política
+    de tiempo) y la producción de cuadros de X, Y y ambos (#23 a #26),
+    presentando las alternativas de cada decisión en su issue. Elegí cada
+    una (por ejemplo, la rejilla como objeto inmutable que corrige vistas
+    inválidas, ceros antes de la primera muestra y un cuadro por múltiplo
+    del avance) y acordé el plan de pruebas antes de cada implementación.
+    Para la aceptación (#29) elegí una malla fija que exige el 100 % de
+    los casos, con las mismas definiciones que los scripts del estudio, y
+    el costo por cuadro en bm_dsp. Validé con las pruebas bajo ASan y
+    UBSan y con correr_todo.sh en release (NFR-9 a NFR-12, NFR-15 y
+    NFR-16 en todos los casos).
+
+  Interfaz gráfica del analizador (Claude Opus 5.5, Anthropic)
+    La IA propuso el enlace con la GUI, la escala de magnitud, la
+    navegación de la vista y los controles (#27, #28), con el cálculo en
+    funciones sin Qt para probarlo con GoogleTest. Elegí generalizar el
+    enlace del osciloscopio en una plantilla (app::instrument_link) en
+    lugar de duplicarlo, la regla de la autoescala de la magnitud, y
+    ampliar o reducir por 2 y desplazar una división siempre a través de
+    dsp::sanitize(). Probé la aplicación a mano con micrófono y con
+    archivo (X, Y y ambos, vistas lineal y logarítmica, escalas y
+    cuadros por segundo) y registré el resultado en
+    doc/design/analizador-metodo.md.
+
+  Documentación de M2 (Claude Opus 5.5, Anthropic)
+    La IA redactó doc/design/analizador-metodo.md (el estudio) y
+    doc/analizador/ (#30) a partir de las decisiones y mediciones de los
+    issues #22 a #29. Revisé que cada cifra provenga de
+    scripts/analizador/resultados/ o de las pruebas, y que los enlaces y
+    los comandos de reproducción funcionen.
+
+  Disparo del analizador, primera versión (Big Pickle de OpenCode)
+    Generación de la compuerta de cuadros disparados del analizador y de
+    sus pruebas por la interfaz (#31, FR-15).
+
+  Revisión y corrección del disparo del analizador (Claude Opus 5.5,
+  Anthropic)
+    La IA revisó la primera versión del disparo (#31), midió dos fallas
+    (cuadros atrasados 2,7 s y disparos en la pendiente contraria con
+    ruido) y propuso reutilizar el disparo del osciloscopio. Acordé el
+    diseño y el plan de pruebas antes de la implementación, y validé el
+    resultado compilando y corriendo las pruebas con ASan y UBSan.
+
+  Fase referida al disparo (Claude Opus 5.5, Anthropic)
+    La IA midió con un prototipo tres formas de referir la fase al
+    instante de disparo (desde el inicio de la ventana, desde un disparo
+    cercano al centro, y desde el centro con la frecuencia refinada) y
+    presentó el error de cada una. Elegí la tercera (peor error medido 2°
+    frente a 22°) y acordé el plan de pruebas antes de la implementación;
+    validé el resultado con NFR-13 en 66 casos y las pruebas con ASan y
+    UBSan.
+
+  Respuesta en frecuencia H (Claude Opus 5.5, Anthropic)
+    La IA midió con un prototipo el sesgo de |H| por el retardo de la ruta
+    según la duración de la ventana, y luego, con las pruebas de NFR-14,
+    el efecto de la ventana mínima y de la memoria del promedio. Elegí una
+    ventana mínima de 0,5 s y una memoria de 2 s (fase dentro de 3,1° en
+    18 de 18 casos, frente a 5,1° con 0,25 s), y que H tome el punto fino
+    más cercano a cada frecuencia en lugar del máximo de la celda, después
+    de ver que con un retardo la fase giraba 205° dentro de una celda.
+
+  Respuesta teórica del ecualizador (Claude Opus 5.5, Anthropic)
+    La IA señaló que biquad y cascade no permiten leer sus coeficientes y
+    que copiar las fórmulas duplicaría el diseño. Elegí extraer el diseño
+    de las bandas a dsp::equalizer_design, que usan el ecualizador y la
+    respuesta teórica. Validé que el ecualizador real coincide con la
+    teoría (diferencias en graves por la aritmética en float, medidas y
+    documentadas) y que H medida por el analizador la sigue dentro de
+    0,19 dB y 0,98°.
+
+  Interfaz de fase, H y disparo del analizador (Claude Opus 5.5, Anthropic)
+    La IA propuso la gráfica de fase, las unidades de H y los controles de
+    disparo, con las reglas de despliegue sin Qt para probarlas con
+    GoogleTest. Elegí blanquear la fase bajo el borde inferior de la
+    magnitud y extraer las filas de fuente, pendiente y nivel del
+    osciloscopio a un formulario compartido (avisado a José Barquero).
+    La IA verificó el dibujo con capturas de la GUI renderizada sin
+    pantalla; la prueba manual en la aplicación la hago antes de integrar.
+
+  Pruebas de aceptación de la fase y de H (Claude Opus 5.5, Anthropic)
+    La IA comparó lo que pide el M3-06 con las pruebas existentes y midió
+    H con el disparo activo, donde el modo único entregaba H de una sola
+    ventana (19 dB de error). Elegí corregirlo en el mismo PR, con H
+    promediando todas las ventanas posteriores al disparo, y ampliar las
+    mallas de NFR-13 y NFR-14 a cinco F_s, P de 500 a 2000, los modos de
+    disparo y un FIR con banda de rechazo. Validé los resúmenes (NFR-13
+    158 de 162, NFR-14 45 de 45) y las pruebas con ASan y UBSan.
+
+  Documentación de M3 (Claude Opus 5.5, Anthropic)
+    La IA redactó doc/fase-respuesta/ a partir de las decisiones y
+    mediciones de los issues #31 a #36, con preguntas para la defensa en
+    cada página. Revisé que cada cifra corresponda a una medición hecha y
+    que los enlaces y el comando de reproducción funcionen.
+
+  Prueba manual de la fase con micrófono (Claude Opus 5.5, Anthropic)
+    Al probar con un tono de 500 Hz en el micrófono vi la gráfica de fase
+    llena de ruido. La IA reprodujo el caso con una captura simulada,
+    comprobó que la fase del tono era correcta (-93 a -87° para -90°) y
+    encontró dos causas de dibujo. Pedí que el rango bajo el pico fuera
+    elegible (20 a 80 dB, 40 por defecto) y acepté refinar la frecuencia
+    desde el máximo local del lóbulo.
+
+  Gráficas 1 a 3 del informe (Claude Opus 5.5, Anthropic)
+    La IA comparó la sección 4.1 del enunciado con las pruebas de
+    aceptación y propuso generar los datos con cuadros del analizador
+    creados por la factory, con las mismas definiciones de caída (NFR-9),
+    error de amplitud (NFR-10) y H (NFR-14) que esas pruebas, escribirlos
+    en CSV y dibujarlos con pgfplots. Elegí las vistas, el barrido de cinco
+    intervalos del eje y la configuración del ecualizador, y acordé el plan
+    de pruebas antes de la implementación. La IA verificó las pruebas con
+    ASan y UBSan y que los datos sean idénticos entre compilaciones; las
+    figuras las reviso compiladas en Prism antes de integrar.
+    La IA también editó el main.tex del informe (preámbulo para pgfplots,
+    inclusión de las figuras y valores de la tabla de requisitos); revisé
+    cada valor contra los resultados de las pruebas y compilé el PDF.
+
+--------------------------------------------------------------------------------
+4. CÓDIGO REUTILIZADO DE TRABAJOS ANTERIORES
+--------------------------------------------------------------------------------
+
+  Proyecto 1 (repositorio p1-mib): biquad, cascade, filter_bank, equalizer,
+  delay_line y hum_filter, con sus pruebas. Conservan sus encabezados de
+  atribución originales (Agentic de OpenCode, ChatGPT; guiados por Mariano
+  Mora y José Barquero) y el manifiesto IA_manifest.txt de ese repositorio.
+
+  Tarea 3 (repositorio t3-JBMM): fftwf_allocator, fftwf_plan y real_fft, con
+  sus pruebas. Conservan sus encabezados originales (Agentic AI OpenCode y
+  Claude Opus 5.5; guiados por Mariano Mora y José Barquero).
+
+  Los archivos trasladados llevan un bloque "Modificación" que indica el
+  traslado y cualquier cambio hecho en el Proyecto 2.
+
+--------------------------------------------------------------------------------
+5. REGISTRO DE ARCHIVOS CON ASISTENCIA DE IA
+--------------------------------------------------------------------------------
+
+  M5 · Audio Controls (#45; Codex, guiado por Mariano Mora)
+    include/dsp/transition_mixer.h, src/dsp/transition_mixer.cpp,
+    include/dsp/smoothed_hum_filter.h, src/dsp/smoothed_hum_filter.cpp,
+    include/dsp/smoothed_equalizer.h, src/dsp/smoothed_equalizer.cpp,
+    include/dsp/smoothed_volume.h, src/dsp/smoothed_volume.cpp,
+    include/dsp/smoothed_delay.h, src/dsp/smoothed_delay.cpp,
+    include/app/integrated_route.h, src/app/integrated_route.cpp,
+    include/app/pausable_audio_source.h, src/app/pausable_audio_source.cpp,
+    include/ui/audio_controls_panel.h, src/ui/audio_controls_panel.cpp,
+    tests/test_transition_mixer.cpp, tests/test_smoothed_hum_filter.cpp,
+    tests/test_smoothed_equalizer.cpp, tests/test_smoothed_volume.cpp,
+    tests/test_smoothed_delay.cpp,
+    tests/test_integrated_route.cpp, tests/test_pausable_audio_source.cpp,
+    tests/test_audio_controls_panel.cpp.
+    src/main.cpp, include/ui/mainwindow.h, src/ui/mainwindow.cpp,
+    src/ui/mainwindow.ui y meson.build: conexión de las cuatro pestañas.
+
+  M5 · Integración y tiempo real, issues #46 a #51 (Codex; guiado por
+  Mariano Mora):
+    include/app/capture_status_log.h, src/app/capture_status_log.cpp,
+    tests/test_capture_status_log.cpp,
+    tools/m5_05_refresh_rate_probe.cpp, scripts/m5_06_integracion.py,
+    doc/system_integration/auditoria-tiempo-real-m5-03.md,
+    doc/system_integration/m5-04-adquisicion-sin-perdidas.md,
+    doc/system_integration/m5-05-tasa-refresco.md,
+    doc/system_integration/m5-06-integracion-frecuencias.md,
+    doc/system_integration/tiempo-real.md
+    Modificaciones: src/app/instrument_worker.cpp, include/ui/mainwindow.h,
+    src/ui/mainwindow.cpp, src/main.cpp, meson.build
+    Los archivos de doc/system_integration/results/ son salidas de las
+    corridas en la máquina del grupo, no texto generado por IA.
+
+  M0 · Arquitectura base (Claude Opus 5.5; guiado por José Barquero)
+    include/acquisition/frame_queue.h, src/acquisition/frame_queue.cpp
+    include/acquisition/capture_taps.h, src/acquisition/capture_taps.cpp
+    include/app/processing_route.h, src/app/processing_route.cpp
+    include/app/instrument_worker.h, src/app/instrument_worker.cpp
+    include/instruments/mib_*.h, src/instruments/mib_*.cpp
+    include/ui/channel_colors.h, include/ui/instrument_placeholder.h,
+    src/ui/instrument_placeholder.cpp
+    tests/test_frame_queue.cpp, tests/test_capture_taps.cpp,
+    tests/test_processing_route.cpp, tests/test_instrument_worker.cpp,
+    tests/test_factory.cpp
+    Modificaciones: include/dsp/equalizer.h, src/dsp/equalizer.cpp,
+    include/dsp/biquad.h, include/dsp/cascade.h, src/main.cpp,
+    src/ui/mainwindow.cpp, include/ui/mainwindow.h,
+    src/instruments/factory.cpp
+
+  M1 · Osciloscopio (Claude Opus 5.5; guiado por José Barquero)
+    Procesamiento reutilizable (dsp):
+    include/dsp/sample_history.h, src/dsp/sample_history.cpp
+    include/dsp/trigger_detector.h, src/dsp/trigger_detector.cpp
+    include/dsp/excursion_tracker.h, src/dsp/excursion_tracker.cpp
+    include/dsp/moving_average.h, src/dsp/moving_average.cpp
+    include/dsp/adaptive_trigger.h, src/dsp/adaptive_trigger.cpp
+    include/dsp/crossing_refiner.h, src/dsp/crossing_refiner.cpp
+    include/dsp/bin_extrema.h, src/dsp/bin_extrema.cpp
+    include/dsp/windowed_sinc_interpolator.h,
+    src/dsp/windowed_sinc_interpolator.cpp
+    include/dsp/scale_sequence.h, src/dsp/scale_sequence.cpp
+    Instrumento:
+    include/instruments/scope_trigger.h, src/instruments/scope_trigger.cpp
+    include/instruments/scope_trace_builder.h,
+    src/instruments/scope_trace_builder.cpp
+    include/instruments/scope_autoscaler.h,
+    src/instruments/scope_autoscaler.cpp
+    include/instruments/scope_scales.h
+    Hilos y enlace con la GUI:
+    include/app/triple_buffer.h
+    include/app/scope_link.h, src/app/scope_link.cpp
+    Interfaz gráfica:
+    include/ui/graticule.h, src/ui/graticule.cpp
+    include/ui/unit_format.h
+    include/ui/scope_view.h, src/ui/scope_view.cpp
+    include/ui/scope_panel.h, src/ui/scope_panel.cpp
+    include/ui/scale_selector.h, src/ui/scale_selector.cpp
+    include/ui/scope_controls.h, src/ui/scope_controls.cpp
+    Pruebas:
+    tests/test_sample_history.cpp, tests/test_trigger_detector.cpp,
+    tests/test_excursion_tracker.cpp, tests/test_moving_average.cpp,
+    tests/test_adaptive_trigger.cpp, tests/test_crossing_refiner.cpp,
+    tests/test_bin_extrema.cpp, tests/test_windowed_sinc_interpolator.cpp,
+    tests/test_scale_sequence.cpp, tests/test_scope_trigger.cpp,
+    tests/test_scope_trace_builder.cpp, tests/test_scope_autoscaler.cpp,
+    tests/test_triple_buffer.cpp, tests/test_scope_link.cpp,
+    tests/test_oscilloscope.cpp
+    Documentación:
+    doc/osciloscopio/README.md y doc/osciloscopio/01 a 08 (*.md)
+    Modificaciones: include/instruments/mib_oscilloscope.h,
+    src/instruments/mib_oscilloscope.cpp, include/app/instrument_worker.h,
+    src/app/instrument_worker.cpp, include/ui/instrument_placeholder.h,
+    src/ui/instrument_placeholder.cpp, include/ui/mainwindow.h,
+    src/ui/mainwindow.cpp, src/main.cpp, benchmarks/bm_dsp.cpp,
+    meson.build
+
+  M2 · Analizador de espectro (Claude Opus 5.5; guiado por Isaac Vanderlucht)
+    doc/design/analizador-metodo.md
+    doc/analizador/README.md y doc/analizador/01 a 07 (*.md)
+    include/dsp/frequency_grid.h, src/dsp/frequency_grid.cpp,
+    tests/test_frequency_grid.cpp
+    include/dsp/analysis_window.h, src/dsp/analysis_window.cpp,
+    tests/test_analysis_window.cpp
+    include/dsp/fft_size.h, src/dsp/fft_size.cpp, tests/test_fft_size.cpp
+    include/dsp/chirp_z.h, src/dsp/chirp_z.cpp, tests/test_chirp_z.cpp
+    include/dsp/evaluation_plan.h, src/dsp/evaluation_plan.cpp,
+    tests/test_evaluation_plan.cpp
+    include/dsp/cell_peaks.h, src/dsp/cell_peaks.cpp, tests/test_cell_peaks.cpp
+    include/dsp/spectrum_estimator.h, src/dsp/spectrum_estimator.cpp,
+    tests/test_spectrum_estimator.cpp
+    include/instruments/spectrum_analyzer_policy.h,
+    src/instruments/spectrum_analyzer_policy.cpp,
+    tests/test_spectrum_analyzer_policy.cpp
+    tests/test_spectrum_frames.cpp, tests/spectrum_test_support.h,
+    tests/test_spectrum_analyzer.cpp
+    Enlace con la GUI e interfaz gráfica:
+    include/app/instrument_link.h, include/app/spectrum_link.h,
+    tests/test_instrument_link.cpp
+    include/app/magnitude_scale.h, src/app/magnitude_scale.cpp,
+    tests/test_magnitude_scale.cpp
+    include/app/frequency_navigation.h, src/app/frequency_navigation.cpp,
+    tests/test_frequency_navigation.cpp
+    include/ui/spectrum_view.h, src/ui/spectrum_view.cpp
+    include/ui/spectrum_magnitude_controls.h,
+    src/ui/spectrum_magnitude_controls.cpp
+    include/ui/spectrum_frequency_controls.h,
+    src/ui/spectrum_frequency_controls.cpp
+    include/ui/spectrum_panel.h, src/ui/spectrum_panel.cpp
+    Modificaciones: include/instruments/mib_spectrum_analyzer.h,
+    src/instruments/mib_spectrum_analyzer.cpp, benchmarks/bm_dsp.cpp,
+    include/dsp/frequency_grid.h, src/dsp/frequency_grid.cpp,
+    include/app/instrument_worker.h, src/app/instrument_worker.cpp,
+    include/ui/mainwindow.h, src/ui/mainwindow.cpp, src/main.cpp,
+    include/ui/unit_format.h, meson.build
+    scripts/analizador/*.py, scripts/analizador/costo_metodos.cpp,
+    scripts/analizador/planificacion_fftw.cpp,
+    scripts/analizador/correr_todo.sh
+    Los archivos de scripts/analizador/resultados/ son salidas de esos
+    scripts generadas en la máquina del grupo, no texto generado por IA.
+
+  M3 · Fase y respuesta en frecuencia
+    Disparo del analizador, primera versión (Big Pickle de OpenCode;
+    guiado por Isaac Vanderlucht):
+    include/instruments/spectrum_frame_gate.h,
+    src/instruments/spectrum_frame_gate.cpp,
+    tests/test_spectrum_trigger_analysis.cpp
+    (spectrum_trigger.h/.cpp y tests/test_spectrum_trigger.cpp se
+    eliminaron en la corrección)
+    Corrección del disparo (Claude Opus 5.5; guiado por Isaac Vanderlucht):
+    tests/test_spectrum_frame_gate.cpp
+    Modificaciones: include/instruments/spectrum_frame_gate.h,
+    src/instruments/spectrum_frame_gate.cpp,
+    tests/test_spectrum_trigger_analysis.cpp,
+    include/instruments/mib_spectrum_analyzer.h,
+    src/instruments/mib_spectrum_analyzer.cpp, meson.build
+    Fase de X y Y referida al disparo (Claude Opus 5.5; guiado por Isaac
+    Vanderlucht):
+    include/dsp/trigger_phase.h, src/dsp/trigger_phase.cpp,
+    tests/test_trigger_phase.cpp, tests/test_spectrum_phase.cpp
+    Modificaciones: include/dsp/cell_peaks.h, src/dsp/cell_peaks.cpp,
+    tests/test_cell_peaks.cpp, include/instruments/mib_spectrum_analyzer.h,
+    src/instruments/mib_spectrum_analyzer.cpp, tests/spectrum_test_support.h,
+    tests/test_spectrum_analyzer.cpp, meson.build
+    Respuesta en frecuencia H (Claude Opus 5.5; guiado por Isaac
+    Vanderlucht):
+    include/dsp/cross_spectrum_average.h, src/dsp/cross_spectrum_average.cpp,
+    include/instruments/response_estimator.h,
+    src/instruments/response_estimator.cpp,
+    tests/test_cross_spectrum_average.cpp, tests/test_response_estimator.cpp,
+    tests/test_spectrum_response.cpp
+    Modificaciones: include/instruments/spectrum_analyzer_policy.h,
+    src/instruments/spectrum_analyzer_policy.cpp,
+    include/instruments/mib_spectrum_analyzer.h,
+    src/instruments/mib_spectrum_analyzer.cpp, tests/test_spectrum_frames.cpp,
+    tests/test_spectrum_trigger_analysis.cpp, meson.build
+    Respuesta teórica del ecualizador (Claude Opus 5.5; guiado por Isaac
+    Vanderlucht):
+    include/dsp/equalizer_design.h, src/dsp/equalizer_design.cpp,
+    tests/test_equalizer_design.cpp
+    Modificaciones: include/dsp/equalizer.h, src/dsp/equalizer.cpp
+    (el diseño de las bandas se trasladó sin cambiar sus fórmulas),
+    meson.build
+    Interfaz de fase, H y disparo del analizador (Claude Opus 5.5; guiado
+    por Isaac Vanderlucht):
+    include/app/phase_display.h, src/app/phase_display.cpp,
+    tests/test_phase_display.cpp,
+    include/ui/spectrum_phase_view.h, src/ui/spectrum_phase_view.cpp,
+    include/ui/spectrum_trigger_controls.h,
+    src/ui/spectrum_trigger_controls.cpp,
+    include/ui/trigger_condition_form.h, src/ui/trigger_condition_form.cpp
+    Modificaciones: include/ui/spectrum_view.h, src/ui/spectrum_view.cpp,
+    include/ui/spectrum_panel.h, src/ui/spectrum_panel.cpp,
+    include/ui/spectrum_magnitude_controls.h,
+    src/ui/spectrum_magnitude_controls.cpp,
+    src/ui/spectrum_frequency_controls.cpp,
+    include/ui/scope_controls.h, src/ui/scope_controls.cpp (las filas de
+    fuente, pendiente y nivel pasan a trigger_condition_form sin cambiar
+    widgets, textos ni señales), doc/analizador/06-interfaz-grafica.md,
+    meson.build
+    Pruebas de aceptación de la fase y de H, y corrección de H con disparo
+    (Claude Opus 5.5; guiado por Isaac Vanderlucht):
+    Modificaciones: include/instruments/response_estimator.h,
+    src/instruments/response_estimator.cpp,
+    include/instruments/mib_spectrum_analyzer.h,
+    src/instruments/mib_spectrum_analyzer.cpp,
+    tests/test_response_estimator.cpp, tests/test_spectrum_phase.cpp,
+    tests/test_spectrum_response.cpp, tests/test_spectrum_trigger_analysis.cpp
+    Documentación (Claude Opus 5.5; guiado por Isaac Vanderlucht):
+    doc/fase-respuesta/README.md y doc/fase-respuesta/01 a 06 (*.md)
+    Modificaciones: doc/analizador/README.md,
+    doc/analizador/05-produccion-de-cuadros.md
+    Rango de la fase visible y fase de los flancos del lóbulo (Claude Opus
+    5.5; guiado por Isaac Vanderlucht):
+    Modificaciones: include/app/phase_display.h, src/app/phase_display.cpp,
+    tests/test_phase_display.cpp, include/ui/spectrum_magnitude_controls.h,
+    src/ui/spectrum_magnitude_controls.cpp, include/ui/spectrum_phase_view.h,
+    src/ui/spectrum_phase_view.cpp, src/ui/spectrum_panel.cpp,
+    include/dsp/trigger_phase.h, src/dsp/trigger_phase.cpp,
+    tests/test_trigger_phase.cpp, doc/fase-respuesta/02 y 05 (*.md)
+
+  M4 · Espectrograma, issues #38 a #40 (Big Pickle de OpenCode; guiado
+  por Mariano Mora):
+    include/dsp/spectrogram_segmenter.h, src/dsp/spectrogram_segmenter.cpp,
+    include/app/spectrogram_link.h,
+    include/app/spectrogram_reducer.h, src/app/spectrogram_reducer.cpp,
+    include/ui/spectrogram_view.h, src/ui/spectrogram_view.cpp,
+    tests/test_spectrogram_segmenter.cpp,
+    tests/test_spectrogram_columns.cpp,
+    tests/test_spectrogram_reducer.cpp
+    Modificaciones: include/instruments/mib_spectrogram.h,
+    src/instruments/mib_spectrogram.cpp, include/app/instrument_worker.h,
+    src/app/instrument_worker.cpp, include/ui/mainwindow.h,
+    src/ui/mainwindow.cpp, src/main.cpp, meson.build
+
+  M4 · Espectrograma, issue #41 (Codex; guiado por Mariano Mora):
+    include/ui/spectrogram_color_map.h,
+    src/ui/spectrogram_color_map.cpp,
+    include/ui/spectrogram_scale_bar.h,
+    src/ui/spectrogram_scale_bar.cpp,
+    tests/test_spectrogram_color_map.cpp
+    Modificaciones: include/ui/spectrogram_view.h,
+    src/ui/spectrogram_view.cpp, meson.build
+
+  M4 · Espectrograma, issue #42 (Codex; guiado por Mariano Mora):
+    include/ui/spectrogram_controls.h,
+    src/ui/spectrogram_controls.cpp,
+    include/ui/spectrogram_panel.h,
+    src/ui/spectrogram_panel.cpp,
+    tests/test_spectrogram_controls.cpp
+    Modificaciones: include/ui/spectrogram_view.h,
+    src/ui/spectrogram_view.cpp, src/ui/mainwindow.cpp, meson.build
+
+  M4 · Espectrograma, issue #43 (Codex; guiado por Mariano Mora):
+    tests/test_spectrogram.cpp
+    Modificaciones: benchmarks/bm_dsp.cpp, meson.build
+
+  M4 · Espectrograma, issue #44 (Codex; guiado por Mariano Mora):
+    doc/espectrograma/espectrograma.md
+
+  M6 · Gráficas 1 a 3 del informe, issues #54 y #55 (Claude Opus 5.5;
+  guiado por Isaac Vanderlucht):
+    include/report/spectrum_analyzer_figures.h,
+    src/report/spectrum_analyzer_figures.cpp,
+    include/report/csv_writer.h, src/report/csv_writer.cpp,
+    tools/informe_graficas_analizador.cpp,
+    tests/test_spectrum_analyzer_figures.cpp, tests/test_csv_writer.cpp,
+    doc/informe/README.md, doc/informe/figuras/analizador_resolucion.tex,
+    doc/informe/figuras/analizador_amplitud.tex,
+    doc/informe/figuras/analizador_respuesta_h.tex,
+    doc/informe/datos/analizador_*.csv (generados por
+    tools/informe_graficas_analizador.cpp)
+    Modificaciones: meson.build
+
+  Gráfica de espectrograma con ecualizador activo (Codex; guiado por Mariano
+  Mora): tools/informe_graficas_espectrograma.cpp,
+  doc/informe/figuras/espectrograma_barrido.tex,
+  doc/informe/README.md, meson.build; datos generados en
+  doc/informe/datos/espectrograma_barrido.csv.
+
+  Tabla de NFR-17 a NFR-21 del espectrograma (Codex; guiado por Mariano
+  Mora): tools/informe_nfr_espectrograma.cpp, meson.build; datos y tabla
+  generados en doc/informe/datos/nfr_espectrograma_*.csv y
+  doc/informe/figuras/nfr_espectrograma_tabla.tex.
+
+  Pulido de la entrega (Claude Opus 5.5; guiado por José Barquero):
+    include/dsp/crossfaded_stage.h, tests/test_crossfaded_stage.cpp
+    Modificaciones: include/dsp/smoothed_hum_filter.h,
+    src/dsp/smoothed_hum_filter.cpp, include/dsp/smoothed_equalizer.h,
+    src/dsp/smoothed_equalizer.cpp, include/dsp/smoothed_volume.h,
+    src/dsp/smoothed_volume.cpp, include/dsp/smoothed_delay.h,
+    src/dsp/smoothed_delay.cpp (sobre la plantilla común);
+    include/app/scope_link.h, src/app/scope_link.cpp,
+    include/app/instrument_link.h (scope_link deriva de instrument_link);
+    include/instruments/mib_*.h, src/instruments/mib_*.cpp (encabezados);
+    tools/informe_graficas_espectrograma.cpp,
+    tools/informe_nfr_espectrograma.cpp (formato con clang-format);
+    meson.build, scripts/check.sh, .github/workflows/build-test.yml,
+    doc/development/ci-workflow.md (tiempo límite de las pruebas y
+    compilación debugoptimized con sanitizers);
+    doc/osciloscopio/01-flujo-gui-y-hilos.md,
+    doc/design/analizador-metodo.md, IA_MANIFEST.txt, README.md
+
+================================================================================

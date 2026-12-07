@@ -40,6 +40,41 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
+/* Modificación: vistas de los tres instrumentos y estado de la captura.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: Esqueleto de la ventana principal del Proyecto 2 (M0-08):
+ * pestañas de osciloscopio, analizador y espectrograma con los colores de
+ * A y B, y muestras entregadas y perdidas en la barra de estado.
+ *
+ * Modificación: pestaña del osciloscopio con su pantalla real.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: La ventana recibe el enlace del osciloscopio y pone su
+ * panel en lugar de la vista provisional (M1-07).
+ *
+ * Modificación: pestaña del analizador con su pantalla y sus controles.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: Isaac Vanderlucht
+ * Razón guía: La ventana recibe el enlace del analizador y pone su panel
+ * en lugar de la vista provisional (#27, #28).
+ *
+ * Modificación: #45, la ventana aloja Audio Controls y las tres vistas.
+ * Generado por: Codex
+ * Guiado por: Mariano Mora
+ * Razón guía: consolidar la fuente y las etapas de la ruta B en una pestaña.
+ *
+ * Modificación: transporte de archivo pausable y posición de reproducción.
+ * Generado por: Codex
+ * Guiado por: Mariano Mora
+ * Razón guía: inyectar el adaptador de fuente en la pestaña Audio Controls.
+ *
+ * Modificación: incluir el estado de xruns reportado por el backend.
+ * Generado por: Codex (OpenAI)
+ * Guiado por: Mariano Mora
+ * Razón guía: exponer contadores para la prueba de adquisición M5-04 (#48).
+ */
+
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
@@ -52,11 +87,26 @@
 #include <string>
 #include <string_view>
 
+#include "app/integrated_route.h"
+#include "app/pausable_audio_source.h"
 #include "core/audio_source.h"
-#include "dsp/volume.h"
+
+class QLabel;
+
+namespace app {
+class scope_link;
+}
+// app::spectrum_link is an alias of a template: it cannot be declared
+// ahead, so its (light) header is included.
+#include "app/spectrogram_link.h"
+#include "app/spectrum_link.h"
 
 namespace Ui {
 class MainWindow;
+}
+
+namespace gui {
+class audio_controls_panel;
 }
 
 /**
@@ -83,6 +133,14 @@ class MainWindow : public QMainWindow {
   Q_OBJECT
 
  public:
+  /// @brief What the status bar reports about the capture of A and B.
+  struct capture_status {
+    std::size_t processed_frames = 0;  ///< Frames given to the instruments.
+    std::size_t dropped_frames = 0;    ///< Frames the queue had to drop.
+    bool counts_xruns = false;         ///< Whether the backend counts xruns.
+    std::size_t xruns = 0;             ///< Backend xruns since initialization.
+  };
+
   /**
    * @brief Constructs the main window with all DSP dependencies injected.
    *
@@ -90,7 +148,7 @@ class MainWindow : public QMainWindow {
    * @param sample_rate  Negotiated hardware sampling rate in Hz.
    * @param block_size   Negotiated hardware period size in frames.
    * @param source  Audio routing multiplexer (microphone / file).
-   * @param volume  Gain stage.
+   * @param route  Shared DSP stages of the channel B path.
    * @param is_alive  Polled at ~10 Hz (see gui_timer_). Returns false once
    *                  the backend has hit a condition it cannot recover
    *                  from (see audio_backend::is_alive()) — MainWindow
@@ -102,14 +160,26 @@ class MainWindow : public QMainWindow {
    *                  from the real-time thread, which is not allowed.
    *                  May be empty (default) — e.g. for tests that
    *                  construct a MainWindow without a running engine.
+   * @param read_capture_status  Polled at ~10 Hz for the status bar; may
+   *                  be empty.
+   * @param scope_link  Link with the oscilloscope's thread; when empty the
+   *                  oscilloscope tab shows a placeholder (tests).
+   * @param spectrum_link  Link with the analyzer's thread; when empty the
+   *                  analyzer tab shows a placeholder.
+   * @param spectrogram_link  Link with the spectrogram's thread; when empty
+   *                  the spectrogram tab shows a placeholder.
    * @param parent    Optional Qt parent widget.
    */
-  explicit MainWindow(std::string_view backend_name, std::size_t sample_rate,
-                      std::size_t block_size,
-                      std::shared_ptr<dsp::routed_audio_source<float>> source,
-                      std::shared_ptr<dsp::volume<float>> volume,
-                      std::function<bool()> is_alive = {},
-                      QWidget* parent = nullptr);
+  explicit MainWindow(
+      std::string_view backend_name, std::size_t sample_rate,
+      std::size_t block_size,
+      std::shared_ptr<app::pausable_audio_source> source,
+      const app::integrated_route& route, std::function<bool()> is_alive = {},
+      std::function<capture_status()> read_capture_status = {},
+      std::shared_ptr<app::scope_link> scope_link = {},
+      std::shared_ptr<app::spectrum_link> spectrum_link = {},
+      std::shared_ptr<app::spectrogram_link> spectrogram_link = {},
+      QWidget* parent = nullptr);
 
   ~MainWindow() override;
 
@@ -120,15 +190,6 @@ class MainWindow : public QMainWindow {
   void set_file_path(const std::string& path);
 
  private slots:
-  // Audio source controls
-  void on_openFileButton_clicked();
-  void on_fileRadio_toggled(bool checked);
-  void on_micRadio_toggled(bool checked);
-
-  // Volume control
-  void on_volumeCheckBox_toggled(bool checked);
-  void on_volumeSlider_valueChanged(int value);
-
   /**
    * @brief Mirrors the file currently being decoded into filePathEdit.
    *
@@ -150,38 +211,24 @@ class MainWindow : public QMainWindow {
    */
   void check_backend_alive();
 
- protected:
-  /**
-   * @brief Intercepts Return/Enter in filePathEdit to read key modifiers.
-   *
-   * @c QLineEdit::returnPressed carries no modifier information, so the
-   * three enqueue modes cannot be distinguished through that signal.  This
-   * filter inspects @c QKeyEvent::modifiers() instead:
-   *
-   *   - Enter        → append to the end of the queue
-   *   - Shift+Enter  → play right after the current file
-   *   - Ctrl+Enter   → abort the current file and play this one now
-   *
-   * @return true when the key was consumed, false to pass it on.
-   */
-  bool eventFilter(QObject* watched, QEvent* event) override;
+  /// @brief Shows the processed and dropped frames of the capture.
+  void update_capture_status();
 
  private:
-  /// Shared handler for the three enqueue modes; @p mode selects which.
-  enum class enqueue_mode { append, next, now };
-  void enqueue_current_path(enqueue_mode mode);
+  /// Adds the Audio Controls panel and the three instrument views.
+  void add_instrument_views(
+      std::shared_ptr<app::scope_link> scope_link,
+      std::shared_ptr<app::spectrum_link> spectrum_link,
+      std::shared_ptr<app::spectrogram_link> spectrogram_link,
+      double sample_rate, std::shared_ptr<app::pausable_audio_source> source,
+      const app::integrated_route& route);
 
   std::unique_ptr<Ui::MainWindow> ui;
 
-  std::shared_ptr<dsp::routed_audio_source<float>> source_;
-  std::shared_ptr<dsp::volume<float>> volume_;
+  gui::audio_controls_panel* audio_controls_{nullptr};
 
   /// Timer driving current-file and backend-liveness updates at ~10 Hz.
   QTimer gui_timer_;
-
-  /// Last path written into filePathEdit by update_current_file_display(),
-  /// used to detect when the playing file actually changes.
-  QString displayed_file_;
 
   /// See the is_alive constructor parameter. May be empty.
   std::function<bool()> is_alive_;
@@ -190,6 +237,12 @@ class MainWindow : public QMainWindow {
   /// only reports (and quits) once even though gui_timer_ keeps ticking
   /// during the shutdown QApplication::quit() starts.
   bool backend_death_reported_{false};
+
+  /// See the read_capture_status constructor parameter. May be empty.
+  std::function<capture_status()> read_capture_status_;
+
+  /// Status-bar label of the capture; owned by the status bar.
+  QLabel* capture_label_{nullptr};
 };
 
 #endif  // MAINWINDOW_H

@@ -1,0 +1,5 @@
+backend,server_mode,source,requested_sample_rate,duration_s,process_exit,wall_time_s,pw_top_err_start,pw_top_err_end,pw_top_err_delta,capture_csv,stdout_log,stderr_log,actual_sample_rates,block_sizes,processed_delta,dropped_delta,xrun_delta,capture_result,capture_reason
+pipewire,pipewire,microphone,48000,15,0,15.1,0,0,0,pipewire-microphone-48000.capture.csv,pipewire-microphone-48000.stdout.txt,pipewire-microphone-48000.stderr.txt,48000,1024,700416,0,n/a,PASS,"rate, block, progress and counters valid"
+pipewire,pipewire,file,48000,15,0,15.1,0,0,0,pipewire-file-48000.capture.csv,pipewire-file-48000.stdout.txt,pipewire-file-48000.stderr.txt,48000,1024,695296,0,n/a,PASS,"rate, block, progress and counters valid"
+jack,pw-jack bridge,microphone,48000,15,0,15.1,0,0,0,jack-microphone-48000.capture.csv,jack-microphone-48000.stdout.txt,jack-microphone-48000.stderr.txt,48000,1024,681984,0,0,PASS,"rate, block, progress and counters valid"
+jack,pw-jack bridge,file,48000,15,0,15.1,0,0,0,jack-file-48000.capture.csv,jack-file-48000.stdout.txt,jack-file-48000.stderr.txt,48000,1024,684032,0,0,PASS,"rate, block, progress and counters valid"

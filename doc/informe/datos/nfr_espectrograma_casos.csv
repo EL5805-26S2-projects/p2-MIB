@@ -1,0 +1,405 @@
+nfr,caso,parametros,metrica,valor,umbral,cumple
+NFR-17,"cal_0","Tw=500ms f=21.3Hz A=1.0",error_abs_dB,0.0297,"<= 1 dB",1
+NFR-17,"cal_1","Tw=500ms f=21.3Hz A=0.5",error_abs_dB,0.0297,"<= 1 dB",1
+NFR-17,"cal_2","Tw=500ms f=21.3Hz A=0.1",error_abs_dB,0.0297,"<= 1 dB",1
+NFR-17,"cal_3","Tw=500ms f=25.4Hz A=1.0",error_abs_dB,0.0098,"<= 1 dB",1
+NFR-17,"cal_4","Tw=500ms f=25.4Hz A=0.5",error_abs_dB,0.0098,"<= 1 dB",1
+NFR-17,"cal_5","Tw=500ms f=25.4Hz A=0.1",error_abs_dB,0.0098,"<= 1 dB",1
+NFR-17,"cal_6","Tw=500ms f=30.3Hz A=1.0",error_abs_dB,0.0668,"<= 1 dB",1
+NFR-17,"cal_7","Tw=500ms f=30.3Hz A=0.5",error_abs_dB,0.0668,"<= 1 dB",1
+NFR-17,"cal_8","Tw=500ms f=30.3Hz A=0.1",error_abs_dB,0.0668,"<= 1 dB",1
+NFR-17,"cal_9","Tw=500ms f=36.0Hz A=1.0",error_abs_dB,0.0006,"<= 1 dB",1
+NFR-17,"cal_10","Tw=500ms f=36.0Hz A=0.5",error_abs_dB,0.0006,"<= 1 dB",1
+NFR-17,"cal_11","Tw=500ms f=36.0Hz A=0.1",error_abs_dB,0.0006,"<= 1 dB",1
+NFR-17,"cal_12","Tw=500ms f=42.9Hz A=1.0",error_abs_dB,0.0115,"<= 1 dB",1
+NFR-17,"cal_13","Tw=500ms f=42.9Hz A=0.5",error_abs_dB,0.0115,"<= 1 dB",1
+NFR-17,"cal_14","Tw=500ms f=42.9Hz A=0.1",error_abs_dB,0.0115,"<= 1 dB",1
+NFR-17,"cal_15","Tw=500ms f=51.1Hz A=1.0",error_abs_dB,0.0073,"<= 1 dB",1
+NFR-17,"cal_16","Tw=500ms f=51.1Hz A=0.5",error_abs_dB,0.0073,"<= 1 dB",1
+NFR-17,"cal_17","Tw=500ms f=51.1Hz A=0.1",error_abs_dB,0.0073,"<= 1 dB",1
+NFR-17,"cal_18","Tw=500ms f=60.8Hz A=1.0",error_abs_dB,0.0323,"<= 1 dB",1
+NFR-17,"cal_19","Tw=500ms f=60.8Hz A=0.5",error_abs_dB,0.0323,"<= 1 dB",1
+NFR-17,"cal_20","Tw=500ms f=60.8Hz A=0.1",error_abs_dB,0.0323,"<= 1 dB",1
+NFR-17,"cal_21","Tw=500ms f=72.4Hz A=1.0",error_abs_dB,0.0048,"<= 1 dB",1
+NFR-17,"cal_22","Tw=500ms f=72.4Hz A=0.5",error_abs_dB,0.0048,"<= 1 dB",1
+NFR-17,"cal_23","Tw=500ms f=72.4Hz A=0.1",error_abs_dB,0.0048,"<= 1 dB",1
+NFR-17,"cal_24","Tw=500ms f=86.3Hz A=1.0",error_abs_dB,0.0666,"<= 1 dB",1
+NFR-17,"cal_25","Tw=500ms f=86.3Hz A=0.5",error_abs_dB,0.0666,"<= 1 dB",1
+NFR-17,"cal_26","Tw=500ms f=86.3Hz A=0.1",error_abs_dB,0.0666,"<= 1 dB",1
+NFR-17,"cal_27","Tw=500ms f=102.7Hz A=1.0",error_abs_dB,0.0477,"<= 1 dB",1
+NFR-17,"cal_28","Tw=500ms f=102.7Hz A=0.5",error_abs_dB,0.0477,"<= 1 dB",1
+NFR-17,"cal_29","Tw=500ms f=102.7Hz A=0.1",error_abs_dB,0.0477,"<= 1 dB",1
+NFR-17,"cal_30","Tw=500ms f=122.3Hz A=1.0",error_abs_dB,0.0414,"<= 1 dB",1
+NFR-17,"cal_31","Tw=500ms f=122.3Hz A=0.5",error_abs_dB,0.0414,"<= 1 dB",1
+NFR-17,"cal_32","Tw=500ms f=122.3Hz A=0.1",error_abs_dB,0.0414,"<= 1 dB",1
+NFR-17,"cal_33","Tw=500ms f=145.6Hz A=1.0",error_abs_dB,0.0214,"<= 1 dB",1
+NFR-17,"cal_34","Tw=500ms f=145.6Hz A=0.5",error_abs_dB,0.0214,"<= 1 dB",1
+NFR-17,"cal_35","Tw=500ms f=145.6Hz A=0.1",error_abs_dB,0.0214,"<= 1 dB",1
+NFR-17,"cal_36","Tw=500ms f=173.4Hz A=1.0",error_abs_dB,0.0058,"<= 1 dB",1
+NFR-17,"cal_37","Tw=500ms f=173.4Hz A=0.5",error_abs_dB,0.0058,"<= 1 dB",1
+NFR-17,"cal_38","Tw=500ms f=173.4Hz A=0.1",error_abs_dB,0.0058,"<= 1 dB",1
+NFR-17,"cal_39","Tw=500ms f=206.5Hz A=1.0",error_abs_dB,0.0003,"<= 1 dB",1
+NFR-17,"cal_40","Tw=500ms f=206.5Hz A=0.5",error_abs_dB,0.0003,"<= 1 dB",1
+NFR-17,"cal_41","Tw=500ms f=206.5Hz A=0.1",error_abs_dB,0.0002,"<= 1 dB",1
+NFR-17,"cal_42","Tw=500ms f=245.9Hz A=1.0",error_abs_dB,0.0076,"<= 1 dB",1
+NFR-17,"cal_43","Tw=500ms f=245.9Hz A=0.5",error_abs_dB,0.0076,"<= 1 dB",1
+NFR-17,"cal_44","Tw=500ms f=245.9Hz A=0.1",error_abs_dB,0.0076,"<= 1 dB",1
+NFR-17,"cal_45","Tw=500ms f=292.8Hz A=1.0",error_abs_dB,0.0297,"<= 1 dB",1
+NFR-17,"cal_46","Tw=500ms f=292.8Hz A=0.5",error_abs_dB,0.0297,"<= 1 dB",1
+NFR-17,"cal_47","Tw=500ms f=292.8Hz A=0.1",error_abs_dB,0.0297,"<= 1 dB",1
+NFR-17,"cal_48","Tw=500ms f=348.7Hz A=1.0",error_abs_dB,0.0460,"<= 1 dB",1
+NFR-17,"cal_49","Tw=500ms f=348.7Hz A=0.5",error_abs_dB,0.0460,"<= 1 dB",1
+NFR-17,"cal_50","Tw=500ms f=348.7Hz A=0.1",error_abs_dB,0.0460,"<= 1 dB",1
+NFR-17,"cal_51","Tw=500ms f=415.2Hz A=1.0",error_abs_dB,0.0604,"<= 1 dB",1
+NFR-17,"cal_52","Tw=500ms f=415.2Hz A=0.5",error_abs_dB,0.0604,"<= 1 dB",1
+NFR-17,"cal_53","Tw=500ms f=415.2Hz A=0.1",error_abs_dB,0.0604,"<= 1 dB",1
+NFR-17,"cal_54","Tw=500ms f=494.5Hz A=1.0",error_abs_dB,0.0019,"<= 1 dB",1
+NFR-17,"cal_55","Tw=500ms f=494.5Hz A=0.5",error_abs_dB,0.0019,"<= 1 dB",1
+NFR-17,"cal_56","Tw=500ms f=494.5Hz A=0.1",error_abs_dB,0.0019,"<= 1 dB",1
+NFR-17,"cal_57","Tw=500ms f=588.8Hz A=1.0",error_abs_dB,0.0450,"<= 1 dB",1
+NFR-17,"cal_58","Tw=500ms f=588.8Hz A=0.5",error_abs_dB,0.0450,"<= 1 dB",1
+NFR-17,"cal_59","Tw=500ms f=588.8Hz A=0.1",error_abs_dB,0.0450,"<= 1 dB",1
+NFR-17,"cal_60","Tw=500ms f=701.1Hz A=1.0",error_abs_dB,0.0196,"<= 1 dB",1
+NFR-17,"cal_61","Tw=500ms f=701.1Hz A=0.5",error_abs_dB,0.0196,"<= 1 dB",1
+NFR-17,"cal_62","Tw=500ms f=701.1Hz A=0.1",error_abs_dB,0.0196,"<= 1 dB",1
+NFR-17,"cal_63","Tw=500ms f=834.9Hz A=1.0",error_abs_dB,0.0100,"<= 1 dB",1
+NFR-17,"cal_64","Tw=500ms f=834.9Hz A=0.5",error_abs_dB,0.0100,"<= 1 dB",1
+NFR-17,"cal_65","Tw=500ms f=834.9Hz A=0.1",error_abs_dB,0.0100,"<= 1 dB",1
+NFR-17,"cal_66","Tw=500ms f=994.2Hz A=1.0",error_abs_dB,0.0421,"<= 1 dB",1
+NFR-17,"cal_67","Tw=500ms f=994.2Hz A=0.5",error_abs_dB,0.0421,"<= 1 dB",1
+NFR-17,"cal_68","Tw=500ms f=994.2Hz A=0.1",error_abs_dB,0.0421,"<= 1 dB",1
+NFR-17,"cal_69","Tw=500ms f=1183.9Hz A=1.0",error_abs_dB,0.0156,"<= 1 dB",1
+NFR-17,"cal_70","Tw=500ms f=1183.9Hz A=0.5",error_abs_dB,0.0156,"<= 1 dB",1
+NFR-17,"cal_71","Tw=500ms f=1183.9Hz A=0.1",error_abs_dB,0.0156,"<= 1 dB",1
+NFR-17,"cal_72","Tw=500ms f=1409.8Hz A=1.0",error_abs_dB,0.0659,"<= 1 dB",1
+NFR-17,"cal_73","Tw=500ms f=1409.8Hz A=0.5",error_abs_dB,0.0659,"<= 1 dB",1
+NFR-17,"cal_74","Tw=500ms f=1409.8Hz A=0.1",error_abs_dB,0.0659,"<= 1 dB",1
+NFR-17,"cal_75","Tw=500ms f=1678.7Hz A=1.0",error_abs_dB,0.0542,"<= 1 dB",1
+NFR-17,"cal_76","Tw=500ms f=1678.7Hz A=0.5",error_abs_dB,0.0542,"<= 1 dB",1
+NFR-17,"cal_77","Tw=500ms f=1678.7Hz A=0.1",error_abs_dB,0.0542,"<= 1 dB",1
+NFR-17,"cal_78","Tw=500ms f=1999.0Hz A=1.0",error_abs_dB,0.0001,"<= 1 dB",1
+NFR-17,"cal_79","Tw=500ms f=1999.0Hz A=0.5",error_abs_dB,0.0001,"<= 1 dB",1
+NFR-17,"cal_80","Tw=500ms f=1999.0Hz A=0.1",error_abs_dB,0.0001,"<= 1 dB",1
+NFR-17,"cal_81","Tw=500ms f=2380.4Hz A=1.0",error_abs_dB,0.0106,"<= 1 dB",1
+NFR-17,"cal_82","Tw=500ms f=2380.4Hz A=0.5",error_abs_dB,0.0106,"<= 1 dB",1
+NFR-17,"cal_83","Tw=500ms f=2380.4Hz A=0.1",error_abs_dB,0.0106,"<= 1 dB",1
+NFR-17,"cal_84","Tw=500ms f=2834.6Hz A=1.0",error_abs_dB,0.0040,"<= 1 dB",1
+NFR-17,"cal_85","Tw=500ms f=2834.6Hz A=0.5",error_abs_dB,0.0040,"<= 1 dB",1
+NFR-17,"cal_86","Tw=500ms f=2834.6Hz A=0.1",error_abs_dB,0.0040,"<= 1 dB",1
+NFR-17,"cal_87","Tw=500ms f=3375.4Hz A=1.0",error_abs_dB,0.0184,"<= 1 dB",1
+NFR-17,"cal_88","Tw=500ms f=3375.4Hz A=0.5",error_abs_dB,0.0184,"<= 1 dB",1
+NFR-17,"cal_89","Tw=500ms f=3375.4Hz A=0.1",error_abs_dB,0.0184,"<= 1 dB",1
+NFR-17,"cal_90","Tw=500ms f=4019.4Hz A=1.0",error_abs_dB,0.0212,"<= 1 dB",1
+NFR-17,"cal_91","Tw=500ms f=4019.4Hz A=0.5",error_abs_dB,0.0212,"<= 1 dB",1
+NFR-17,"cal_92","Tw=500ms f=4019.4Hz A=0.1",error_abs_dB,0.0212,"<= 1 dB",1
+NFR-17,"cal_93","Tw=500ms f=4786.2Hz A=1.0",error_abs_dB,0.0524,"<= 1 dB",1
+NFR-17,"cal_94","Tw=500ms f=4786.2Hz A=0.5",error_abs_dB,0.0524,"<= 1 dB",1
+NFR-17,"cal_95","Tw=500ms f=4786.2Hz A=0.1",error_abs_dB,0.0524,"<= 1 dB",1
+NFR-17,"cal_96","Tw=500ms f=5699.4Hz A=1.0",error_abs_dB,0.0138,"<= 1 dB",1
+NFR-17,"cal_97","Tw=500ms f=5699.4Hz A=0.5",error_abs_dB,0.0138,"<= 1 dB",1
+NFR-17,"cal_98","Tw=500ms f=5699.4Hz A=0.1",error_abs_dB,0.0138,"<= 1 dB",1
+NFR-17,"cal_99","Tw=500ms f=6786.8Hz A=1.0",error_abs_dB,0.0528,"<= 1 dB",1
+NFR-17,"cal_100","Tw=500ms f=6786.8Hz A=0.5",error_abs_dB,0.0528,"<= 1 dB",1
+NFR-17,"cal_101","Tw=500ms f=6786.8Hz A=0.1",error_abs_dB,0.0528,"<= 1 dB",1
+NFR-17,"cal_102","Tw=500ms f=8081.6Hz A=1.0",error_abs_dB,0.0206,"<= 1 dB",1
+NFR-17,"cal_103","Tw=500ms f=8081.6Hz A=0.5",error_abs_dB,0.0206,"<= 1 dB",1
+NFR-17,"cal_104","Tw=500ms f=8081.6Hz A=0.1",error_abs_dB,0.0206,"<= 1 dB",1
+NFR-17,"cal_105","Tw=500ms f=9623.5Hz A=1.0",error_abs_dB,0.0019,"<= 1 dB",1
+NFR-17,"cal_106","Tw=500ms f=9623.5Hz A=0.5",error_abs_dB,0.0019,"<= 1 dB",1
+NFR-17,"cal_107","Tw=500ms f=9623.5Hz A=0.1",error_abs_dB,0.0019,"<= 1 dB",1
+NFR-17,"cal_108","Tw=500ms f=11459.6Hz A=1.0",error_abs_dB,0.0181,"<= 1 dB",1
+NFR-17,"cal_109","Tw=500ms f=11459.6Hz A=0.5",error_abs_dB,0.0181,"<= 1 dB",1
+NFR-17,"cal_110","Tw=500ms f=11459.6Hz A=0.1",error_abs_dB,0.0181,"<= 1 dB",1
+NFR-17,"cal_111","Tw=500ms f=13646.0Hz A=1.0",error_abs_dB,0.0006,"<= 1 dB",1
+NFR-17,"cal_112","Tw=500ms f=13646.0Hz A=0.5",error_abs_dB,0.0006,"<= 1 dB",1
+NFR-17,"cal_113","Tw=500ms f=13646.0Hz A=0.1",error_abs_dB,0.0006,"<= 1 dB",1
+NFR-17,"cal_114","Tw=500ms f=16249.6Hz A=1.0",error_abs_dB,0.0046,"<= 1 dB",1
+NFR-17,"cal_115","Tw=500ms f=16249.6Hz A=0.5",error_abs_dB,0.0046,"<= 1 dB",1
+NFR-17,"cal_116","Tw=500ms f=16249.6Hz A=0.1",error_abs_dB,0.0046,"<= 1 dB",1
+NFR-17,"cal_117","Tw=500ms f=19349.8Hz A=1.0",error_abs_dB,0.0287,"<= 1 dB",1
+NFR-17,"cal_118","Tw=500ms f=19349.8Hz A=0.5",error_abs_dB,0.0287,"<= 1 dB",1
+NFR-17,"cal_119","Tw=500ms f=19349.8Hz A=0.1",error_abs_dB,0.0287,"<= 1 dB",1
+NFR-18,"res_0","Tw=20ms eje=lineal Fc=500Hz ΔF=175.00",maximos,2.0000,"= 2",1
+NFR-18,"valle_0","Tw=20ms eje=lineal Fc=500Hz",valle_dB,8.8865,">= 3 dB",1
+NFR-18,"res_1","Tw=20ms eje=lineal Fc=1200Hz ΔF=175.00",maximos,2.0000,"= 2",1
+NFR-18,"valle_1","Tw=20ms eje=lineal Fc=1200Hz",valle_dB,8.8766,">= 3 dB",1
+NFR-18,"res_2","Tw=20ms eje=lineal Fc=3000Hz ΔF=175.00",maximos,2.0000,"= 2",1
+NFR-18,"valle_2","Tw=20ms eje=lineal Fc=3000Hz",valle_dB,8.8934,">= 3 dB",1
+NFR-18,"res_3","Tw=20ms eje=lineal Fc=8000Hz ΔF=175.00",maximos,2.0000,"= 2",1
+NFR-18,"valle_3","Tw=20ms eje=lineal Fc=8000Hz",valle_dB,8.8756,">= 3 dB",1
+NFR-18,"res_4","Tw=20ms eje=lineal Fc=14000Hz ΔF=175.00",maximos,2.0000,"= 2",1
+NFR-18,"valle_4","Tw=20ms eje=lineal Fc=14000Hz",valle_dB,8.8867,">= 3 dB",1
+NFR-18,"res_5","Tw=20ms eje=log Fc=500Hz ΔF=175.00",maximos,2.0000,"= 2",1
+NFR-18,"valle_5","Tw=20ms eje=log Fc=500Hz",valle_dB,8.9063,">= 3 dB",1
+NFR-18,"res_6","Tw=20ms eje=log Fc=1200Hz ΔF=175.00",maximos,2.0000,"= 2",1
+NFR-18,"valle_6","Tw=20ms eje=log Fc=1200Hz",valle_dB,8.9037,">= 3 dB",1
+NFR-18,"res_7","Tw=20ms eje=log Fc=3000Hz ΔF=175.00",maximos,2.0000,"= 2",1
+NFR-18,"valle_7","Tw=20ms eje=log Fc=3000Hz",valle_dB,8.8140,">= 3 dB",1
+NFR-18,"res_8","Tw=20ms eje=log Fc=8000Hz ΔF=175.00",maximos,2.0000,"= 2",1
+NFR-18,"valle_8","Tw=20ms eje=log Fc=8000Hz",valle_dB,8.1647,">= 3 dB",1
+NFR-18,"res_9","Tw=20ms eje=log Fc=14000Hz ΔF=175.00",maximos,2.0000,"= 2",1
+NFR-18,"valle_9","Tw=20ms eje=log Fc=14000Hz",valle_dB,8.1647,">= 3 dB",1
+NFR-18,"res_10","Tw=40ms eje=lineal Fc=500Hz ΔF=87.50",maximos,2.0000,"= 2",1
+NFR-18,"valle_10","Tw=40ms eje=lineal Fc=500Hz",valle_dB,8.7586,">= 3 dB",1
+NFR-18,"res_11","Tw=40ms eje=lineal Fc=1200Hz ΔF=87.50",maximos,2.0000,"= 2",1
+NFR-18,"valle_11","Tw=40ms eje=lineal Fc=1200Hz",valle_dB,8.6800,">= 3 dB",1
+NFR-18,"res_12","Tw=40ms eje=lineal Fc=3000Hz ΔF=87.50",maximos,2.0000,"= 2",1
+NFR-18,"valle_12","Tw=40ms eje=lineal Fc=3000Hz",valle_dB,8.8527,">= 3 dB",1
+NFR-18,"res_13","Tw=40ms eje=lineal Fc=8000Hz ΔF=87.50",maximos,2.0000,"= 2",1
+NFR-18,"valle_13","Tw=40ms eje=lineal Fc=8000Hz",valle_dB,8.7881,">= 3 dB",1
+NFR-18,"res_14","Tw=40ms eje=lineal Fc=14000Hz ΔF=87.50",maximos,2.0000,"= 2",1
+NFR-18,"valle_14","Tw=40ms eje=lineal Fc=14000Hz",valle_dB,8.8291,">= 3 dB",1
+NFR-18,"res_15","Tw=40ms eje=log Fc=500Hz ΔF=87.50",maximos,2.0000,"= 2",1
+NFR-18,"valle_15","Tw=40ms eje=log Fc=500Hz",valle_dB,8.9160,">= 3 dB",1
+NFR-18,"res_16","Tw=40ms eje=log Fc=1200Hz ΔF=87.50",maximos,2.0000,"= 2",1
+NFR-18,"valle_16","Tw=40ms eje=log Fc=1200Hz",valle_dB,8.9047,">= 3 dB",1
+NFR-18,"res_17","Tw=40ms eje=log Fc=3000Hz ΔF=87.50",maximos,2.0000,"= 2",1
+NFR-18,"valle_17","Tw=40ms eje=log Fc=3000Hz",valle_dB,8.5523,">= 3 dB",1
+NFR-18,"res_18","Tw=40ms eje=log Fc=8000Hz ΔF=87.50",maximos,2.0000,"= 2",1
+NFR-18,"valle_18","Tw=40ms eje=log Fc=8000Hz",valle_dB,6.3791,">= 3 dB",1
+NFR-18,"res_19","Tw=40ms eje=log Fc=14000Hz no aplica",no_aplica,3.6652,">= 4 puntos",1
+NFR-18,"res_20","Tw=80ms eje=lineal Fc=500Hz ΔF=43.75",maximos,2.0000,"= 2",1
+NFR-18,"valle_20","Tw=80ms eje=lineal Fc=500Hz",valle_dB,8.1877,">= 3 dB",1
+NFR-18,"res_21","Tw=80ms eje=lineal Fc=1200Hz ΔF=43.75",maximos,2.0000,"= 2",1
+NFR-18,"valle_21","Tw=80ms eje=lineal Fc=1200Hz",valle_dB,8.9356,">= 3 dB",1
+NFR-18,"res_22","Tw=80ms eje=lineal Fc=3000Hz ΔF=43.75",maximos,2.0000,"= 2",1
+NFR-18,"valle_22","Tw=80ms eje=lineal Fc=3000Hz",valle_dB,8.1877,">= 3 dB",1
+NFR-18,"res_23","Tw=80ms eje=lineal Fc=8000Hz ΔF=43.75",maximos,2.0000,"= 2",1
+NFR-18,"valle_23","Tw=80ms eje=lineal Fc=8000Hz",valle_dB,8.1877,">= 3 dB",1
+NFR-18,"res_24","Tw=80ms eje=lineal Fc=14000Hz ΔF=43.75",maximos,2.0000,"= 2",1
+NFR-18,"valle_24","Tw=80ms eje=lineal Fc=14000Hz",valle_dB,8.1877,">= 3 dB",1
+NFR-18,"res_25","Tw=80ms eje=log Fc=500Hz ΔF=43.75",maximos,2.0000,"= 2",1
+NFR-18,"valle_25","Tw=80ms eje=log Fc=500Hz",valle_dB,8.8930,">= 3 dB",1
+NFR-18,"res_26","Tw=80ms eje=log Fc=1200Hz ΔF=43.75",maximos,2.0000,"= 2",1
+NFR-18,"valle_26","Tw=80ms eje=log Fc=1200Hz",valle_dB,8.8470,">= 3 dB",1
+NFR-18,"res_27","Tw=80ms eje=log Fc=3000Hz ΔF=43.75",maximos,2.0000,"= 2",1
+NFR-18,"valle_27","Tw=80ms eje=log Fc=3000Hz",valle_dB,8.1877,">= 3 dB",1
+NFR-18,"res_28","Tw=80ms eje=log Fc=8000Hz no aplica",no_aplica,3.2070,">= 4 puntos",1
+NFR-18,"res_29","Tw=80ms eje=log Fc=14000Hz no aplica",no_aplica,1.8326,">= 4 puntos",1
+NFR-18,"delta_f","razón máxima ΔF/(4/Tw)",ratio,0.8750,"<= 1",1
+NFR-19,"cadencia","9 combinaciones + cambio Tw/traslape",columnas,199.0000,"esperadas=199",1
+NFR-19,"paso","error máximo del paso H",muestras,0.0000,"<= 1",1
+NFR-19,"huecos","separaciones mayores que H+1",cantidad,0.0000,"= 0",1
+NFR-19,"repeticiones","centros repetidos",cantidad,0.0000,"= 0",1
+NFR-20,"alineacion_0","Tw=20ms H=20.0ms f=333Hz t0=0.013",retardo_s,0.0170,"[0,0.0300] s",1
+NFR-20,"alineacion_0","Tw=20ms H=20.0ms f=333Hz t0=0.013",t_col_s,0.0300,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_0","Tw=20ms H=20.0ms f=333Hz t0=0.013",cota_s,0.0300,"Tw/2+H",1
+NFR-20,"alineacion_0","Tw=20ms H=20.0ms f=333Hz t0=0.013",margen_s,0.0130,">= 0 s",1
+NFR-20,"alineacion_1","Tw=20ms H=20.0ms f=333Hz t0=0.027",retardo_s,0.0230,"[0,0.0300] s",1
+NFR-20,"alineacion_1","Tw=20ms H=20.0ms f=333Hz t0=0.027",t_col_s,0.0500,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_1","Tw=20ms H=20.0ms f=333Hz t0=0.027",cota_s,0.0300,"Tw/2+H",1
+NFR-20,"alineacion_1","Tw=20ms H=20.0ms f=333Hz t0=0.027",margen_s,0.0070,">= 0 s",1
+NFR-20,"alineacion_2","Tw=20ms H=20.0ms f=333Hz t0=0.041",retardo_s,0.0090,"[0,0.0300] s",1
+NFR-20,"alineacion_2","Tw=20ms H=20.0ms f=333Hz t0=0.041",t_col_s,0.0500,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_2","Tw=20ms H=20.0ms f=333Hz t0=0.041",cota_s,0.0300,"Tw/2+H",1
+NFR-20,"alineacion_2","Tw=20ms H=20.0ms f=333Hz t0=0.041",margen_s,0.0210,">= 0 s",1
+NFR-20,"alineacion_3","Tw=20ms H=20.0ms f=1700Hz t0=0.013",retardo_s,0.0170,"[0,0.0300] s",1
+NFR-20,"alineacion_3","Tw=20ms H=20.0ms f=1700Hz t0=0.013",t_col_s,0.0300,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_3","Tw=20ms H=20.0ms f=1700Hz t0=0.013",cota_s,0.0300,"Tw/2+H",1
+NFR-20,"alineacion_3","Tw=20ms H=20.0ms f=1700Hz t0=0.013",margen_s,0.0130,">= 0 s",1
+NFR-20,"alineacion_4","Tw=20ms H=20.0ms f=1700Hz t0=0.027",retardo_s,0.0230,"[0,0.0300] s",1
+NFR-20,"alineacion_4","Tw=20ms H=20.0ms f=1700Hz t0=0.027",t_col_s,0.0500,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_4","Tw=20ms H=20.0ms f=1700Hz t0=0.027",cota_s,0.0300,"Tw/2+H",1
+NFR-20,"alineacion_4","Tw=20ms H=20.0ms f=1700Hz t0=0.027",margen_s,0.0070,">= 0 s",1
+NFR-20,"alineacion_5","Tw=20ms H=20.0ms f=1700Hz t0=0.041",retardo_s,0.0090,"[0,0.0300] s",1
+NFR-20,"alineacion_5","Tw=20ms H=20.0ms f=1700Hz t0=0.041",t_col_s,0.0500,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_5","Tw=20ms H=20.0ms f=1700Hz t0=0.041",cota_s,0.0300,"Tw/2+H",1
+NFR-20,"alineacion_5","Tw=20ms H=20.0ms f=1700Hz t0=0.041",margen_s,0.0210,">= 0 s",1
+NFR-20,"alineacion_6","Tw=20ms H=20.0ms f=6200Hz t0=0.013",retardo_s,0.0170,"[0,0.0300] s",1
+NFR-20,"alineacion_6","Tw=20ms H=20.0ms f=6200Hz t0=0.013",t_col_s,0.0300,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_6","Tw=20ms H=20.0ms f=6200Hz t0=0.013",cota_s,0.0300,"Tw/2+H",1
+NFR-20,"alineacion_6","Tw=20ms H=20.0ms f=6200Hz t0=0.013",margen_s,0.0130,">= 0 s",1
+NFR-20,"alineacion_7","Tw=20ms H=20.0ms f=6200Hz t0=0.027",retardo_s,0.0230,"[0,0.0300] s",1
+NFR-20,"alineacion_7","Tw=20ms H=20.0ms f=6200Hz t0=0.027",t_col_s,0.0500,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_7","Tw=20ms H=20.0ms f=6200Hz t0=0.027",cota_s,0.0300,"Tw/2+H",1
+NFR-20,"alineacion_7","Tw=20ms H=20.0ms f=6200Hz t0=0.027",margen_s,0.0070,">= 0 s",1
+NFR-20,"alineacion_8","Tw=20ms H=20.0ms f=6200Hz t0=0.041",retardo_s,0.0090,"[0,0.0300] s",1
+NFR-20,"alineacion_8","Tw=20ms H=20.0ms f=6200Hz t0=0.041",t_col_s,0.0500,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_8","Tw=20ms H=20.0ms f=6200Hz t0=0.041",cota_s,0.0300,"Tw/2+H",1
+NFR-20,"alineacion_8","Tw=20ms H=20.0ms f=6200Hz t0=0.041",margen_s,0.0210,">= 0 s",1
+NFR-20,"alineacion_9","Tw=20ms H=10.0ms f=333Hz t0=0.013",retardo_s,0.0070,"[0,0.0200] s",1
+NFR-20,"alineacion_9","Tw=20ms H=10.0ms f=333Hz t0=0.013",t_col_s,0.0200,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_9","Tw=20ms H=10.0ms f=333Hz t0=0.013",cota_s,0.0200,"Tw/2+H",1
+NFR-20,"alineacion_9","Tw=20ms H=10.0ms f=333Hz t0=0.013",margen_s,0.0130,">= 0 s",1
+NFR-20,"alineacion_10","Tw=20ms H=10.0ms f=333Hz t0=0.027",retardo_s,0.0130,"[0,0.0200] s",1
+NFR-20,"alineacion_10","Tw=20ms H=10.0ms f=333Hz t0=0.027",t_col_s,0.0400,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_10","Tw=20ms H=10.0ms f=333Hz t0=0.027",cota_s,0.0200,"Tw/2+H",1
+NFR-20,"alineacion_10","Tw=20ms H=10.0ms f=333Hz t0=0.027",margen_s,0.0070,">= 0 s",1
+NFR-20,"alineacion_11","Tw=20ms H=10.0ms f=333Hz t0=0.041",retardo_s,0.0090,"[0,0.0200] s",1
+NFR-20,"alineacion_11","Tw=20ms H=10.0ms f=333Hz t0=0.041",t_col_s,0.0500,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_11","Tw=20ms H=10.0ms f=333Hz t0=0.041",cota_s,0.0200,"Tw/2+H",1
+NFR-20,"alineacion_11","Tw=20ms H=10.0ms f=333Hz t0=0.041",margen_s,0.0110,">= 0 s",1
+NFR-20,"alineacion_12","Tw=20ms H=10.0ms f=1700Hz t0=0.013",retardo_s,0.0070,"[0,0.0200] s",1
+NFR-20,"alineacion_12","Tw=20ms H=10.0ms f=1700Hz t0=0.013",t_col_s,0.0200,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_12","Tw=20ms H=10.0ms f=1700Hz t0=0.013",cota_s,0.0200,"Tw/2+H",1
+NFR-20,"alineacion_12","Tw=20ms H=10.0ms f=1700Hz t0=0.013",margen_s,0.0130,">= 0 s",1
+NFR-20,"alineacion_13","Tw=20ms H=10.0ms f=1700Hz t0=0.027",retardo_s,0.0130,"[0,0.0200] s",1
+NFR-20,"alineacion_13","Tw=20ms H=10.0ms f=1700Hz t0=0.027",t_col_s,0.0400,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_13","Tw=20ms H=10.0ms f=1700Hz t0=0.027",cota_s,0.0200,"Tw/2+H",1
+NFR-20,"alineacion_13","Tw=20ms H=10.0ms f=1700Hz t0=0.027",margen_s,0.0070,">= 0 s",1
+NFR-20,"alineacion_14","Tw=20ms H=10.0ms f=1700Hz t0=0.041",retardo_s,0.0090,"[0,0.0200] s",1
+NFR-20,"alineacion_14","Tw=20ms H=10.0ms f=1700Hz t0=0.041",t_col_s,0.0500,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_14","Tw=20ms H=10.0ms f=1700Hz t0=0.041",cota_s,0.0200,"Tw/2+H",1
+NFR-20,"alineacion_14","Tw=20ms H=10.0ms f=1700Hz t0=0.041",margen_s,0.0110,">= 0 s",1
+NFR-20,"alineacion_15","Tw=20ms H=10.0ms f=6200Hz t0=0.013",retardo_s,0.0070,"[0,0.0200] s",1
+NFR-20,"alineacion_15","Tw=20ms H=10.0ms f=6200Hz t0=0.013",t_col_s,0.0200,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_15","Tw=20ms H=10.0ms f=6200Hz t0=0.013",cota_s,0.0200,"Tw/2+H",1
+NFR-20,"alineacion_15","Tw=20ms H=10.0ms f=6200Hz t0=0.013",margen_s,0.0130,">= 0 s",1
+NFR-20,"alineacion_16","Tw=20ms H=10.0ms f=6200Hz t0=0.027",retardo_s,0.0130,"[0,0.0200] s",1
+NFR-20,"alineacion_16","Tw=20ms H=10.0ms f=6200Hz t0=0.027",t_col_s,0.0400,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_16","Tw=20ms H=10.0ms f=6200Hz t0=0.027",cota_s,0.0200,"Tw/2+H",1
+NFR-20,"alineacion_16","Tw=20ms H=10.0ms f=6200Hz t0=0.027",margen_s,0.0070,">= 0 s",1
+NFR-20,"alineacion_17","Tw=20ms H=10.0ms f=6200Hz t0=0.041",retardo_s,0.0090,"[0,0.0200] s",1
+NFR-20,"alineacion_17","Tw=20ms H=10.0ms f=6200Hz t0=0.041",t_col_s,0.0500,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_17","Tw=20ms H=10.0ms f=6200Hz t0=0.041",cota_s,0.0200,"Tw/2+H",1
+NFR-20,"alineacion_17","Tw=20ms H=10.0ms f=6200Hz t0=0.041",margen_s,0.0110,">= 0 s",1
+NFR-20,"alineacion_18","Tw=40ms H=40.0ms f=333Hz t0=0.013",retardo_s,0.0470,"[0,0.0600] s",1
+NFR-20,"alineacion_18","Tw=40ms H=40.0ms f=333Hz t0=0.013",t_col_s,0.0600,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_18","Tw=40ms H=40.0ms f=333Hz t0=0.013",cota_s,0.0600,"Tw/2+H",1
+NFR-20,"alineacion_18","Tw=40ms H=40.0ms f=333Hz t0=0.013",margen_s,0.0130,">= 0 s",1
+NFR-20,"alineacion_19","Tw=40ms H=40.0ms f=333Hz t0=0.027",retardo_s,0.0330,"[0,0.0600] s",1
+NFR-20,"alineacion_19","Tw=40ms H=40.0ms f=333Hz t0=0.027",t_col_s,0.0600,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_19","Tw=40ms H=40.0ms f=333Hz t0=0.027",cota_s,0.0600,"Tw/2+H",1
+NFR-20,"alineacion_19","Tw=40ms H=40.0ms f=333Hz t0=0.027",margen_s,0.0270,">= 0 s",1
+NFR-20,"alineacion_20","Tw=40ms H=40.0ms f=333Hz t0=0.041",retardo_s,0.0190,"[0,0.0600] s",1
+NFR-20,"alineacion_20","Tw=40ms H=40.0ms f=333Hz t0=0.041",t_col_s,0.0600,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_20","Tw=40ms H=40.0ms f=333Hz t0=0.041",cota_s,0.0600,"Tw/2+H",1
+NFR-20,"alineacion_20","Tw=40ms H=40.0ms f=333Hz t0=0.041",margen_s,0.0410,">= 0 s",1
+NFR-20,"alineacion_21","Tw=40ms H=40.0ms f=1700Hz t0=0.013",retardo_s,0.0470,"[0,0.0600] s",1
+NFR-20,"alineacion_21","Tw=40ms H=40.0ms f=1700Hz t0=0.013",t_col_s,0.0600,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_21","Tw=40ms H=40.0ms f=1700Hz t0=0.013",cota_s,0.0600,"Tw/2+H",1
+NFR-20,"alineacion_21","Tw=40ms H=40.0ms f=1700Hz t0=0.013",margen_s,0.0130,">= 0 s",1
+NFR-20,"alineacion_22","Tw=40ms H=40.0ms f=1700Hz t0=0.027",retardo_s,0.0330,"[0,0.0600] s",1
+NFR-20,"alineacion_22","Tw=40ms H=40.0ms f=1700Hz t0=0.027",t_col_s,0.0600,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_22","Tw=40ms H=40.0ms f=1700Hz t0=0.027",cota_s,0.0600,"Tw/2+H",1
+NFR-20,"alineacion_22","Tw=40ms H=40.0ms f=1700Hz t0=0.027",margen_s,0.0270,">= 0 s",1
+NFR-20,"alineacion_23","Tw=40ms H=40.0ms f=1700Hz t0=0.041",retardo_s,0.0190,"[0,0.0600] s",1
+NFR-20,"alineacion_23","Tw=40ms H=40.0ms f=1700Hz t0=0.041",t_col_s,0.0600,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_23","Tw=40ms H=40.0ms f=1700Hz t0=0.041",cota_s,0.0600,"Tw/2+H",1
+NFR-20,"alineacion_23","Tw=40ms H=40.0ms f=1700Hz t0=0.041",margen_s,0.0410,">= 0 s",1
+NFR-20,"alineacion_24","Tw=40ms H=40.0ms f=6200Hz t0=0.013",retardo_s,0.0470,"[0,0.0600] s",1
+NFR-20,"alineacion_24","Tw=40ms H=40.0ms f=6200Hz t0=0.013",t_col_s,0.0600,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_24","Tw=40ms H=40.0ms f=6200Hz t0=0.013",cota_s,0.0600,"Tw/2+H",1
+NFR-20,"alineacion_24","Tw=40ms H=40.0ms f=6200Hz t0=0.013",margen_s,0.0130,">= 0 s",1
+NFR-20,"alineacion_25","Tw=40ms H=40.0ms f=6200Hz t0=0.027",retardo_s,0.0330,"[0,0.0600] s",1
+NFR-20,"alineacion_25","Tw=40ms H=40.0ms f=6200Hz t0=0.027",t_col_s,0.0600,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_25","Tw=40ms H=40.0ms f=6200Hz t0=0.027",cota_s,0.0600,"Tw/2+H",1
+NFR-20,"alineacion_25","Tw=40ms H=40.0ms f=6200Hz t0=0.027",margen_s,0.0270,">= 0 s",1
+NFR-20,"alineacion_26","Tw=40ms H=40.0ms f=6200Hz t0=0.041",retardo_s,0.0190,"[0,0.0600] s",1
+NFR-20,"alineacion_26","Tw=40ms H=40.0ms f=6200Hz t0=0.041",t_col_s,0.0600,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_26","Tw=40ms H=40.0ms f=6200Hz t0=0.041",cota_s,0.0600,"Tw/2+H",1
+NFR-20,"alineacion_26","Tw=40ms H=40.0ms f=6200Hz t0=0.041",margen_s,0.0410,">= 0 s",1
+NFR-20,"alineacion_27","Tw=40ms H=20.0ms f=333Hz t0=0.013",retardo_s,0.0270,"[0,0.0400] s",1
+NFR-20,"alineacion_27","Tw=40ms H=20.0ms f=333Hz t0=0.013",t_col_s,0.0400,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_27","Tw=40ms H=20.0ms f=333Hz t0=0.013",cota_s,0.0400,"Tw/2+H",1
+NFR-20,"alineacion_27","Tw=40ms H=20.0ms f=333Hz t0=0.013",margen_s,0.0130,">= 0 s",1
+NFR-20,"alineacion_28","Tw=40ms H=20.0ms f=333Hz t0=0.027",retardo_s,0.0130,"[0,0.0400] s",1
+NFR-20,"alineacion_28","Tw=40ms H=20.0ms f=333Hz t0=0.027",t_col_s,0.0400,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_28","Tw=40ms H=20.0ms f=333Hz t0=0.027",cota_s,0.0400,"Tw/2+H",1
+NFR-20,"alineacion_28","Tw=40ms H=20.0ms f=333Hz t0=0.027",margen_s,0.0270,">= 0 s",1
+NFR-20,"alineacion_29","Tw=40ms H=20.0ms f=333Hz t0=0.041",retardo_s,0.0190,"[0,0.0400] s",1
+NFR-20,"alineacion_29","Tw=40ms H=20.0ms f=333Hz t0=0.041",t_col_s,0.0600,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_29","Tw=40ms H=20.0ms f=333Hz t0=0.041",cota_s,0.0400,"Tw/2+H",1
+NFR-20,"alineacion_29","Tw=40ms H=20.0ms f=333Hz t0=0.041",margen_s,0.0210,">= 0 s",1
+NFR-20,"alineacion_30","Tw=40ms H=20.0ms f=1700Hz t0=0.013",retardo_s,0.0270,"[0,0.0400] s",1
+NFR-20,"alineacion_30","Tw=40ms H=20.0ms f=1700Hz t0=0.013",t_col_s,0.0400,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_30","Tw=40ms H=20.0ms f=1700Hz t0=0.013",cota_s,0.0400,"Tw/2+H",1
+NFR-20,"alineacion_30","Tw=40ms H=20.0ms f=1700Hz t0=0.013",margen_s,0.0130,">= 0 s",1
+NFR-20,"alineacion_31","Tw=40ms H=20.0ms f=1700Hz t0=0.027",retardo_s,0.0130,"[0,0.0400] s",1
+NFR-20,"alineacion_31","Tw=40ms H=20.0ms f=1700Hz t0=0.027",t_col_s,0.0400,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_31","Tw=40ms H=20.0ms f=1700Hz t0=0.027",cota_s,0.0400,"Tw/2+H",1
+NFR-20,"alineacion_31","Tw=40ms H=20.0ms f=1700Hz t0=0.027",margen_s,0.0270,">= 0 s",1
+NFR-20,"alineacion_32","Tw=40ms H=20.0ms f=1700Hz t0=0.041",retardo_s,0.0190,"[0,0.0400] s",1
+NFR-20,"alineacion_32","Tw=40ms H=20.0ms f=1700Hz t0=0.041",t_col_s,0.0600,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_32","Tw=40ms H=20.0ms f=1700Hz t0=0.041",cota_s,0.0400,"Tw/2+H",1
+NFR-20,"alineacion_32","Tw=40ms H=20.0ms f=1700Hz t0=0.041",margen_s,0.0210,">= 0 s",1
+NFR-20,"alineacion_33","Tw=40ms H=20.0ms f=6200Hz t0=0.013",retardo_s,0.0270,"[0,0.0400] s",1
+NFR-20,"alineacion_33","Tw=40ms H=20.0ms f=6200Hz t0=0.013",t_col_s,0.0400,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_33","Tw=40ms H=20.0ms f=6200Hz t0=0.013",cota_s,0.0400,"Tw/2+H",1
+NFR-20,"alineacion_33","Tw=40ms H=20.0ms f=6200Hz t0=0.013",margen_s,0.0130,">= 0 s",1
+NFR-20,"alineacion_34","Tw=40ms H=20.0ms f=6200Hz t0=0.027",retardo_s,0.0130,"[0,0.0400] s",1
+NFR-20,"alineacion_34","Tw=40ms H=20.0ms f=6200Hz t0=0.027",t_col_s,0.0400,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_34","Tw=40ms H=20.0ms f=6200Hz t0=0.027",cota_s,0.0400,"Tw/2+H",1
+NFR-20,"alineacion_34","Tw=40ms H=20.0ms f=6200Hz t0=0.027",margen_s,0.0270,">= 0 s",1
+NFR-20,"alineacion_35","Tw=40ms H=20.0ms f=6200Hz t0=0.041",retardo_s,0.0190,"[0,0.0400] s",1
+NFR-20,"alineacion_35","Tw=40ms H=20.0ms f=6200Hz t0=0.041",t_col_s,0.0600,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_35","Tw=40ms H=20.0ms f=6200Hz t0=0.041",cota_s,0.0400,"Tw/2+H",1
+NFR-20,"alineacion_35","Tw=40ms H=20.0ms f=6200Hz t0=0.041",margen_s,0.0210,">= 0 s",1
+NFR-20,"alineacion_36","Tw=80ms H=80.0ms f=333Hz t0=0.013",retardo_s,0.0270,"[0,0.1200] s",1
+NFR-20,"alineacion_36","Tw=80ms H=80.0ms f=333Hz t0=0.013",t_col_s,0.0400,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_36","Tw=80ms H=80.0ms f=333Hz t0=0.013",cota_s,0.1200,"Tw/2+H",1
+NFR-20,"alineacion_36","Tw=80ms H=80.0ms f=333Hz t0=0.013",margen_s,0.0930,">= 0 s",1
+NFR-20,"alineacion_37","Tw=80ms H=80.0ms f=333Hz t0=0.027",retardo_s,0.0930,"[0,0.1200] s",1
+NFR-20,"alineacion_37","Tw=80ms H=80.0ms f=333Hz t0=0.027",t_col_s,0.1200,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_37","Tw=80ms H=80.0ms f=333Hz t0=0.027",cota_s,0.1200,"Tw/2+H",1
+NFR-20,"alineacion_37","Tw=80ms H=80.0ms f=333Hz t0=0.027",margen_s,0.0270,">= 0 s",1
+NFR-20,"alineacion_38","Tw=80ms H=80.0ms f=333Hz t0=0.041",retardo_s,0.0790,"[0,0.1200] s",1
+NFR-20,"alineacion_38","Tw=80ms H=80.0ms f=333Hz t0=0.041",t_col_s,0.1200,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_38","Tw=80ms H=80.0ms f=333Hz t0=0.041",cota_s,0.1200,"Tw/2+H",1
+NFR-20,"alineacion_38","Tw=80ms H=80.0ms f=333Hz t0=0.041",margen_s,0.0410,">= 0 s",1
+NFR-20,"alineacion_39","Tw=80ms H=80.0ms f=1700Hz t0=0.013",retardo_s,0.0270,"[0,0.1200] s",1
+NFR-20,"alineacion_39","Tw=80ms H=80.0ms f=1700Hz t0=0.013",t_col_s,0.0400,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_39","Tw=80ms H=80.0ms f=1700Hz t0=0.013",cota_s,0.1200,"Tw/2+H",1
+NFR-20,"alineacion_39","Tw=80ms H=80.0ms f=1700Hz t0=0.013",margen_s,0.0930,">= 0 s",1
+NFR-20,"alineacion_40","Tw=80ms H=80.0ms f=1700Hz t0=0.027",retardo_s,0.0930,"[0,0.1200] s",1
+NFR-20,"alineacion_40","Tw=80ms H=80.0ms f=1700Hz t0=0.027",t_col_s,0.1200,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_40","Tw=80ms H=80.0ms f=1700Hz t0=0.027",cota_s,0.1200,"Tw/2+H",1
+NFR-20,"alineacion_40","Tw=80ms H=80.0ms f=1700Hz t0=0.027",margen_s,0.0270,">= 0 s",1
+NFR-20,"alineacion_41","Tw=80ms H=80.0ms f=1700Hz t0=0.041",retardo_s,0.0790,"[0,0.1200] s",1
+NFR-20,"alineacion_41","Tw=80ms H=80.0ms f=1700Hz t0=0.041",t_col_s,0.1200,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_41","Tw=80ms H=80.0ms f=1700Hz t0=0.041",cota_s,0.1200,"Tw/2+H",1
+NFR-20,"alineacion_41","Tw=80ms H=80.0ms f=1700Hz t0=0.041",margen_s,0.0410,">= 0 s",1
+NFR-20,"alineacion_42","Tw=80ms H=80.0ms f=6200Hz t0=0.013",retardo_s,0.0270,"[0,0.1200] s",1
+NFR-20,"alineacion_42","Tw=80ms H=80.0ms f=6200Hz t0=0.013",t_col_s,0.0400,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_42","Tw=80ms H=80.0ms f=6200Hz t0=0.013",cota_s,0.1200,"Tw/2+H",1
+NFR-20,"alineacion_42","Tw=80ms H=80.0ms f=6200Hz t0=0.013",margen_s,0.0930,">= 0 s",1
+NFR-20,"alineacion_43","Tw=80ms H=80.0ms f=6200Hz t0=0.027",retardo_s,0.0930,"[0,0.1200] s",1
+NFR-20,"alineacion_43","Tw=80ms H=80.0ms f=6200Hz t0=0.027",t_col_s,0.1200,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_43","Tw=80ms H=80.0ms f=6200Hz t0=0.027",cota_s,0.1200,"Tw/2+H",1
+NFR-20,"alineacion_43","Tw=80ms H=80.0ms f=6200Hz t0=0.027",margen_s,0.0270,">= 0 s",1
+NFR-20,"alineacion_44","Tw=80ms H=80.0ms f=6200Hz t0=0.041",retardo_s,0.0790,"[0,0.1200] s",1
+NFR-20,"alineacion_44","Tw=80ms H=80.0ms f=6200Hz t0=0.041",t_col_s,0.1200,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_44","Tw=80ms H=80.0ms f=6200Hz t0=0.041",cota_s,0.1200,"Tw/2+H",1
+NFR-20,"alineacion_44","Tw=80ms H=80.0ms f=6200Hz t0=0.041",margen_s,0.0410,">= 0 s",1
+NFR-20,"alineacion_45","Tw=80ms H=40.0ms f=333Hz t0=0.013",retardo_s,0.0270,"[0,0.0800] s",1
+NFR-20,"alineacion_45","Tw=80ms H=40.0ms f=333Hz t0=0.013",t_col_s,0.0400,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_45","Tw=80ms H=40.0ms f=333Hz t0=0.013",cota_s,0.0800,"Tw/2+H",1
+NFR-20,"alineacion_45","Tw=80ms H=40.0ms f=333Hz t0=0.013",margen_s,0.0530,">= 0 s",1
+NFR-20,"alineacion_46","Tw=80ms H=40.0ms f=333Hz t0=0.027",retardo_s,0.0530,"[0,0.0800] s",1
+NFR-20,"alineacion_46","Tw=80ms H=40.0ms f=333Hz t0=0.027",t_col_s,0.0800,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_46","Tw=80ms H=40.0ms f=333Hz t0=0.027",cota_s,0.0800,"Tw/2+H",1
+NFR-20,"alineacion_46","Tw=80ms H=40.0ms f=333Hz t0=0.027",margen_s,0.0270,">= 0 s",1
+NFR-20,"alineacion_47","Tw=80ms H=40.0ms f=333Hz t0=0.041",retardo_s,0.0390,"[0,0.0800] s",1
+NFR-20,"alineacion_47","Tw=80ms H=40.0ms f=333Hz t0=0.041",t_col_s,0.0800,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_47","Tw=80ms H=40.0ms f=333Hz t0=0.041",cota_s,0.0800,"Tw/2+H",1
+NFR-20,"alineacion_47","Tw=80ms H=40.0ms f=333Hz t0=0.041",margen_s,0.0410,">= 0 s",1
+NFR-20,"alineacion_48","Tw=80ms H=40.0ms f=1700Hz t0=0.013",retardo_s,0.0270,"[0,0.0800] s",1
+NFR-20,"alineacion_48","Tw=80ms H=40.0ms f=1700Hz t0=0.013",t_col_s,0.0400,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_48","Tw=80ms H=40.0ms f=1700Hz t0=0.013",cota_s,0.0800,"Tw/2+H",1
+NFR-20,"alineacion_48","Tw=80ms H=40.0ms f=1700Hz t0=0.013",margen_s,0.0530,">= 0 s",1
+NFR-20,"alineacion_49","Tw=80ms H=40.0ms f=1700Hz t0=0.027",retardo_s,0.0530,"[0,0.0800] s",1
+NFR-20,"alineacion_49","Tw=80ms H=40.0ms f=1700Hz t0=0.027",t_col_s,0.0800,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_49","Tw=80ms H=40.0ms f=1700Hz t0=0.027",cota_s,0.0800,"Tw/2+H",1
+NFR-20,"alineacion_49","Tw=80ms H=40.0ms f=1700Hz t0=0.027",margen_s,0.0270,">= 0 s",1
+NFR-20,"alineacion_50","Tw=80ms H=40.0ms f=1700Hz t0=0.041",retardo_s,0.0390,"[0,0.0800] s",1
+NFR-20,"alineacion_50","Tw=80ms H=40.0ms f=1700Hz t0=0.041",t_col_s,0.0800,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_50","Tw=80ms H=40.0ms f=1700Hz t0=0.041",cota_s,0.0800,"Tw/2+H",1
+NFR-20,"alineacion_50","Tw=80ms H=40.0ms f=1700Hz t0=0.041",margen_s,0.0410,">= 0 s",1
+NFR-20,"alineacion_51","Tw=80ms H=40.0ms f=6200Hz t0=0.013",retardo_s,0.0270,"[0,0.0800] s",1
+NFR-20,"alineacion_51","Tw=80ms H=40.0ms f=6200Hz t0=0.013",t_col_s,0.0400,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_51","Tw=80ms H=40.0ms f=6200Hz t0=0.013",cota_s,0.0800,"Tw/2+H",1
+NFR-20,"alineacion_51","Tw=80ms H=40.0ms f=6200Hz t0=0.013",margen_s,0.0530,">= 0 s",1
+NFR-20,"alineacion_52","Tw=80ms H=40.0ms f=6200Hz t0=0.027",retardo_s,0.0530,"[0,0.0800] s",1
+NFR-20,"alineacion_52","Tw=80ms H=40.0ms f=6200Hz t0=0.027",t_col_s,0.0800,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_52","Tw=80ms H=40.0ms f=6200Hz t0=0.027",cota_s,0.0800,"Tw/2+H",1
+NFR-20,"alineacion_52","Tw=80ms H=40.0ms f=6200Hz t0=0.027",margen_s,0.0270,">= 0 s",1
+NFR-20,"alineacion_53","Tw=80ms H=40.0ms f=6200Hz t0=0.041",retardo_s,0.0390,"[0,0.0800] s",1
+NFR-20,"alineacion_53","Tw=80ms H=40.0ms f=6200Hz t0=0.041",t_col_s,0.0800,"t0 <= t_col <= t0+cota",1
+NFR-20,"alineacion_53","Tw=80ms H=40.0ms f=6200Hz t0=0.041",cota_s,0.0800,"Tw/2+H",1
+NFR-20,"alineacion_53","Tw=80ms H=40.0ms f=6200Hz t0=0.041",margen_s,0.0410,">= 0 s",1
+NFR-21,"evento_0","ancho=200 px columnas/pixel=5.0",perdida_dB,0.0362,"<= 1 dB",1
+NFR-21,"fondo_0","ancho=200 px",contraste_fondo_dB,233.9112,">= 6 dB",1
+NFR-21,"evento_1","ancho=500 px columnas/pixel=10.0",perdida_dB,0.0362,"<= 1 dB",1
+NFR-21,"fondo_1","ancho=500 px",contraste_fondo_dB,233.9112,">= 6 dB",1
+NFR-21,"evento_2","ancho=1000 px columnas/pixel=7.5",perdida_dB,0.0362,"<= 1 dB",1
+NFR-21,"fondo_2","ancho=1000 px",contraste_fondo_dB,233.9112,">= 6 dB",1

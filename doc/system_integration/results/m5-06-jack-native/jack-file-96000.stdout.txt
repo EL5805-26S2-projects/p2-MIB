@@ -1,0 +1,2 @@
+I> Initialising JACK backend.
+   Tip: if audio is choppy, try: pw-jack with this program and --jack

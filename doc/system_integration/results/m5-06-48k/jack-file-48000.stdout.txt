@@ -1,0 +1,4 @@
+I> Initialising JACK backend.
+   Tip: if audio is choppy, try: pw-jack with this program and --jack
+I> Preloading: "/tmp/m5-06-tones-e6rt1gh4/tone-48000.wav"
+I> JACK: connected output to 11 physical playback channel(s).

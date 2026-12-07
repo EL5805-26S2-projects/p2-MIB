@@ -1,0 +1,16 @@
+# Directorios de compilación de meson (builddir, build, build-asan, ...)
+builddir*/
+build*/
+
+# Caché y archivos de editores
+.cache/
+.vscode/
+.idea/
+*.swp
+*~
+
+# Resultados generados localmente (gráficas, cuadros exportados, audio)
+results/
+*.wav
+*.flac
+__pycache__/
