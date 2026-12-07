@@ -448,7 +448,7 @@ partir de alternativas presentadas:
 
 | # | Decisión | Por qué |
 |---|---|---|
-| 1 | El enlace con el hilo de los instrumentos es una plantilla genérica, `app::instrument_link<Ajustes, Cuadro>`, con búferes triples y una bandera atómica, sin mutex; `app::spectrum_link` es su versión para el analizador. `app::scope_link` (M1) queda como está | El espectrograma puede reutilizarla (DRY) sin tocar M1 cerca de la entrega |
+| 1 | El enlace con el hilo de los instrumentos es una plantilla genérica, `app::instrument_link<Ajustes, Cuadro>`, con búferes triples y una bandera atómica, sin mutex; `app::spectrum_link` es su versión para el analizador. `app::scope_link` (M1) queda como está; en el pulido de la entrega pasó a derivar de esta plantilla | El espectrograma puede reutilizarla (DRY) sin tocar M1 cerca de la entrega |
 | 2 | La autoescala la calcula la GUI a partir del cuadro en pantalla (`app::autoscale()`): en dB, referencia en el múltiplo de 5 dB sobre el pico y dB/div 1-2-5 cuyas 10 divisiones llegan a la mediana del cuadro; en lineal, borde superior 1-2-5 sobre el pico | La interfaz del analizador no tiene autoescala y no puede ampliarse; la mediana estima el piso de ruido |
 | 3 | Ampliar y reducir por 2 alrededor del centro y desplazar una división, en la escala del eje; F1 y F2 también se escriben. Todo pasa por `dsp::sanitize()`, la misma función del instrumento | La vista nunca sale de los límites de FR-12 y lo mostrado coincide con lo calculado (SSOT) |
 | 4 | H aparece deshabilitada hasta M3 | El instrumento no da cuadros de H todavía |

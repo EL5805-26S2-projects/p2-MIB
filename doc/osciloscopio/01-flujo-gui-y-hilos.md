@@ -63,7 +63,11 @@ muestras: por ejemplo, con el osciloscopio detenido y una escala nueva.
 ## Qué viaja por el enlace
 
 `app::scope_link` ([`include/app/scope_link.h`](../../include/app/scope_link.h))
-tiene dos mecanismos, según qué se envía:
+deriva de la plantilla `app::instrument_link<Ajustes, Cuadro>`
+([`include/app/instrument_link.h`](../../include/app/instrument_link.h)),
+que comparten los tres instrumentos: de ella vienen la configuración, el
+rearme y los cuadros, y `scope_link` solo agrega lo propio del osciloscopio,
+la autoescala. Tiene dos mecanismos, según qué se envía:
 
 - **Valores**, de los que solo importa el más reciente (configuración,
   cuadros y propuestas de autoescala): van por un **búfer triple**.
@@ -129,13 +133,15 @@ pantalla eso es lo que se quiere.
 
 ## Las órdenes con `atomic<bool>`
 
-[`src/app/scope_link.cpp`](../../src/app/scope_link.cpp):
+[`include/app/instrument_link.h`](../../include/app/instrument_link.h)
+(la autoescala hace lo mismo en
+[`src/app/scope_link.cpp`](../../src/app/scope_link.cpp)):
 
 ```cpp
-void scope_link::request_rearm() noexcept {        // hilo GUI
+void request_rearm() noexcept {        // hilo GUI
   rearm_.store(true, std::memory_order_release);
 }
-bool scope_link::take_rearm() noexcept {           // hilo de instrumentos
+bool take_rearm() noexcept {           // hilo de instrumentos
   return rearm_.exchange(false, std::memory_order_acquire);
 }
 ```

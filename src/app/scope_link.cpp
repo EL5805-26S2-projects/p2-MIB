@@ -7,6 +7,12 @@
  * Razón guía: Los instrumentos son síncronos y solo los toca su hilo
  * (CON-3); la GUI no puede llamarlos directamente, así que se comunica con
  * ese hilo por búferes triples y banderas atómicas (M1-07, M1-08).
+ *
+ * Modificación: quedan solo las funciones de la autoescala; los ajustes,
+ * el rearme y los cuadros vienen de app::instrument_link.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: quitar la duplicación con instrument_link.
  */
 
 /**
@@ -14,8 +20,11 @@
  * @brief Implementation of the GUI <-> oscilloscope link.
  *
  * @details
- * Memory ordering of the flags: the GUI sets a flag with release and the
- * instrument thread consumes it with an acquire exchange.  The flags carry
+ * Only the autoscale lives here; settings, rearm and frames are the
+ * inline members of app::instrument_link.
+ *
+ * Memory ordering of the flag: the GUI sets it with release and the
+ * instrument thread consumes it with an acquire exchange.  The flag carries
  * no data, so relaxed would also be correct; acquire/release just keeps
  * "the order arrived" after anything the GUI did before sending it, which
  * is the intuitive reading.
@@ -24,24 +33,6 @@
 #include "app/scope_link.h"
 
 namespace app {
-
-/**
- * @brief Copies the settings into the writer slot and publishes them.
- *
- * @details
- * The copy may allocate only the first time (scope_settings has no
- * vectors, so in practice never).  Runs on the GUI thread.
- *
- * @param settings  The settings to apply.
- */
-void scope_link::request_settings(const instruments::scope_settings& settings) {
-  settings_.write(settings);
-}
-
-/// @brief Sets the rearm flag (GUI thread).
-void scope_link::request_rearm() noexcept {
-  rearm_.store(true, std::memory_order_release);
-}
 
 /// @brief Sets the autoscale flag (GUI thread).
 void scope_link::request_autoscale() noexcept {
@@ -59,36 +50,6 @@ bool scope_link::take_autoscale(instruments::scope_settings& proposal) {
   }
   proposal = proposal_.read_buffer();
   return true;
-}
-
-/**
- * @brief Takes the newest frame (GUI thread).
- * @return True if frame() changed.
- */
-bool scope_link::update_frame() noexcept {
-  return frames_.update();
-}
-
-/**
- * @brief Takes the newest settings (instrument thread).
- * @param settings  Receives them when the function returns true.
- * @return True if the GUI sent settings since the last call.
- */
-bool scope_link::take_settings(instruments::scope_settings& settings) {
-  if (!settings_.update()) {
-    return false;
-  }
-  settings = settings_.read_buffer();
-  return true;
-}
-
-/**
- * @brief Reads and clears the rearm flag in one atomic step (instrument
- *        thread).
- * @return True if a rearm was requested.
- */
-bool scope_link::take_rearm() noexcept {
-  return rearm_.exchange(false, std::memory_order_acquire);
 }
 
 /**

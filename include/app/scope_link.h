@@ -7,6 +7,13 @@
  * Razón guía: Los instrumentos son síncronos y solo los toca su hilo
  * (CON-3); la GUI no puede llamarlos directamente, así que se comunica con
  * ese hilo por búferes triples y banderas atómicas (M1-07, M1-08).
+ *
+ * Modificación: scope_link deriva de app::instrument_link y solo agrega la
+ * autoescala; los ajustes, el rearme y los cuadros vienen de la plantilla.
+ * Generado por: Claude Opus 5.5 (Anthropic)
+ * Guiado por: José Barquero
+ * Razón guía: instrument_link nació como generalización de este enlace
+ * (#27); mantener las dos copias era duplicación de código.
  */
 
 /**
@@ -19,6 +26,7 @@
 
 #include <atomic>
 
+#include "app/instrument_link.h"
 #include "app/triple_buffer.h"
 #include "instruments/oscilloscope.h"
 
@@ -58,23 +66,16 @@ namespace app {
  * No mutex, no waiting: a slow repaint never delays the instruments, and
  * the instruments never block the GUI.
  *
+ * Settings, rearm and frames are exactly those of every instrument, so
+ * they come from app::instrument_link; this class only adds the two
+ * arrows of the autoscale (the request flag and the proposal buffer).
+ *
  * Owned through std::shared_ptr by main.cpp, the worker and the window.
  */
-class scope_link {
+class scope_link : public instrument_link<instruments::scope_settings,
+                                          instruments::scope_frame> {
  public:
-  // ----- GUI side -----
-
-  /**
-   * @brief Sends new settings to the oscilloscope.
-   *
-   * Only the newest settings matter: if the GUI sends several before the
-   * instrument thread looks, it applies the last one.
-   * @param settings  The settings to apply.
-   */
-  void request_settings(const instruments::scope_settings& settings);
-
-  /// @brief Asks the oscilloscope to rearm single mode.
-  void request_rearm() noexcept;
+  // ----- GUI side (settings, rearm and frames: see instrument_link) -----
 
   /// @brief Asks the oscilloscope for an autoscale proposal.
   void request_autoscale() noexcept;
@@ -86,28 +87,7 @@ class scope_link {
    */
   bool take_autoscale(instruments::scope_settings& proposal);
 
-  /**
-   * @brief Takes the newest frame published, if any.
-   * @return True if frame() now holds a frame not seen before.
-   */
-  bool update_frame() noexcept;
-
-  /// @brief The frame taken by the last update_frame().
-  [[nodiscard]] const instruments::scope_frame& frame() const noexcept {
-    return frames_.read_buffer();
-  }
-
   // ----- Instrument thread side -----
-
-  /**
-   * @brief Takes the newest settings sent by the GUI, if any.
-   * @param settings  Receives them when the function returns true.
-   * @return True if new settings were copied into @p settings.
-   */
-  bool take_settings(instruments::scope_settings& settings);
-
-  /// @brief Consumes a rearm request; true if there was one.
-  bool take_rearm() noexcept;
 
   /// @brief Consumes an autoscale request; true if there was one.
   bool take_autoscale_request() noexcept;
@@ -115,28 +95,9 @@ class scope_link {
   /// @brief Sends an autoscale proposal to the GUI.
   void publish_autoscale(const instruments::scope_settings& proposal);
 
-  /**
-   * @brief The frame slot the oscilloscope renders into.
-   *
-   * Rendering straight into the slot avoids copying the traces; when
-   * render() returns false the slot is untouched and nothing is published.
-   * @return The writer's slot of the frame buffer.
-   */
-  [[nodiscard]] instruments::scope_frame& frame_slot() noexcept {
-    return frames_.write_buffer();
-  }
-
-  /// @brief Hands the frame rendered into frame_slot() to the GUI.
-  void publish_frame() noexcept {
-    frames_.publish();
-  }
-
  private:
-  triple_buffer<instruments::scope_settings> settings_;
-  triple_buffer<instruments::scope_settings> proposal_;
-  triple_buffer<instruments::scope_frame> frames_;
-  std::atomic<bool> rearm_{false};
-  std::atomic<bool> autoscale_{false};
+  triple_buffer<instruments::scope_settings> proposal_;  ///< To the GUI.
+  std::atomic<bool> autoscale_{false};  ///< Autoscale requested.
 };
 
 }  // namespace app
