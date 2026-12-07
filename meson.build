@@ -441,6 +441,7 @@ if gtest.found()
     'tests/test_integrated_route.cpp',
     'tests/test_pausable_audio_source.cpp',
     'tests/test_transition_mixer.cpp',
+    'tests/test_crossfaded_stage.cpp',
     'tests/test_smoothed_volume.cpp',
     'tests/test_smoothed_hum_filter.cpp',
     'tests/test_smoothed_equalizer.cpp',
